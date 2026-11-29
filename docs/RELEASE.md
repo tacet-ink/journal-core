@@ -16,8 +16,8 @@ R5 上架（t_7bf0cf9a，0.11.0）定稿；自本版起所有 release 走本文�
 | tag 形 | 目標包 | 例 |
 | --- | --- | --- |
 | `v<version>` | `@tacet-ink/journal-core`（root） | `v0.11.0` |
-| `journal-cli-v<version>` | `@tacet-ink/journal-cli` | `journal-cli-v0.11.0` |
-| `journal-mcp-v<version>` | `@tacet-ink/journal-mcp` | `journal-mcp-v0.11.0` |
+| `journal-cli-v<version>` | `@tacet-ink/journal-cli` | `journal-cli-v0.12.0` |
+| `journal-mcp-v<version>` | `@tacet-ink/journal-mcp` | `journal-mcp-v0.11.1` |
 
 - 多包形 `<名>-v<version>`；包名禁 `v` 開頭（防 tag 撞名）。
 - tag 尾段（`v`／`-v` 後）＝對應 workspace `package.json` `version`——publish.yml 機械對帳，
@@ -31,18 +31,20 @@ R5 上架（t_7bf0cf9a，0.11.0）定稿；自本版起所有 release 走本文�
 Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、environment `npm`。
 
 - `@tacet-ink/journal-core`：已設（0.7.0 起）。
-- `@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`：**0.11.0 新包**——先在 `@tacet-ink`
-  scope 建包，再各設 Trusted Publisher（動線＝R5-HANDOFF.md §0）。未完成前，兩包 tag 的
-  run 會在 publish 步紅（401/403）；完成後重跑該 run（`gh run rerun <id>`）即發——tag
-  與 commit 已就位，零 git 動作。
+- `@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`：**已設（2026-11-29 chris；placeholder 0.0.0
+  建包後即設——Pending validation，首發 run 成功即驗證）**。動線＝PR merge 後推新 tag（§3 表；
+  cli 先、mcp 後），run 綠＋provenance＝發布完成。11-16 兩條 publish run（43823740044／
+  43823740006）＝舊動線殘值禁 rerun；OIDC 步紅＝停手回報原文不反覆重推（R5-HANDOFF.md §0）。
 
-## 3. tag 檢對帳（R5 時點，2026-11-16）
+## 3. tag 檢對帳（JCM1 時點，2026-11-29）
 
 | 包 | version | tag | npm 狀態 | 備註 |
 | --- | --- | --- | --- | --- |
-| `@tacet-ink/journal-core` | 0.11.0 | `v0.11.0` | latest 0.10.0（11-12） | 0.11.0 由本卡 tag push 觸發 CI 發 |
-| `@tacet-ink/journal-cli` | 0.11.0 | `journal-cli-v0.11.0` | 未建包 | 待 npmjs 建包＋Trusted Publisher（chris）→ run rerun |
-| `@tacet-ink/journal-mcp` | 0.11.0 | `journal-mcp-v0.11.0` | 未建包 | 同上；**registry 發表前必完成**（§4 順序） |
+| `@tacet-ink/journal-core` | 0.11.1 | `v0.11.1` | latest 0.11.1（11-22） | rateKeyV1 載具輪已出車 |
+| `@tacet-ink/journal-cli` | 0.12.0 | `journal-cli-v0.12.0` | 未上架（僅 placeholder 0.0.0，11-29） | **首發**（merge 後推 tag；mcp dep 對位 ^0.12.0 必先可解析＝cli 先行） |
+| `@tacet-ink/journal-mcp` | 0.11.1 | `journal-mcp-v0.11.1` | 未上架（僅 placeholder 0.0.0，11-29） | **首發**（cli publish 綠後推；§4 registry 前必完成 npm 面） |
+
+0.11.0 時點（R5 11-16）兩新包 tag 已推但 run OIDC 紅＝**舊 run 禁 rerun**，首發走本表新 tag。
 
 歷史 0.1.0–0.10.0：`git tag` 與 `npm view @tacet-ink/journal-core versions` 對帳
 （0.1.0–0.1.2 無 tag＝publish-on-tag 慣例 0.1.3 才確立；npm 0.4.1 無對應 tag＝舊手動
@@ -51,14 +53,14 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 ## 4. 官方 MCP Registry（io.github.tacet-ink/*）
 
 - `packages/mcp/server.json`（name `io.github.tacet-ink/tacet-secret`；packages[0]＝npm
-  `@tacet-ink/journal-mcp` 0.11.0；stdio only——零遠端 MCP 裁定，無 remotes 欄）。
+  `@tacet-ink/journal-mcp` 0.11.1；stdio only——零遠端 MCP 裁定，無 remotes 欄）。
 - **名恆等三點**：`package.json` `mcpName` ≡ `server.json` `name` ≡ registry server 名；
   registry 拉 npm 包核 `mcpName`，缺／不符＝publish 拒。
-- 順序鐵律：**先 npm（`journal-mcp-v0.11.0` tag run 綠、npm 可查
-  `@tacet-ink/journal-mcp@0.11.0`），再 `mcp-publisher publish`**。
+- 順序鐵律：**先 npm（`journal-mcp-v0.11.1` tag run 綠、npm 可查
+  `@tacet-ink/journal-mcp@0.11.1`），再 `mcp-publisher publish`**。
 - 動線（chris 親行；R5-HANDOFF.md §1）：`mcp-publisher init`（模板已落＝本卡）→
   `login`（GitHub OAuth，tacet-ink 身分——io.github.tacet-ink 命名空間經 GitHub org 核）→
-  `publish`（`--dry-run` 本卡已綠）。
+  `publish`（本地驗證閘＝`mcp-publisher validate` 綠：JCM1 卡 official v1.8.1 2026-11-29 驗綠；官方 CLI 無 `--dry-run`）。
 - 發表後驗證（免憑證讀）：
   `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tacet-ink/tacet-secret"`
 
@@ -71,16 +73,18 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
   `claude plugin validate --strict packages/mcp`（e2e [C1] 同形）。
 - **skills.sh／agentskills**：同一份 `packages/mcp/skills/tacet-secret/SKILL.md`
   （frontmatter `name`＋`description`）；投遞清單＝R5-HANDOFF.md §3。
-- **awesome-mcp-servers PR**：entry 行＋插入位＋PR 本文＝R5-HANDOFF.md §4（不點名律；
-  類別描述形）。
+- **awesome-mcp-servers**：不收 PR——以 mcpservers.org/submit 表單提交（wong2 repo README
+  第 4 行）；entry 行＝R5-HANDOFF.md §4 附錄 A（不點名律；類別描述形）。
 - **one-time-secret topics**：清單（10 個、類別描述形、0→10 對帳）＝R5-HANDOFF.md §5
   ＋ R5 卡 comment（定稿）；本卡無 API 憑證車道＝chris dashboard 手動。
 
 ## 6. 驗證基準（本卡執行面）
 
 - `npm pack --dry-run`（cli／mcp 兩包）零錯＋檔案清單含 LICENSE／dist 骨架。
-- `mcp-publisher` dry-run 綠（server.json 合 schema 2025-12-11）。
+- `mcp-publisher validate` 綠（official GitHub-Releases CLI，JCM1 卡 v1.8.1；npm 同名包＝非官方搶註包**禁裝**——2026-11-29 實查勘誤；server.json 合 schema 2025-12-11）。
 - `claude plugin validate --strict packages/mcp` 綠（R3c 3bis 閘 [C1]）。
 - 全閘（root typecheck/verify/build＋dts-fixture＋subpath probe＋cli/mcp typecheck/
   build/verify/e2e）於 commit tip 綠——pass 數記入 handoff。
 - 交接清單齊＝R5-HANDOFF.md 逐項（§0–§5）。
+- `.mcp.json` 安裝面（0.11.1 起 npx 釘版形）：乾淨目錄 `npx -y @tacet-ink/journal-mcp@<published>`
+  stdio initialize 握手綠（publish 後驗證；閘 verify-mcp [8]＋e2e [C1] 承靜態面）。

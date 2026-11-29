@@ -94,6 +94,9 @@ elicitation 同意面（客戶端向人問 accept/decline；本 server 不模擬
 ### 直接 stdio
 
 ```sh
+# 自 registry（published）：
+npx -y @tacet-ink/journal-mcp@0.11.1
+# 自源碼（repo tree）：
 npm run build
 node packages/mcp/dist/server.js
 # stdin/stdout：newline-delimited JSON-RPC；stderr：日誌
@@ -103,9 +106,11 @@ node packages/mcp/dist/server.js
 
 ```
 .claude-plugin/plugin.json   plugin manifest（name/version/description）
-.mcp.json                    mcpServers：node ${CLAUDE_PLUGIN_ROOT}/dist/server.js
+.mcp.json                    mcpServers：npx -y @tacet-ink/journal-mcp@0.11.1（與 package.json version 對位）
 skills/tacet-secret/SKILL.md 使用指引
 ```
+
+repo 樹無 dist（`.gitignore`）——plugin 形一律走 npx 已發布釘版。舊 `node ${CLAUDE_PLUGIN_ROOT}/dist/server.js` 形＝安裝必啟動失敗，已退場（JCM1）。
 
 驗證：`claude plugin validate --strict packages/mcp`（e2e [C1]）。
 
@@ -122,4 +127,4 @@ npm run e2e -w @tacet-ink/journal-mcp         # stdio probe（in-process 網路�
 
 多包 tag 形 `<名>-v<version>`（如 `journal-mcp-v0.1.0`）；包名禁 `v` 開頭
 （防 tag 撞名）。root 包（journal-core）維持 `v*` 單包形。
-`private: true`——本包不上 npm。
+本包已上 npm（首發 0.11.1）：files 白名單帶 dist／.claude-plugin／.mcp.json／skills。

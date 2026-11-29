@@ -1,29 +1,34 @@
 # R5 上架——chris 親行清單（t_7bf0cf9a）
 
 本卡（R5）已完成的機械面：npm 三包 tag 已推（對帳＝docs/RELEASE.md §3）、
-`server.json` 實落＋dry-run 綠、plugin bundle 終檢、PR／topics 材料備齊（下方附錄）。
+`server.json` 實落＋`mcp-publisher validate` 綠（official v1.8.1，2026-11-29 勘誤重驗）、plugin bundle 終檢、PR／topics 材料備齊（下方附錄）。
 以下各項需帳號／憑證／互動親行；逐項列材料與動線。
 
-## §0. 前置（§1 registry 之前）：npmjs.com 建兩新包＋Trusted Publisher
+## §0. 首發 publish（Trusted Publisher 已設；動線＝merge 後推新 tag）
 
-1. 登入 npmjs.com（`@tacet-ink` scope owner 帳號）。
-2. 建 `@tacet-ink/journal-cli` 與 `@tacet-ink/journal-mcp`（Add a package；scope 已存在）。
-3. 每包各設 **Trusted Publisher**：Package settings → Trusted Publisher → GitHub Actions →
-   repository `tacet-ink/journal-core`、workflow `publish.yml`、environment `npm`
-   （與 journal-core 既有設法同形）。
-4. 完成後：Actions 頁重跑兩筆失敗 run（`gh run rerun <run id>`；或
-   Settings → Actions → 該 run → Re-run jobs）。tag 與 commit 已就位＝零 git 動作。
-   驗證：`npm view @tacet-ink/journal-cli version`／`... journal-mcp version` 回 0.11.0。
+已設事實：2026-11-29 16:53 chris 設兩包（`@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`）
+**Trusted Publisher**——repository `tacet-ink/journal-core`、workflow `publish.yml`、environment `npm`
+（與 journal-core 既有設法同形；兩包同日先以 placeholder 0.0.0 建包，`latest`＝0.0.0 至首發）。
+**Pending validation 至 2026-12-01 08:52 UTC（台北 16:52）**：首發 run 成功即驗證；逾期失效需重設。
+
+首發動線（**順序鐵律：tag 先於 PR merge＝紅**——tag 一律在 PR merge 後推）：
+
+1. PR merge 後推 tag `journal-cli-v0.12.0` → publish run 綠 →
+   `npm view @tacet-ink/journal-cli@0.12.0` 回版本＋provenance 在。
+2. 推 `journal-mcp-v0.11.1`（mcp dep `^0.12.0` 必先可解析＝cli 先行）→ 同驗
+   （`npm view @tacet-ink/journal-mcp@0.11.1`＋provenance 在）。
+3. **禁 rerun 11-16 兩條舊 run（43823740044／43823740006）**——會推出無 verify-site 的 0.11.0。
+4. **OIDC 步紅＝不得反覆重推**：回報錯誤原文給主 session→hermes3→chris 核對 npm 端欄位。
 
 ## §1. 官方 MCP Registry（mcp-publisher；login＝chris 親行）
 
-**順序鐵律：等 `@tacet-ink/journal-mcp@0.11.0` 已上 npm（§0 完成）再發 registry。**
+**順序鐵律：等 `@tacet-ink/journal-mcp@0.11.1` 已上 npm（§0 完成）再發 registry。**
 
-1. 安裝：`npm i -g mcp-publisher`（或 `brew install mcp-publisher`）。
+1. 安裝（**官方通路＝modelcontextprotocol/registry 的 GitHub Releases；版本以官方 docs `MCP_PUBLISHER_VERSION` 為準，2026-11-29 時點例＝v1.8.1**；npm 名 `mcp-publisher`＝**非官方搶註包，禁裝**——JCM1 2026-11-29 實查：npm `mcp-publisher@0.4.2` 為無關的俄文描述瀏覽器自動發文 MCP server，且官方 CLI 無 `--dry-run`）：`curl -LO "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.1/mcp-publisher_linux_amd64.tar.gz"` → tar 解壓取得 binary（可 cosign verify-blob，見官方 publishing docs）。
 2. `cd packages/mcp`（`server.json` 已落 repo，無需再 init；改 metadata 才需重跑）。
 3. `mcp-publisher login`——GitHub OAuth 互動，**以 tacet-ink 身分登入**
    （io.github.tacet-ink 命名空間經 GitHub org 核對；login 身分須對該 org 有權）。
-4. `mcp-publisher publish`（本地 dry-run 本卡已綠：`mcp-publisher publish --dry-run`）。
+4. `mcp-publisher publish`（本地驗證閘＝`mcp-publisher validate`：JCM1 卡以官方 v1.8.1 於 2026-11-29 驗綠「✅ server.json is valid」；官方 CLI v1.8.1 無 `--dry-run`，11-16 時記錄的「dry-run 綠」作廢——係 npm 同名搶註包 EOF rc0 假綠）。
 5. 驗證（免憑證）：
    `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tacet-ink/tacet-secret"`
    回 JSON 含 `"name":"io.github.tacet-ink/tacet-secret"` 即成。
@@ -39,6 +44,10 @@
      「who can submit to the directory」節）。
    - 該組織的 **GitHub 帳號連上 claude.ai**，且該帳號對
      `tacet-ink/journal-core` **有 push 權**（portal 硬查；repo 已公開✓）。
+   - **plugin bundle 提交前置（2026-11-29 JCM1 定案）**：`.mcp.json` 已改
+     `npx -y @tacet-ink/journal-mcp@0.11.1`（repo 樹無 dist，舊 node 形從 repo 安裝必啟動失敗）；
+     npx 形 publish 綠後才可解析＝**提交必待 journal-mcp-v0.11.1 首發上線**（乾淨目錄 stdio
+     initialize 握手驗證＝docs/RELEASE.md §6）。
 2. 提交流程（portal 逐 step）：
    - **Submit new → Plugin bundle**。
    - **Source**：Repository＝`tacet-ink/journal-core`；**Plugin path＝`packages/mcp`**
@@ -85,15 +94,14 @@
 - 描述面紀律（研究 B3）：SKILL.md `description` 已寫觸發時機（「需要某人提供密碼、
   API 金鑰或 token 時使用——不要讓值貼進對話」）＝agent 選它的決定面，勿稀釋。
 
-## §4. awesome-mcp-servers PR（不點名律照；PR 本文照 repo 慣例）
+## §4. awesome-mcp-servers（表單提交；不點名律照）
 
-材料＝下方附錄 A（entry 行）＋附錄 B（PR 標題/本文）。動線（chris 或指定操作人）：
+wong2/awesome-mcp-servers **不收 PR**（repo README 第 4 行：submit on https://mcpservers.org/submit ）。
+動線（chris 或指定操作人）：
 
-1. Fork `wong2/awesome-mcp-servers`。
-2. 在 fork 的 README「Community Servers」段插入附錄 A 一行——**字母序位置：
-   `**[TalentoHQ]` 之前**（該段最後一條 S 開頭 entry 之後；以 fork 當下 README 為準，
-   行號會漂，認 anchor 行）。
-3. 開 PR：標題/本文照附錄 B（repo 無 PR 模板＝慣例即簡短本文）。
+1. 開表單 https://mcpservers.org/submit 。
+2. entry 材料照附錄 A（不點名律；插入位／字母序等欄位照表單）。
+3. 提交後在站上（mcpservers.org）查 entry 在位。
 
 ## §5. tacet-ink/one-time-secret topics（dashboard 手動；API 無憑證車道）
 
@@ -127,7 +135,9 @@
 
 ## 附錄 B. PR 標題／本文
 
-**標題**：Add tactet-secret (zero-knowledge secret request, stdio MCP)
+> 本附錄＝PR 慣例時備查文（現行動線＝表單，見 §4）。
+
+**標題**：Add tacet-secret (zero-knowledge secret request, stdio MCP)
 
 **本文**：
 

@@ -21,6 +21,7 @@
  *   [7] 毒化牙（6，designated-RED；3 牙 × pristine-GREEN＋毒化 dedicated RED）：
  *       N3 閘移除→毒 sums「通過」／白名單守衛移除→越界「通過」／MAC 驗證移除→偽造 state「受理」。
  *       每牙：pristine 必綠臂先 → 變異 → 專屬 exit code＋marker（crash≠變異生效）→ 還原 → hash 驗證。
+ *   [8] 上架套件形（8）：版本三處對位／registry 契約面／名恆等三點／plugin 安裝面 npx 釘版 lockstep／docs 版本帳（census=0＋新版面在場）
  *
  * hermetic：全程零外網（in-process hermetic SreqStub＋127.0.0.1:1 拒連面）；
  * HOME 指暫存目錄；啟動清 TACET_SECRET_* 環境（防白名單段被 ambient 污染）。
@@ -55,7 +56,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -532,6 +533,99 @@ process.exit(1);
     13,
     'TOOTH-S-RED',
   );
+
+  // —— [8] 上架套件形（8：純 fs 讀斷言；零子程序零網路）——
+  secOpen(8, '上架套件形（JCM1 0.11.1）');
+  {
+    const readJson = (rel: string) => JSON.parse(fs.readFileSync(path.join(PKG, rel), 'utf8')) as Record<string, any>;
+    const pkg = readJson('package.json');
+    const serverJson = readJson('server.json');
+    const pluginJson = readJson(path.join('.claude-plugin', 'plugin.json'));
+    const mcpJson = readJson('.mcp.json');
+    const p0 = (Array.isArray(serverJson.packages) ? serverJson.packages[0] : undefined) as Record<string, any> | undefined;
+
+    check(
+      serverJson.version === pkg.version &&
+        Array.isArray(serverJson.packages) &&
+        serverJson.packages[0]?.version === pkg.version,
+      '8a server.json 版本三處對位（top==packages[0]==package.json）',
+      { pkg: pkg.version, top: serverJson.version, p0: p0?.version },
+    );
+    check(
+      pluginJson.version === pkg.version,
+      '8b plugin.json 版本對位（==package.json）',
+      { pkg: pkg.version, plugin: pluginJson.version },
+    );
+    check(
+      p0?.identifier === pkg.name && p0?.registryType === 'npm' && p0?.transport?.type === 'stdio',
+      '8c registry packages[0] 契約面（identifier==包名／registryType npm／stdio）',
+      p0,
+    );
+    check(
+      typeof pkg.mcpName === 'string' && pkg.mcpName === serverJson.name,
+      '8d 名恆等三點之一二（package.json mcpName === server.json name）',
+      { mcpName: pkg.mcpName, serverName: serverJson.name },
+    );
+    const serverKeys = Object.keys((mcpJson.mcpServers ?? {}) as Record<string, unknown>);
+    const nameTail = typeof serverJson.name === 'string' ? serverJson.name.split('/')[1] : undefined;
+    check(
+      serverKeys.length === 1 && serverKeys[0] === pluginJson.name && pluginJson.name === nameTail,
+      '8e 名恆等三點之三（.mcp.json key===plugin.json name===server.json 後段；恰一 key）',
+      { keys: serverKeys, plugin: pluginJson.name, serverTail: nameTail },
+    );
+    const entry = Object.values((mcpJson.mcpServers ?? {}) as Record<string, any>)[0];
+    check(
+      entry?.command === 'npx' && JSON.stringify(entry?.args) === JSON.stringify(['-y', `${pkg.name}@${pkg.version}`]),
+      '8f plugin 安裝面 npx 釘版 lockstep（command npx｜args=[-y, name@version]）',
+      entry,
+    );
+    const docRels = ['docs/RELEASE.md', 'R5-HANDOFF.md', 'packages/mcp/README.md'];
+    const docs = docRels.map((rel) => ({ rel, text: fs.readFileSync(path.join(PKG, '..', '..', rel), 'utf8') }));
+    const banned = [
+      'gh run rerun',
+      'Add a package',
+      'tactet-secret',
+      'journal-cli-v0.11.0',
+      'journal-mcp-v0.11.0',
+      '@tacet-ink/journal-mcp@0.11.0',
+    ];
+    let firstHit: { literal: string; file: string } | undefined;
+    for (const lit of banned) {
+      const d = docs.find((x) => x.text.includes(lit));
+      if (d) {
+        firstHit = { literal: lit, file: d.rel };
+        break;
+      }
+    }
+    check(firstHit === undefined, '8g docs 版本殘舊句 census=0（RELEASE/R5-HANDOFF/mcp README；6 字面）', firstHit);
+    const releaseText = docs[0].text;
+    check(
+      releaseText.includes('journal-cli-v0.12.0') && releaseText.includes('journal-mcp-v0.11.1'),
+      '8h docs 新版面在場（RELEASE.md journal-cli-v0.12.0＋journal-mcp-v0.11.1）',
+      {
+        cli: releaseText.includes('journal-cli-v0.12.0'),
+        mcp: releaseText.includes('journal-mcp-v0.11.1'),
+      },
+    );
+    const handoffText = docs[1].text;
+    check(
+      releaseText.includes('PR merge 後推新 tag') &&
+        handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') &&
+        handoffText.includes('tag 一律在 PR merge 後推') &&
+        handoffText.includes('禁 rerun 11-16 兩條舊 run'),
+      '8i 發行順序鐵律在場（RELEASE 動線句＋R5-HANDOFF 順序鐵律兩句＋禁 rerun）',
+      {
+        release: releaseText.includes('PR merge 後推新 tag'),
+        handoffClause: handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') && handoffText.includes('tag 一律在 PR merge 後推'),
+        noRerun: handoffText.includes('禁 rerun 11-16 兩條舊 run'),
+      },
+    );
+    check(
+      SERVER_INFO.version === pkg.version && SERVER_INFO.name === 'tacet-secret',
+      '8j serverInfo 自報版本與包面 lockstep（SERVER_INFO==package.json）',
+      { serverInfo: SERVER_INFO, pkg: pkg.version },
+    );
+  }
 
   // —— 收尾 ——
   await stub.close();

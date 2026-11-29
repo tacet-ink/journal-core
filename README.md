@@ -126,10 +126,10 @@ monorepo（0.11.0 起）：npm workspaces `packages/*`——`packages/cli`（R3b
 值永不回模型上下文）／`packages/mcp`（R3c：stdio MCP server——request 貼連結主路徑＋
 URL elicitation 增強面、verify 四方帳、零遠端 MCP；`mcpName`＝`io.github.tacet-ink/tacet-secret`
 ＝官方 MCP Registry 名（`server.json` 的 `name` 恆同），另帶 Claude plugin bundle
-（`.claude-plugin/`＋`skills/`））。兩包 R5 上架（0.11.0）起公開 npm（骨架期曾
+（`.claude-plugin/`＋`skills/`））。兩包 R5/JCM1 上架公開 npm（首發 cli 0.12.0／mcp 0.11.1；骨架期曾
 `private: true`）；發佈動線、tag 檢對帳與 chris 親行節見 [docs/RELEASE.md](./docs/RELEASE.md)。
 加密一律 `import` 本包，自帶加密實作禁。
-**發佈 tag 規約**（2026-10-24 裁定）：多包 tag 形 `<名>-v<version>`（如 `journal-cli-v0.11.0`）；
+**發佈 tag 規約**（2026-10-24 裁定）：多包 tag 形 `<名>-v<version>`（如 `journal-mcp-v0.11.1`）；
 包名禁 `v` 開頭（防 tag 撞名）；root 包維持 `v*` 單包形。
 
 ## 前綴契約（家族表：19 列／18 個資料前綴＋閘對照組 jr1g.）
