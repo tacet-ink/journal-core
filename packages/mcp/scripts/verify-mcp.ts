@@ -56,7 +56,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 9 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -619,6 +619,11 @@ process.exit(1);
         handoffClause: handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') && handoffText.includes('tag 一律在 PR merge 後推'),
         noRerun: handoffText.includes('禁 rerun 11-16 兩條舊 run'),
       },
+    );
+    check(
+      SERVER_INFO.version === pkg.version && SERVER_INFO.name === 'tacet-secret',
+      '8j serverInfo 自報版本與包面 lockstep（SERVER_INFO==package.json）',
+      { serverInfo: SERVER_INFO, pkg: pkg.version },
     );
   }
 
