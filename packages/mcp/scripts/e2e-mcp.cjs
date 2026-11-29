@@ -586,12 +586,18 @@ async function innerMain() {
       cwd: path.join(PKG, '..', '..'),
     });
     const out = r.stdout || '';
+    const declVer = (...seg) =>
+      JSON.parse(fs.readFileSync(path.join(PKG, '..', '..', ...seg, 'package.json'), 'utf8')).version;
+    const declRoot = declVer();
+    const declCli = declVer('packages', 'cli');
+    const declMcp = declVer('packages', 'mcp');
+    const reEscC2 = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     check(
       r.status === 0 &&
-        /@tacet-ink\/journal-core@0\.11\.0/.test(out) &&
-        /@tacet-ink\/journal-cli@0\.11\.0/.test(out) &&
-        /@tacet-ink\/journal-mcp@0\.11\.0/.test(out),
-      'C2 workspaces 帳（core/cli/mcp 0.11.0 全數在場）',
+        new RegExp(`@tacet-ink\\/journal-core@${reEscC2(declRoot)}`).test(out) &&
+        new RegExp(`@tacet-ink\\/journal-cli@${reEscC2(declCli)}`).test(out) &&
+        new RegExp(`@tacet-ink\\/journal-mcp@${reEscC2(declMcp)}`).test(out),
+      'C2 workspaces 帳（npm ls==三包 package.json 宣告版本在場）',
       out.slice(0, 300),
     );
     check(
