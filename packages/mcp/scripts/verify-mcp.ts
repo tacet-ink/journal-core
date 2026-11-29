@@ -56,7 +56,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 8 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 9 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -605,6 +605,19 @@ process.exit(1);
       {
         cli: releaseText.includes('journal-cli-v0.12.0'),
         mcp: releaseText.includes('journal-mcp-v0.11.1'),
+      },
+    );
+    const handoffText = docs[1].text;
+    check(
+      releaseText.includes('PR merge 後推新 tag') &&
+        handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') &&
+        handoffText.includes('tag 一律在 PR merge 後推') &&
+        handoffText.includes('禁 rerun 11-16 兩條舊 run'),
+      '8i 發行順序鐵律在場（RELEASE 動線句＋R5-HANDOFF 順序鐵律兩句＋禁 rerun）',
+      {
+        release: releaseText.includes('PR merge 後推新 tag'),
+        handoffClause: handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') && handoffText.includes('tag 一律在 PR merge 後推'),
+        noRerun: handoffText.includes('禁 rerun 11-16 兩條舊 run'),
       },
     );
   }
