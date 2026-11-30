@@ -27,6 +27,11 @@
  *       垃圾行 rc1 帳面形不合法／單檔 404（規範化 3xx 非 skip）rc1／CSP 缺席 rc1／CSP 探測 503 rc2／
  *       單檔 503 rc2／--help rc0／未知旗標 rc2／位置參數 rc2／--json 子程序出場解析／
  *       毒化齒 T（帳鏈核對摘除→毒化 manifest 翻 rc0；pristine-GREEN＋專用 RED 14）／README 節
+ *   [9] 版本閘（19，JC2：engines 摘除＋bin 執行時 Node 版本閘）：nodever 三態邊界 9 例（含 24.10.0
+ *       咬字串 compare／nightly 尾巴）／dist 靜態齒（shebang 首行／下限 24.7.0 經 nodever 單一真源／
+ *       中英錯誤語幹／動態 import('./cli.js')＋零 .ts 規格符／無靜態 import cli／閘前零依賴）／
+ *       行為面 2（bin.js 無參數＋--help argv 透傳；帳數無條件、期望臂由 nodeMeets(目前 Node) 算）／
+ *       package 面（engines 不在場＋bin＝./dist/bin.js）／README 版本需求面
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -62,7 +67,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 6, 8: 18 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 6, 8: 18, 9: 19 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -645,6 +650,98 @@ process.exit(0);
     '8p README verify-site 節在場＋exit 0/1/2 三行＋零競品名',
   );
   await fx.close();
+
+  // ============ [9] 版本閘（19；JC2：engines 摘除＋bin 執行時 Node 版本閘）============
+  secOpen(9, '版本閘');
+  const { MIN_NODE_VERSION, nodeMeets } = await import('../src/nodever.ts');
+  // 9a-9i nodever 三態邊界（低於／恰等／高於）＋字串 compare 咬點（24.10.0）＋nightly 尾巴
+  const NV_CASES: [string, string, boolean][] = [
+    ['9a', '24.6.9', false],
+    ['9b', '24.7.0', true],
+    ['9c', '24.7.1', true],
+    ['9d', '23.99.99', false],
+    ['9e', '25.0.0', true],
+    ['9f', '26.8.1', true],
+    ['9g', '22.22.1', false],
+    ['9h', '24.10.0', true],
+    ['9i', '24.7.0-nightly20250415abc', true],
+  ];
+  for (const [id, v, want] of NV_CASES) {
+    const got = nodeMeets(v, MIN_NODE_VERSION);
+    check(got === want, `${id} nodeMeets('${v}', '${MIN_NODE_VERSION}')→${want}（實際 ${got}）`);
+  }
+
+  // 9j-9o dist 靜態齒（emit 形：shebang／版本下限／雙語錯誤語幹／動態 import cli／閘前零依賴）
+  const distBin = path.join(PKG, 'dist', 'bin.js');
+  const distNodever = path.join(PKG, 'dist', 'nodever.js');
+  const binJs = fs.existsSync(distBin) ? fs.readFileSync(distBin, 'utf8') : '';
+  const nodeverJs = fs.existsSync(distNodever) ? fs.readFileSync(distNodever, 'utf8') : '';
+  check(binJs.split('\n')[0] === '#!/usr/bin/env node', '9j dist/bin.js 首行 shebang（#!/usr/bin/env node）');
+  // 下限字面 emit 在 nodever.js（bin.js 經 ./nodever.js 取 MIN_NODE_VERSION——單一真源）
+  check(
+    MIN_NODE_VERSION === '24.7.0' &&
+      /export const MIN_NODE_VERSION = '24\.7\.0';/.test(nodeverJs) &&
+      /from '\.\/nodever\.js'/.test(binJs) &&
+      /\bMIN_NODE_VERSION\b/.test(binJs),
+    '9k 版本下限 24.7.0（dist/nodever.js 常數 emit＋dist/bin.js 經 ./nodever.js 取用）',
+  );
+  check(
+    binJs.includes('tacet-secret 需要 Node.js ≥') && binJs.includes('tacet-secret requires Node.js >='),
+    '9l dist/bin.js 含中英兩錯誤語幹（需要 Node.js ≥／requires Node.js >=）',
+  );
+  check(
+    /import\('\.\/cli\.js'\)/.test(binJs) && !/(?:from\s+|import\(\s*)'[^']*\.ts'/.test(binJs),
+    "9m dist/bin.js 動態 import('./cli.js') 在＋emit 零 .ts 規格符（rewriteRelativeImportExtensions 生效）",
+  );
+  check(!/^import\s[^;]*'\.\/cli\.js'/m.test(binJs), '9n dist/bin.js 無靜態 import cli（版本檢查先於 cli／core 載入）');
+  // 閘前零依賴：bin.js 靜態 import 恰 ./nodever.js 一條；nodever.js 零 import（舊 Node 可解析執行）
+  const binStaticFrom = [...binJs.matchAll(/^import\s+(?:[^;'(]*?\sfrom\s+)?'([^']+)'/gm)].map((m) => m[1]);
+  const binDynamic = [...binJs.matchAll(/\bimport\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
+  check(
+    JSON.stringify(binStaticFrom) === '["./nodever.js"]' &&
+      JSON.stringify(binDynamic) === '["./cli.js"]' &&
+      nodeverJs.length > 0 &&
+      !/^\s*import[\s({]/m.test(nodeverJs) &&
+      !/\bimport\(/.test(nodeverJs) &&
+      !/\brequire\(/.test(nodeverJs),
+    `9o 閘前零依賴（bin.js 靜態 import=${JSON.stringify(binStaticFrom)}／動態=${JSON.stringify(binDynamic)}；nodever.js 零 import）`,
+  );
+
+  // 9p-9q 行為面（帳數無條件；期望臂由 nodeMeets(目前 Node) 決定——node 26 CI 走放行臂，<24.7 走擋臂）
+  const curNode = process.versions.node;
+  const expectPass = nodeMeets(curNode, MIN_NODE_VERSION);
+  const gateHit = (se: string) =>
+    se.includes(`tacet-secret 需要 Node.js ≥ ${MIN_NODE_VERSION}（目前 v${curNode}）`) &&
+    se.includes(`tacet-secret requires Node.js >= ${MIN_NODE_VERSION} (current v${curNode})`);
+  const sp9p = spawnSync(process.execPath, [distBin], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
+  const se9p = sp9p.stderr ?? '';
+  const so9p = sp9p.stdout ?? '';
+  check(
+    expectPass
+      ? sp9p.status === 2 && !/需要 Node\.js/.test(se9p) && /用法:/.test(so9p + se9p)
+      : sp9p.status !== 0 && sp9p.status !== null && gateHit(se9p) && !/用法:/.test(so9p),
+    `9p bin.js 無參數（Node v${curNode}：期望${expectPass ? '放行→rc2 用法面＋stderr 無版本錯誤' : '擋→rc≠0＋雙語錯誤帶目前版本＋stdout 無用法'}；實際 rc=${sp9p.status}）`,
+  );
+  // argv 透傳：bin.js --help（放行＝rc0＋用法；擋＝rc1＋雙語錯誤——CLI 不載入）
+  const sp9q = spawnSync(process.execPath, [distBin, '--help'], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
+  check(
+    expectPass
+      ? sp9q.status === 0 && /用法:/.test(sp9q.stdout ?? '') && !/需要 Node\.js/.test(sp9q.stderr ?? '')
+      : sp9q.status === 1 && gateHit(sp9q.stderr ?? '') && !/用法:/.test(sp9q.stdout ?? ''),
+    `9q bin.js --help argv 透傳（期望${expectPass ? '放行 rc0＋用法' : '擋 rc1＋雙語錯誤'}；實際 rc=${sp9q.status}）`,
+  );
+
+  // 9r package 面：engines 殘留→紅；bin 指向版本閘入口且 dist 在場
+  const pkg9 = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
+  check(
+    !('engines' in pkg9) && pkg9.bin?.['tacet-secret'] === './dist/bin.js' && fs.existsSync(path.join(PKG, pkg9.bin['tacet-secret'])),
+    "9r package 面（engines 不在場＋bin tacet-secret＝./dist/bin.js＋dist 檔在場）",
+  );
+  // 9s README 面——錨本段措辭：「24.7.0」＋「執行時版本閘」＋「`engines` 已摘除」＋「dist/bin.js」
+  check(
+    /24\.7\.0/.test(readme) && /執行時版本閘/.test(readme) && /`engines` 已摘除/.test(readme) && /dist\/bin\.js/.test(readme),
+    '9s README 版本需求面（24.7.0＋執行時版本閘＋engines 已摘除＋dist/bin.js）',
+  );
 
   // ============ 帳面收口 ============
   await stub.close();

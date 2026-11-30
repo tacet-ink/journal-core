@@ -41,6 +41,12 @@ node packages/cli/dist/cli.js --help
 
 Node ≥ 24.7（`node:crypto` WebCrypto＋`fetch`）。
 
+**Node 版本需求：Node.js ≥ 24.7.0，由執行時版本閘強制**（0.12.1 起）。`package.json` 的
+`engines` 已摘除——`npm install` 不再因舊 Node 擋下或改挑其他版本，舊 Node 也裝得上；
+但 bin 入口 `dist/bin.js` 在載入 CLI 本體之前先查 `process.versions.node`，未達 24.7.0
+即在 stderr 印中英兩行錯誤（`tacet-secret 需要 Node.js ≥ 24.7.0（目前 v…）`／
+`tacet-secret requires Node.js >= 24.7.0 (current v…)`）並以 exit 1 結束。
+
 ### 首跑（全新環境）
 
 不需預建 `~/.tacet-secret`：`request` 首跑自建該狀態目錄（700）與取件包檔（600）——
