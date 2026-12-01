@@ -122,5 +122,12 @@ jobs:
       # e2e（hermetic devstack-stub＋tmp HOME）：in-process 網路面＋stdio 面＋C shell 面
       #（C1 claude plugin validate --strict 依賴 runner 在場 claude CLI；workspaces 帳
       # 機械對 npm ls 與三包 package.json 宣告版本）（50 斷言，整行錨 E2E-MCP-OK）
+      # 機器人 PR（PR 作者 type==Bot——與頂註 runs-on 分流鍵同一「PR 作者欄」真相面）：
+      # 本臂 runner 無 claude CLI→跳過＋顯式 ::warning:: 註記防靜默；人 PR＋main push 恆全跑
       - name: MCP e2e (hermetic devstack + claude plugin validate)
-        run: npm run e2e -w @tacet-ink/journal-mcp
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.user.type }}" = "Bot" ]; then
+            echo "::warning::MCP e2e 跳過：機器人 PR（PR 作者 type=Bot）——本臂 runner 無 claude CLI（C1 claude plugin validate 不可跑）；人 PR＋main push 恆全跑"
+            exit 0
+          fi
+          npm run e2e -w @tacet-ink/journal-mcp
