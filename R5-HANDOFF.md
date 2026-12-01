@@ -6,6 +6,10 @@
 
 ## §0. 首發 publish（Trusted Publisher 已設；動線＝merge 後推新 tag）
 
+**狀態：已完成（2026-11-29）**——PR merge 後照下方動線推 `journal-cli-v0.12.0`／`journal-mcp-v0.11.1`；
+npm 已發布、provenance 在：cli 0.12.0（11:45Z）／mcp 0.11.1（11:48Z）（npm registry 讀回核對）。
+Pending validation 已滿足（首發成功早於 12-01 08:52 UTC 期限）。以下＝當時裁定記錄（保留供查）。
+
 已設事實：2026-11-29 16:53 chris 設兩包（`@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`）
 **Trusted Publisher**——repository `tacet-ink/journal-core`、workflow `publish.yml`、environment `npm`
 （與 journal-core 既有設法同形；兩包同日先以 placeholder 0.0.0 建包，`latest`＝0.0.0 至首發）。
@@ -18,11 +22,16 @@
 2. 推 `journal-mcp-v0.11.1`（mcp dep `^0.12.0` 必先可解析＝cli 先行）→ 同驗
    （`npm view @tacet-ink/journal-mcp@0.11.1`＋provenance 在）。
 3. **禁 rerun 11-16 兩條舊 run（43823740044／43823740006）**——會推出無 verify-site 的 0.11.0。
-4. **OIDC 步紅＝不得反覆重推**：回報錯誤原文給主 session→hermes3→chris 核對 npm 端欄位。
+4. **OIDC 步紅＝不得反覆重推**：回報錯誤原文給維護者（chris）核對 npm 端欄位。
 
 ## §1. 官方 MCP Registry（mcp-publisher；login＝chris 親行）
 
-**順序鐵律：等 `@tacet-ink/journal-mcp@0.11.1` 已上 npm（§0 完成）再發 registry。**
+**狀態：已完成（2026-11-30）**——registry 已登記 `io.github.tacet-ink/tacet-secret` v0.11.1
+（publishedAt 2026-11-30T16:17:01Z；status active、isLatest；`?search=tacet` 回 1 筆）。
+login＝chris device-code（tacet-ink org）；publish＝官方 mcp-publisher CLI
+（server.json 取自 main、`mcp-publisher validate` 先綠）。以下＝當時裁定記錄（保留供查）。
+
+**順序鐵律：等 `@tacet-ink/journal-mcp@0.11.1` 已上 npm（§0 完成）再發 registry。**（✓ 已滿足）
 
 1. 安裝（**官方通路＝modelcontextprotocol/registry 的 GitHub Releases；版本以官方 docs `MCP_PUBLISHER_VERSION` 為準，2026-11-29 時點例＝v1.8.1**；npm 名 `mcp-publisher`＝**非官方搶註包，禁裝**——JCM1 2026-11-29 實查：npm `mcp-publisher@0.4.2` 為無關的俄文描述瀏覽器自動發文 MCP server，且官方 CLI 無 `--dry-run`）：`curl -LO "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.1/mcp-publisher_linux_amd64.tar.gz"` → tar 解壓取得 binary（可 cosign verify-blob，見官方 publishing docs）。
 2. `cd packages/mcp`（`server.json` 已落 repo，無需再 init；改 metadata 才需重跑）。
@@ -46,7 +55,7 @@
      `tacet-ink/journal-core` **有 push 權**（portal 硬查；repo 已公開✓）。
    - **plugin bundle 提交前置（2026-11-29 JCM1 定案）**：`.mcp.json` 已改
      `npx -y @tacet-ink/journal-mcp@0.11.1`（repo 樹無 dist，舊 node 形從 repo 安裝必啟動失敗）；
-     npx 形 publish 綠後才可解析＝**提交必待 journal-mcp-v0.11.1 首發上線**（乾淨目錄 stdio
+     npx 形 publish 綠後才可解析＝**提交必待 journal-mcp-v0.11.1 首發上線**（✓ 11-29 已上 npm；乾淨目錄 stdio
      initialize 握手驗證＝docs/RELEASE.md §6）。
 2. 提交流程（portal 逐 step）：
    - **Submit new → Plugin bundle**。
