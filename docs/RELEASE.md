@@ -44,8 +44,8 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 | `@tacet-ink/journal-cli` | 0.12.0 | `journal-cli-v0.12.0` | 已上架（11-29 11:45Z；provenance 在） | **首發完成**（mcp dep 對位 ^0.12.0 可解析；cli 先行 ✓） |
 | `@tacet-ink/journal-cli` | 0.12.1 | `journal-cli-v0.12.1` | latest 0.12.1（11-30 18:29Z；provenance 在） | `engines` 摘除＋bin 執行時 Node ≥ 24.7.0 閘（PR#43）；mcp ^0.12.0 自動取用 |
 | `@tacet-ink/journal-mcp` | 0.11.1 | `journal-mcp-v0.11.1` | 已上架 latest 0.11.1（11-29 11:48Z；provenance 在） | **首發完成**（cli 先綠 ✓；§4 registry 11-30 已登記） |
-| `@tacet-ink/journal-cli` | 0.12.2 | `journal-cli-v0.12.2` | 未上架（merge 後推 tag） | request 填寫連結對齊 server M2（fill_url query p=＋公鑰逐欄比對）；mcp dep ^0.12.2 必先可解析＝cli 先行 |
-| `@tacet-ink/journal-mcp` | 0.11.2 | `journal-mcp-v0.11.2` | 未上架（cli publish 綠後推） | 同輪 request 對齊（共用函式）＋server.json/.mcp.json 同步 |
+| `@tacet-ink/journal-cli` | 0.12.2 | `journal-cli-v0.12.2` | 已上架（12-01 02:43Z；provenance 在） | request 填寫連結對齊 server M2（fill_url query p=＋公鑰逐欄比對）；mcp dep ^0.12.2 必先可解析＝cli 先行 |
+| `@tacet-ink/journal-mcp` | 0.11.2 | `journal-mcp-v0.11.2` | 已上架 latest 0.11.2（12-01 09:5xZ；provenance 在） | 同輪 request 對齊（共用函式）＋server.json/.mcp.json 同步 |
 
 cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-cli，npm 以 E405（has dependent packages）拒 unpublish；0.12.1 起無 `engines`，任何 Node 版本裸裝都解析到 0.12.1，不再落入 placeholder（mcp 兩支 placeholder 已於 11-30 unpublish）。
 
