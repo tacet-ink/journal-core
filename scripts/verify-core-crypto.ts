@@ -10,7 +10,7 @@
  * shim 直驅七情境（現值 hit／ladder hit 回舊帳／兩面 miss 建幽靈／未配置單查零變／fail-open）
  * ＋拷貝樹毒化 in-gate（接線摘除 → ladder hit 翻建幽靈）。POISON_GATE_INNER 內層跑份自我跳過。
  *
- * 2026-11-08（0.5.3 J4，t_4115dd83）：工具鏈＋文檔誠實面批——[21] CI 三齒（runs-on 分流鍵 actor→PR 作者／
+ * 2026-11-08（0.5.3 J4）：工具鏈＋文檔誠實面批——[21] CI 三齒（runs-on 分流鍵 actor→PR 作者／
  * dts-fixture 步落真／ci-subpath-probe 探針步；workflow 字串面毒化＝錨摘除→契約 regex 翻 false）、
  * [23] ⑧ 限流 429 帶 Retry-After（rateLimitedResponse；同樹二次毒化＝接線復原舊形→頭翻 null）、
  * [32] ⑦ keyRingGet runtime proto 面（Object.hasOwn；src/client 拷貝樹毒化＝復原 ?? null→__proto__ 翻非 null）。
@@ -208,13 +208,13 @@ const TACET: NoteCryptoConfig = {
 };
 
 
-// ── [33] secret 家族凍結 KAT（R3a, t_c4ecb987, core 0.11.0）──────────────────────────────
+// ── [33] secret 家族凍結 KAT（R3a, core 0.11.0）──────────────────────────────
 // 單一真相＝本字面（閘源碼）；產生器 scripts/generate-vectors.ts pick 同源抽取 →
 // docs/vectors/kat.json jr5s_kat/jr5e_kat＋families.json 兩新入（[26] 同源對帳：
 // kat.json 欄＝本字面逐欄）。
 // jr5s 參照腿＝node:crypto 直算（定值、機器無關）；/secret 頁對拍帳＝真 secret.html
 //   函式抽取探針（Node WebCrypto 同路徑）逐位元組一致（R3a 一手實證 2026-11-15）。
-// jr5e＝R1 design-final 問 2 凍結 KAT（t_4482de1d；node v26.8.1 final-probe.mjs 全綠＋
+// jr5e＝R1 design-final 問 2 凍結 KAT（node v26.8.1 final-probe.mjs 全綠＋
 //   本卡獨立複算 MATCH＋WebCrypto 兩步形位元組一致——三腿）。
 const KAT_SR_S = {
   prefix: 'jr5s.',
@@ -276,7 +276,7 @@ async function A(name: string, cond: boolean | Promise<boolean>, detail = ''): P
   else { failures.push(name); secRan.set(secCur, (secRan.get(secCur) ?? 0) + 1); console.error(`  ✗ ${name}${detail ? ' — ' + detail : ''}`); }
 }
 
-// ── [24] runner：段級 --only 運行（2026-10-09，t_3ec0936e）——段號語法契約＋帳面誠實契約的主場 ──
+// ── [24] runner：段級 --only 運行（2026-10-09）——段號語法契約＋帳面誠實契約的主場 ──
 // 語法契約（[24] parse 面自證）：--only <CSV>｜<a-b>｜<混形>；輸出單調遞增去重（16,17,18 ≡ 16-18）；
 // 空值／非數字／未定段／倒序範圍＝ERR_ONLY_* fail-closed exit 1。--only 缺席＝預設恆全跑（CI/deploy 契約不動）。
 // 帳面契約：--only 態總帳顯形「本輪 X/選段帳 N（N 案非本輪載）」＋OK 標記帶 (--ONLY …) 尾碼；skip 段帳面恆列「未跑非通過」；[24]/[25] runner 自證段隨每輪在場。
@@ -288,35 +288,35 @@ async function A(name: string, cond: boolean | Promise<boolean>, detail = ''): P
 // 0.4.3 book 578→591（itemized [2]+2／[7]+1／[12]+3／[16]+6／[25]+1＝+13，其中 [2]+2 與 [16] 補帳
 // 2 案＝補帳 4 案追平 main 已跑超額、其餘 9 案＝本卡新增斷言）；真執行 582→591（run-delta +9
 // ≠ book-delta +13——分寫，把 +13 加到真執行會誤得 595；新增斷言 9 案，全段 ranN==帳無超額）；
-// 0.5.0 book 591→618（t_55925c66 輪替卡：[26]+1 pinlock2_kat 對帳＋[32] 新段 26 案＝+27）；
-// 0.5.2 book 618→630（t_138d88c9：[32]+9 J1/J2＋[31]+3 P1-P3 毒化）；0.5.3 book 630→650（t_4115dd83 J4：
+// 0.5.0 book 591→618（輪替卡：[26]+1 pinlock2_kat 對帳＋[32] 新段 26 案＝+27）；
+// 0.5.2 book 618→630（[32]+9 J1/J2＋[31]+3 P1-P3 毒化）；0.5.3 book 630→650（J4：
 // [21]+9 CI 三齒各「契約在場／錨恰 1／毒化翻 false」＋[23]+5 Retry-After 三正碼＋錨＋毒化＋[32]+6 keyRingGet
 // proto 三正碼＋拷貝樹在場&錨＋毒化＋還原；全段 ranN==帳無超額）；
 // 0.8.0 book 678→691（ring macKey 承載＋N2：[32] 67→78＝KRM-p..v 新案群 7＋KRM 毒化 P5-P8 4——MAC 帳號域＋mk 欄＋requireMac＋變換即推進＋高水 helper；R1 修正輪 +2：KRM-w 換密語 re-emission 案＋毒化樹還原案——[32] 67→80）
-// 0.8.0 低優先批 book 691→702（t_eb3cd413 外審 2026-11-10：[32] 80→87＝PLT-h..m 六案（N3 保留命名空間安全網 client/server
+// 0.8.0 低優先批 book 691→702（外審 2026-11-10：[32] 80→87＝PLT-h..m 六案（N3 保留命名空間安全網 client/server
 // 兩面＋S1 v1 族收齊＋fixture 家族／負向控制）＋CORE_NS_RE 兩面同源靜態帳 1；[21] 19→21＝Install typescript --ignore-scripts
 // 齒＋探針 root 具名 import 齒；[31] 12→14＝P6 安全網三用點摘除／P7 S1 兩用點摘除毒化兩向；P1/P3 針源同步（安全網在場時舊針單摘不翻面））
-// 0.9.0 book 702→712（t_2792a60e R7a jr2q.：[26] 9→10＝pinlockprf_kat 對帳（HKDF 合成凍結值＋kat.json 同源）；
+// 0.9.0 book 702→712（R7a jr2q.：[26] 9→10＝pinlockprf_kat 對帳（HKDF 合成凍結值＋kat.json 同源）；
 // [32] 87→96＝jr2q. 合成面/包裹面/fail-closed/未配置面 4＋毒化三向直載形（拷貝樹＋pristine 照綠基準 1＋
 // Q1 HKDF 鹽面/Q2 Argon 腿/Q3 pinLockPrf 判準 3＋還原 byte-exact 1——J4 母型無 gate 再執行）；[26] 欄位名
 // 對規格擴 pinlockprf_kat 群；families.json 不動＝jr2q. 無 wire 家族向量（KAT 向量面））
-// 0.10.0 book 712→722（t_88a4990b jr2r. 單因子（2026-11-11 用戶裁定 (a)：PIN 恆可跳過）：[26]+1
+// 0.10.0 book 712→722（jr2r. 單因子（2026-11-11 用戶裁定 (a)：PIN 恆可跳過）：[26]+1
 // pinlockprfsolo_kat 對帳（純 PRF 凍結值＋kat.json 同源）；[32] 96→105＝jr2r. 單因子面/包裹面/fail-closed/
 // 未配置面 4＋毒化三向直載形（拷貝樹＋pristine 照綠基準 1＋S1 solo HKDF 鹽面/S2 info 域/S3 pinLockPrfSolo
 // 判準 3＋還原 byte-exact 1——直載形無 gate 再執行）；[26] 欄位名對規格擴 pinlockprfsolo_kat 群；
 // families.json 不動＝jr2r. 無 wire 家族向量（KAT 向量面）；既有 jr1p./jr2p./jr2q. 原語零字動（卡禁））
-// 0.10.0 book 722→723（t_18ab77de 清掃 G：[32] 105→106＝jr2r. change-pin-under-solo 行為案 1——
+// 0.10.0 book 722→723（清掃 G：[32] 105→106＝jr2r. change-pin-under-solo 行為案 1——
 // solo wrap 態 changePin 零觸守衛：isPinLockWrapPrfSolo 恆真（守衛入口）／isPinLockWrapPrf 不咬
 // （composite rewrap 不目標）／composite unwrap（新 PIN・空 PIN）null 不拋（不重封）／模式 byte
 // 不變＋零 rewrap side-effect（solo unwrap 同 prfOutput 解回同鑰）；純測試面零 API 動——registry
 // 0.10.0 恆任／tag 不動／不 publish）
-// 0.11.0 book 723→738（t_c4ecb987 R3a secret 家族 core 收編：[33] 新段 13 案＝jr5s/jr5e 凍結 KAT
+// 0.11.0 book 723→738（R3a secret 家族 core 收編：[33] 新段 13 案＝jr5s/jr5e 凍結 KAT
 // 位元組一致＋竄改負向量（GCM 認證/AAD 綁結/0x73 標記/形檢/off-curve）＋上限導出鏈＋JWK 形面＋
 // 隨機 iv roundtrip＋AAD 參數化；[26] 11→13＝jr5s_kat/jr5e_kat 對帳（kat.json＝閘 KAT_SR 字面
 // 同源＋shape）；[21] exports 鍵數 15→17＝./secret/jr5s＋./secret/jr5e 子路徑（斷言在位值變、非新增案）；
 // families.json +2（jr5s./jr5e. wire 家族向量）；/secret 頁零動（L133）、CLI/MCP 只 import core（L132）、
 // 不 publish（上架歸部署窗））
-// 0.11.1 book 738→743（t_aca35c02 限流鍵雜湊化 rateKeyV1：[12] 69→74＝rateKeyV1 決定論凍結形／coarse≠fine
+// 0.11.1 book 738→743（限流鍵雜湊化 rateKeyV1：[12] 69→74＝rateKeyV1 決定論凍結形／coarse≠fine
 // 雜湊恆異／'global' passthrough／bumpRate salt 有無差異／stored 鍵形 tr1:＋unknown 照雜湊入表 5 案；既有
 // [12]/[30] 查列鍵改 rateKeyV1 雜湊形（rework 淨 +0）；[12] in-gate 毒化樹補拷 hash.ts（ratelimit.ts 新 import））
 // 超額也 RED（J14b）＝帳面漂移任一面（過/欠）都紅，帳冊語意從「防欠」完整成「防漂移」。
@@ -473,7 +473,7 @@ await A('AAD 防搬移：跨身份 guest 解密失敗回 null',
 
 // 舊版明文相容層：無前綴 = 原樣返回
 await A('舊明文原樣返回', (await decryptNote(TACET, held, '純舊明文', 'x', { current: () => identityA })) === '純舊明文');
-// 空字串密文正規化（2026-10-18 t_b81f22cd 面1）：trim 後空＝拒（null）——
+// 空字串密文正規化（2026-10-18 面1）：trim 後空＝拒（null）——
 // 既有相容層對 ''／純空白會原樣回傳＝空/空白密文畸形進解密面當舊明文。
 // fail-closed 回 null（與本函式任何不符面同 null 契約）；非空字串零影響（上方舊明文案承載）。
 await A('空字串密文 → null（truthiness 正規化；trim 後空＝拒）',
@@ -765,7 +765,7 @@ try {
 } catch {
   // 斷鏈（symlink 落空）與真缺席要分流：裸 npm ci 環境的確定性病是「參照組斷鏈」——
   // 訊息指向 vendor 修復（prepare-core-pkg.cjs），不是泛化「未安裝」（對斷鏈態毫無作用＝誤導指示）。
-  // 路徑錨定 repo root（t_87ef62dd NIT-1）：裸 '@scure/bip39' 是 CWD 相對——他 cwd 跑閘
+  // 路徑錨定 repo root（NIT-1）：裸 '@scure/bip39' 是 CWD 相對——他 cwd 跑閘
   // （如 scripts/ 子目錄）會把斷鏈態誤報「未安裝」；錨 import.meta.url 起手＝CWD 無關恆真。
   const fsMod = (globalThis as unknown as { process?: { getBuiltinModule?: (id: string) => { lstatSync?: (p: string) => { isSymbolicLink(): boolean }; existsSync?: (p: string) => boolean } | undefined } }).process?.getBuiltinModule?.('node:fs');
   const repoRootRef = new URL('../node_modules/@scure/bip39', import.meta.url).pathname.replace(/\/$/, '');
@@ -875,7 +875,7 @@ await A('本機密文非附件/筆記前綴',
   !localCt.startsWith('jr1c.') && !localCt.startsWith('jr1b.') && !localCt.startsWith('jr1u.'));
 await A('decryptAttach 拒收 jr1d.', (await decryptAttach(TACET_ATTACH, noteKey, localCt, localAad)) === null);
 await A('decryptLocal 拒收 jr1c.', (await decryptLocal(TACET_LOCAL, noteKey, attachCt, attachAad)) === null);
-// t_eb3cd413（外審 2026-11-10 N3 修法 2）：舊語意「未知前綴相容層原樣（不誤判不誤解）」＝命名空間形被當明文回傳
+// 外審 2026-11-10 N3 修法 2：舊語意「未知前綴相容層原樣（不誤判不誤解）」＝命名空間形被當明文回傳
 //   的缺陷形（未配置 jr1d. 密文被舊客戶端當明文覆寫本地副本）——N3 保留命名空間安全網接管：^jr\d[a-z]\. 形一律 null
 //   不落相容層（不誤解面保留：不盲試他族鑰；不誤判面改為 fail-closed）。[32] PLT-h 同面 jr3b./jr1c./jr1d. 三族帳。
 await A('decryptNote 對未配置的 jr1d.＝命名空間形 → null（N3 安全網接管；修前相容層原樣回傳＝缺陷形）',
@@ -1058,7 +1058,7 @@ await A('rate：RETURNING 異形回應守衛 fail-open（results 空／alias 斷
 })());
 await A('rate：SQL_RATE_BUMP 常數形（UPSERT…RETURNING…count AS n；{table} 佔位）',
   /^INSERT INTO \{table\} \(ip, window_start, count\) VALUES \(\?1, \?2, 1\)\n\s+ON CONFLICT\(ip\) DO UPDATE SET\n\s+count\s+= CASE WHEN window_start <= \?3 THEN 1 ELSE count \+ 1 END,\n\s+window_start = CASE WHEN window_start <= \?3 THEN \?2 ELSE window_start END\n\s+RETURNING count AS n$/.test(SQL_RATE_BUMP));
-// 限流鍵正規化（t_b30cbc5f）：checkRate 入口 normalizeRateIp——IPv6 聚合至 /64（尾段漂移不再每發新鍵）。
+// 限流鍵正規化：checkRate 入口 normalizeRateIp——IPv6 聚合至 /64（尾段漂移不再每發新鍵）。
 // v6 面謂詞以模組參數化：同一謂詞本體先對真模組（綠）、再對拷貝樹毒化模組（IPv6 聚合分支摘除）須逐案真翻紅。
 type RateMod12 = { checkRate: typeof checkRate; normalizeRateIp: typeof normalizeRateIp };
 const rateReal12: RateMod12 = { checkRate, normalizeRateIp };
@@ -1135,7 +1135,7 @@ await A('index barrel 匯出 normalizeRateIp（＝ratelimit 子路徑同一函�
   const n = src.split(needle).length - 1;
   await A('checkRate 入口接線（單呼叫點）：bumpRate 收 normalizeRateIp 產物＋opts 透傳（wiring 靜態錨恰 1——摘 normalize 直通形翻紅面）', n === 1, 'n=' + n);
 }
-// 限流鍵雜湊化（0.11.1，t_aca35c02）：rateKeyV1＝'tr1:'+hex(SHA-256(salt‖'tacet-rate-v1:'‖normalized))；
+// 限流鍵雜湊化（0.11.1）：rateKeyV1＝'tr1:'+hex(SHA-256(salt‖'tacet-rate-v1:'‖normalized))；
 // 凍結值＝node:crypto 預算（缺省 salt 態）——漂移即 RED。bumpRate 單點雜湊（落表鍵／記憶體退避鍵同形）。
 const RK_FROZEN12: Record<string, string> = {
   '2001:db8:1234:5678::/64': 'tr1:1bc88ca970c2dded634f54e9effd794f2ea617f4339553bd3e57d95c8df8c75f',
@@ -1396,7 +1396,7 @@ await A(`hexToBytes 全形數字（'２ｆ'）→ Bytes 等值（NFKC 窗殲滅�
 await A('bip39 hexToBytes 同步（HEX64_RE 自守前提下的舊向量不變）', (await bip.recTokenToWords('ab'.repeat(32)))?.length === 24);
 await A('unwrap：鹽 hex 非法字元 → 假錯誤誘餌面 null（原碼靜默歸零會錯誤炸出成功路徑）',
   (await unwrapNoteKey(TACET2, dual.wrapped, passD, 'a'.repeat(31) + 'z')) === null);
-// ── 13-2. 包裹前綴快檢上移（t_87ef62dd，外審 #2）：錯前綴 junk 在 KDF 派生前即 null——
+// ── 13-2. 包裹前綴快檢上移（外審 #2）：錯前綴 junk 在 KDF 派生前即 null——
 // 母型 unwrapNoteKey4 入口快檢（argon2.ts）；五入口（jr1w./jrsw./jr3w./jr3s.＋recToken 兩腿）
 // 行為恆 null 不拋（快檢同向 null＝契約零變——錯前綴本就由 openNoteKey:417 拒）；
 // 收益面＝錯前綴試探不再付 600k PBKDF2／64MiB Argon2id KDF 成本（計時面對真 KDF 斷言）。
@@ -1437,9 +1437,9 @@ await A('unwrap：鹽 hex 非法字元 → 假錯誤誘餌面 null（原碼靜�
     /if \(cfg\.wrapRec && cfg\.recKekHkdf && wrapped\.startsWith\(cfg\.wrapRec\)\) \{\n {6}const recKek = await deriveRecKek\(/.test(ncSrc132)
     && /if \(!cfg\.wrap\) return null;\n {4}if \(!wrapped\.startsWith\(cfg\.wrap\)\) return null; \/\/ 快速前綴快檢：錯前綴 junk 免付 600k PBKDF2 成本\n {4}const legacyKek = await deriveRecLegacyKek\(/.test(ncSrc132));
   // 毒化錨前綴自檢（錨窗同字面點數——毒化矩陣 Q 案的錯位防線；jr1w./舊腿兩行同註解開頭——
-  // 錨帶全註解頭消歧：『（t_87ef62dd）』＝jr1w. 面、『：錯前綴』＝舊腿終面）
+  // 錨帶全註解頭消歧：『（jr1w. 面）』＝jr1w. 面、『：錯前綴』＝舊腿終面）
   await A('快檢錨前綴自檢：五錨各恰 1（split 計數帳）',
-    ncSrc132.split('if (!wrapped.startsWith(cfg.wrap)) return null; // 快速前綴快檢（t_87ef62dd）').length === 2
+    ncSrc132.split('if (!wrapped.startsWith(cfg.wrap)) return null; // 快速前綴快檢（jr1w. 面）').length === 2
     && ncSrc132.split('if (!wrapped.startsWith(cfg.wrap)) return null; // 快速前綴快檢：').length === 2
     && ncSrc132.split('if (!wrapped.startsWith(cfg.wrapShare)) return null; // 快速前綴快檢').length === 2
     && ncSrc132.split('if (cfg.wrapRec && cfg.recKekHkdf && wrapped.startsWith(cfg.wrapRec)) {').length === 2
@@ -1567,7 +1567,7 @@ await A('openNoteKey 直接呼叫：壞 base64 → null 不拋（本體吞收點
   return (await openNoteKey('jr1w.' + '!!not-base64!!', kekC, 'notekey', 'jr1w.')) === null;
 })());
 
-//── 13-3. 發行 tarball 治理面（外審 #7 的封閉集承載——open-card-pr.sh 摘除的 tarball 面對位；t_87ef62dd）──
+//── 13-3. 發行 tarball 治理面（外審 #7 的封閉集承載——open-card-pr.sh 摘除的 tarball 面對位）──
 //（pack 驗證讀 package.json files 白名單——npm 不可用環境 = 顯性 SKIP 形自守衛，非 silent true）
 await A('[22] 發行 tarball 零 open-card-pr.sh＋scripts 摘除——dist-only 發行（治理掃蕩面——pack 白名單逐檔對帳：scripts/ 零在場，0.3.4 起閘與產生器恆 repo 樹面），pack 不可用 = SKIP 顯形', await (async () => {
   try {
@@ -1949,7 +1949,7 @@ secOpen(16, '[16] 常駐毒化矩陣（v3 家族語意毒＋舊家族不變毒�
         // node_modules 走 symlink（worktree 慣例 cp 語意不跟隨）：本閘執行樹一定有 node_modules
         //（@scure 對照組＋typescript）——毒化樹補 symlink 即可；缺席環境（bare npm ci 後無 install）
         // 本閘自己在主樹就跑不起來，不是毒化矩陣的責任面。
-        // （[18] 毒化窗無此補線——t_ce675413 r1 已知差異：拷貝樹環境缺 @scure 參照組時
+        // （[18] 毒化窗無此補線——r1 已知差異：拷貝樹環境缺 @scure 參照組時
         //   內層輸出恰帶 [2] 參照組 FAIL 1 面＝可預期環境面，非缺陷；本機常態在場照綠。）
         exec16('ln', ['-s', nodeEnvOk ? coreNM : '', path16.join(tree16, 'node_modules')], { cwd: tree16, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       };
@@ -2122,7 +2122,7 @@ secOpen(16, '[16] 常駐毒化矩陣（v3 家族語意毒＋舊家族不變毒�
         await A('[16] O4-src 計數錨（[15] 同形複寫）：jr4d unwrap 入口 normalize 形恰 2（wrap/unwrap 對稱；摘除或反拉即變異）',
           argonSrcNow.split('deriveKek2Argon(cfg, deriveInput(passphrase), pinNorm').length === 3);
       }
-      // P6 摘 decryptNote 空字串守衛（2026-10-18 t_b81f22cd 面1）→ 空/空白密文翻回
+      // P6 摘 decryptNote 空字串守衛（2026-10-18 面1）→ 空/空白密文翻回
       // 舊明文原樣返回＝[2] 兩新斷言真翻（designated＝空字串＋純空白兩面；非空面零影響）。
       // 毒形＝摘 guard 行留註解（removal-form 同族；anchor 帶前導縮排恰一＝no-op 自檢）。
       {
@@ -2394,7 +2394,7 @@ secOpen(18, '[18] 本機包裹專用前綴（wrapLocal=jr1l. opt-in＋讀舊寫�
   // ── 源碼窗靜態錨（本地段結構——毒化形即計數/窗錨變異） ──
   const ncSrc18 = await srcOf('../src/client/note-crypto.ts');
   const localWin18 = ncSrc18.slice(ncSrc18.indexOf('── 本機包裹'), ncSrc18.indexOf('── 日記密文入口'));
-  // floor 2150（t_55925c66 輪替卡重校：era-2 原語族＋J9 @deprecated 註解落本窗後真窗 2228、
+  // floor 2150（輪替卡重校：era-2 原語族＋J9 @deprecated 註解落本窗後真窗 2228、
   // P18 毒化 shrink 2077——floor 須落 (毒化窗, 真窗]，舊 1910 隨窗長大失去咬力（P18 第三案不翻））。
   await A('[18] 源碼窗：窗尾 floor 插值帳（真窗 ' + localWin18.length + ' 字元當地量——floor 是帳漂移承重件，隨窗漂移即帳錯）', localWin18.length > 2150, 'win=' + localWin18.length);
   await A('[18] 源碼窗：本機段零 ERR_WRAP_NOT_CONFIGURED 禁令面（throw 復活即反——毒化咬復活）',
@@ -2565,7 +2565,7 @@ secOpen(19, '[19] ladder 表與重取鹽面（unwrapNoteKeyDual4WithSalt＋ph2_l
     const ddlPos19 = migSrc19.indexOf('CREATE TABLE IF NOT EXISTS ph2_ladder');
     const ddl19 = migSrc19.slice(ddlPos19, migSrc19.indexOf(';', ddlPos19) + 1);
     db19.exec(ddl19.replace(/IF NOT EXISTS /g, ''));
-    // 0012 對位面（t_87ef62dd）：0011 上線後的索引修正 migration——0011 帶冗餘
+    // 0012 對位面：0011 上線後的索引修正 migration——0011 帶冗餘
     // idx_ph2_ladder_ph2（PK=ph2 同鍵 duplicate）且 account_id 零索引；0012 DROP＋CREATE
     // 修正面在 fork 動線於 0011 之後執行（本段照序：建 0011 表＋0011 原索引 → 0012）。
     {
@@ -2780,14 +2780,14 @@ secOpen(20, '[20] 復原套件專用前綴（wrapRec=jr1r. opt-in）＋KEK_rec H
   await A('[20] 源碼窗：配對門接線形恰 1（wrapRec 或 recKekHkdf 在場即入門——單欄短路復活即形變異）',
     noteCryptoSrc20.split('if (cfg.wrapRec || cfg.recKekHkdf) {').length === 2
     && noteCryptoSrc20.split("if (!cfg.wrapRec || !cfg.recKekHkdf) throw new Error('ERR_REC_CFG_PARTIAL');").length === 2);
-  await A('[20] 源碼窗：HKDF 專責接線恰 1（兩欄齊備守衛＋t_87ef62dd 快檢條件面——派生雙模/C2 借形復活/短路回歸即變異）',
+  await A('[20] 源碼窗：HKDF 專責接線恰 1（兩欄齊備守衛＋快檢條件面——派生雙模/C2 借形復活/短路回歸即變異）',
     noteCryptoSrc20.split('if (cfg.wrapRec && cfg.recKekHkdf && wrapped.startsWith(cfg.wrapRec)) {').length === 2);
   await A('[20] 源碼窗：PBKDF2 fallback 殘留歸零＋deriveRecKek 呼叫面恰 3（非空洞計數：fallback 形歸零＋def＋兩呼叫端在場——C2 收口面）',
     noteCryptoSrc20.split('if (!cfg.recKekHkdf) return deriveKek').length === 1
     && noteCryptoSrc20.split('deriveRecKek(').length === 4);
   await A('[20] 源碼窗：deriveRecLegacyKek def＋呼叫恰 3（split 帳＝出現＋1；legacy 本體單一真相——寫面＋讀面同源）',
     noteCryptoSrc20.split('deriveRecLegacyKek(').length === 4);
-  await A('[20] 源碼窗：cfg.wrapRec 敘述形恰 2（配對門 XOR 一對——借用面復活即計數變異；t_87ef62dd 快檢面零咬：腿接線是 startsWith 閉括號形非 XOR 敘述形）',
+  await A('[20] 源碼窗：cfg.wrapRec 敘述形恰 2（配對門 XOR 一對——借用面復活即計數變異；快檢面零咬：腿接線是 startsWith 閉括號形非 XOR 敘述形）',
     noteCryptoSrc20.split('cfg.wrapRec ||').length === 3
     && noteCryptoSrc20.split('!cfg.wrapRec ||').length === 2);
 
@@ -2933,7 +2933,7 @@ secOpen(20, '[20] 復原套件專用前綴（wrapRec=jr1r. opt-in）＋KEK_rec H
       }
     }
     // 常駐自證：毒化樹零殘留（本 run 喚出 6 棵全清——封閉集判準；出生即棄拷貝樹＋真樹 needle 計數自證）
-    // 錨名：真樹 needle 對位錨（t_ce675413 命名同款）——樹出生即棄，非毒化還原動作。
+    // 錨名：真樹 needle 對位錨（命名同款）——樹出生即棄，非毒化還原動作。
     const srcAfter20 = (getBuiltin20('node:fs') as { readFileSync?: (p: string, e?: string) => string })!.readFileSync!(
       new URL('../src/client/note-crypto.ts', import.meta.url).pathname, 'utf8');
     await A('[20] 真樹 needle 對位錨（真樹零突變的行程帶）',
@@ -2949,7 +2949,7 @@ secOpen(20, '[20] 復原套件專用前綴（wrapRec=jr1r. opt-in）＋KEK_rec H
 
 // ── 21. CI 供應鏈面（npm ci --ignore-scripts＋Dependabot runner 分流）──
 //
-// 外審 #1 的落地裁定（t_87ef62dd）：public 密碼學套件 repo 的 CI 安裝不吃依賴腳本——
+// 外審 #1 的落地裁定：public 密碼學套件 repo 的 CI 安裝不吃依賴腳本——
 // --ignore-scripts 是安裝面防線（postinstall/preinstall/prepare 全免執行）；
 // Dependabot PR 走 GitHub-hosted runner 隔離（self-hosted runner 不接機器人分支）。
 // 靜態錨面：workflow YAML 本體的接線（job-if C1 母型＋actor 分流＋runs-on fromJSON 陣列形）。
@@ -2972,7 +2972,7 @@ secOpen(21, '[21] CI 供應鏈面（npm ci --ignore-scripts＋dependabot runner 
       srcVy21.includes('npm ci --ignore-scripts'));
     await A('[21] verify.yml：job-if 同 repo 保衛（C1 母型——fork／他 repo branch 不上 runner；dependabot 分支照跑不擋＝分流入 RUN 面——r1 MAJOR-1）',
       /if: github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository/.test(srcVy21));
-    // 0.5.3 J4（t_4115dd83）：分流鍵 actor→PR 作者（github.event.pull_request.user.login）——regex 隨碼同步；
+    // 0.5.3 J4：分流鍵 actor→PR 作者（github.event.pull_request.user.login）——regex 隨碼同步；
     // 新/舊兩形 regex 共用於下方 J4-CHG-3 毒化（毒後新形翻 false／舊形翻 true＝designated）。
     const reRunsOnNew21 = /runs-on: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && github\.event\.pull_request\.user\.login == 'dependabot\[bot\]' && '\["ubuntu-latest"\]' \|\| '\["self-hosted","journal-core"\]'\) \}\}/;
     const reRunsOnOld21 = /runs-on: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && github\.actor == 'dependabot\[bot\]' && '\["ubuntu-latest"\]' \|\| '\["self-hosted","journal-core"\]'\) \}\}/;
@@ -2980,7 +2980,7 @@ secOpen(21, '[21] CI 供應鏈面（npm ci --ignore-scripts＋dependabot runner 
       reRunsOnNew21.test(srcVy21));
     await A('[21] publish.yml：npm ci --ignore-scripts（tag 驅動無 actor 面；typecheck+verify 先行＝腳本面零在場）',
       srcPy21.includes('npm ci --ignore-scripts'));
-    // ── 0.5.3 J4（t_4115dd83）CI 工具鏈三齒：字串面毒化（workflow＝宣告檔無行為可跑——「拷貝樹」＝srcVy21
+    // ── 0.5.3 J4 CI 工具鏈三齒：字串面毒化（workflow＝宣告檔無行為可跑——「拷貝樹」＝srcVy21
     //    字串本身，錨摘除→契約 regex 翻 false＝designated；錨 split 計數恰 1＝錯位防線，照 [23] 毒化錨母型）。
     // J4-CHG-3：runs-on 分流鍵 actor→PR 作者。錨取 runs-on 行獨有形（含 `== 'dependabot[bot]'`——top comment
     //   同 literal 用全形「＝」，不與錨重疊）；毒化＝復原舊形 github.actor（actor＝事件觸發者，人為 synchronize/
@@ -3003,7 +3003,7 @@ secOpen(21, '[21] CI 供應鏈面（npm ci --ignore-scripts＋dependabot runner 
       const reDts21 = /- name: dts-fixture \(\.d\.ts consumers, both moduleResolution\)\n\s+run: node scripts\/dts-fixture\.cjs/;
       const needleDts21 = 'node scripts/dts-fixture.cjs';
       const cntDts21 = srcVy21.split(needleDts21).length - 1;
-      const tsStep21 = 'npm install --no-save --no-audit --no-fund --ignore-scripts "typescript@'; // t_eb3cd413：旗標在場後字面同步（與下方 --ignore-scripts 齒同源）
+      const tsStep21 = 'npm install --no-save --no-audit --no-fund --ignore-scripts "typescript@'; // 旗標在場後字面同步（與下方 --ignore-scripts 齒同源）
       const orderDts21 = idx21('run: npm ci --ignore-scripts') >= 0 && idx21('run: npm ci --ignore-scripts') < idx21(tsStep21)
         && idx21(tsStep21) < idx21('run: npm run typecheck') && idx21('run: npm run typecheck') < idx21('run: npm run build')
         && idx21('run: npm run build') < idx21(needleDts21) && idx21(needleDts21) < idx21('run: npm run verify');
@@ -3031,7 +3031,7 @@ secOpen(21, '[21] CI 供應鏈面（npm ci --ignore-scripts＋dependabot runner 
       await A('[21] J4 毒化（探針步檔名字面摘除）→ 探針契約 regex 翻 false（designated；正碼 true）',
         cntProbe21 === 1 && reProbe21.test(srcVy21) && !reProbe21.test(srcVy21.split(needleProbe21).join('REMOVED')));
     }
-    // t_eb3cd413（外審 2026-11-10）：Install typescript 步 --ignore-scripts 旗標在場（in-file D4 保險面步保留——旗標＝
+    // 外審 2026-11-10：Install typescript 步 --ignore-scripts 旗標在場（in-file D4 保險面步保留——旗標＝
     //   「禁恢復 scripts」裁定同向；typescript 本無 install 腳本，旗標令此步腳本面防禦永不例外）＋舊「不帶 --ignore-scripts」
     //   註解字面摘除（註解同步帳）。字面與 J4-CHG-4 tsStep21 needle 同源（旗標摘除＝兩案同咬）。
     //   探針 root 具名 import 齒：動態 import 只證模組可解析、缺具名匯出不咬（K5 根入口滯後盲區）——靜態具名 import 清單
@@ -3045,14 +3045,14 @@ secOpen(21, '[21] CI 供應鏈面（npm ci --ignore-scripts＋dependabot runner 
         && probeSrc21.includes('ROOT-NAMED-OK') && probeSrc21.includes("exports['.'].types"));
     }
   } else {
-    // F-1（t_0eb70367）：僵字面帳數摘除——舊形寫死『消費端計數帳 503』每版必過期；執行期插值
+    // F-1：僵字面帳數摘除——舊形寫死『消費端計數帳 503』每版必過期；執行期插值
     // 不可行（tarball 全帳含 secCases 體系外段，secCases 求和≠帳總——插值即印錯數，比僵字面更糟）。
     // 0.3.4 dist-only 瘦身後本分支純防禦形：發行包零閘零 src 零 scripts＝可跑閘的樹必帶
     // .github（repo checkout）——SKIP 分支現實中不可達；語意只聲明 SKIP 顯形非 silent true。
     await A('[21] CI 源碼面：.github 缺席環境＝顯性 SKIP（非 silent true——0.3.4 dist-only 瘦身後發行包零閘零 workflows，此面為防禦分支；消費端帳數對照 README「CI 供應鏈面」行）',
       true, 'no .github dir — consumption tree face');
   }
-  // 摘除自證（t_760f44e8 治理掃蕩補漏；fs 原語缺席環境＝顯性 FAIL 形自守衛——非 silent true）
+  // 摘除自證（治理掃蕩補漏；fs 原語缺席環境＝顯性 FAIL 形自守衛——非 silent true）
   await A('[21] open-card-pr.sh 摘除（主機路徑＋GITHUB_TOKEN 線索面；fs 原語缺席＝顯性 FAIL 自守衛）',
     !!fs21?.existsSync && !fs21.existsSync(new URL('../scripts/open-card-pr.sh', import.meta.url)));
   // NIT-1 自證（isBrokenLink repo-root 錨定）：根錨路徑在場形（本 repo 常態 @scure 在場）
@@ -3241,7 +3241,7 @@ secOpen(23, '[23] loginRouteCore ladder 查表守衛（外審 #8 幽靈帳——
     await A('[23] ladder hit（現值已旋轉異值欄）→ userKey=舊帳、status=ready（user?.ph2 在場分流本體契約）', j23.userKey === 'acct-23old' && j23.status === 'ready');
   }
 
-  // ⑧ J4-CHG-1（0.5.3 t_4115dd83）：限流 429 帶 Retry-After——rateLimitedResponse 接線面（真 node:sqlite
+  // ⑧ J4-CHG-1（0.5.3）：限流 429 帶 Retry-After——rateLimitedResponse 接線面（真 node:sqlite
   //    login_rate 直驅：同 ip 連發 11 次，AUTH_RATE 10/min 第 11 發 429）。毒前值 '60' 留給 ⑦ J4 毒化對照。
   let retryAfterReal23: string | null = null;
   {
@@ -3274,7 +3274,7 @@ secOpen(23, '[23] loginRouteCore ladder 查表守衛（外審 #8 幽靈帳——
       && barrel23.rateLimitedResponse === rateLimitedResponse);
   }
 
-  // ⑦ 毒化（拷貝樹 in-gate，t_0ab6e760 母型）：ladderGuard 接線摘除 → ladder hit 案翻建幽靈。
+  // ⑦ 毒化（拷貝樹 in-gate，母型）：ladderGuard 接線摘除 → ladder hit 案翻建幽靈。
   // 毒化跑在 /tmp 拷貝樹＝本 repo 樹 byte 不動；還原 byte-exact＋樹出生即棄。
   // POISON_GATE_INNER sentinel（[16]/[18]/[20] 遞迴防線母型）：內層跑份自我跳過毒化節。
   {
@@ -3295,7 +3295,7 @@ secOpen(23, '[23] loginRouteCore ladder 查表守衛（外審 #8 幽靈帳——
       const os23 = (getBuiltin23('node:os') as { tmpdir?: () => string } | undefined) ?? undefined;
       const url23 = (getBuiltin23('node:url') as { pathToFileURL?: (p: string) => { href: string } } | undefined) ?? undefined;
       if (!fs23?.mkdtempSync || !path23x?.join || !os23?.tmpdir || !url23?.pathToFileURL) {
-        // 原語缺席環境＝顯性 SKIP 行（非 silent true——t_87ef62dd 環境鍵母型）
+        // 原語缺席環境＝顯性 SKIP 行（非 silent true——環境鍵母型）
         await A('[23] 毒化面（原語缺席環境）＝顯性 SKIP 行，毒化證據缺席顯形非 silent true',
           false, 'node fs/path/os/url 原語缺席——毒化面 skip（消費端精簡 Node 形；repo 樹常態不見此行）');
       } else {
@@ -3335,7 +3335,7 @@ secOpen(23, '[23] loginRouteCore ladder 查表守衛（外審 #8 幽靈帳——
             await A('[23] 毒化重演（行為面真翻）', false, 'crash: ' + String((e as Error).message).slice(0, 160));
           }
           fs23.writeFileSync!(path23x.join(tree23, 'src/server/auth.ts'), srcAuth23, 'utf8');
-          // J4-CHG-1 齒（0.5.3 t_4115dd83）：同樹二次毒化（ladder 毒化已 byte-exact 還原後再動）——錨
+          // J4-CHG-1 齒（0.5.3）：同樹二次毒化（ladder 毒化已 byte-exact 還原後再動）——錨
           // `return rateLimitedResponse();` 摘除→復原舊形 errResponse('ERR_RATE_LIMITED', 429) → 第 11 發
           // status 照 429 但 Retry-After 翻 null（毒前 ⑧ 實測 '60'）＝恰頭面翻、status/body 零變。
           const needle23b = 'return rateLimitedResponse();';
@@ -3442,9 +3442,9 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
   const prodKeys26 = Object.keys((kat26?.argon_prod ?? {}) as object); // J14a：正式參數 KAT 向量
   const pl2Keys26 = Object.keys((kat26?.pinlock2_kat ?? {}) as object); // jr2p. fast 檔參數凍結 KAT（§7.1）
   const prfKeys26 = Object.keys((kat26?.pinlockprf_kat ?? {}) as object); // jr2q. HKDF 合成凍結 KAT（§7.3；R7a）
-  const soloKeys26 = Object.keys((kat26?.pinlockprfsolo_kat ?? {}) as object); // jr2r. 純 PRF 凍結 KAT（2026-11-11 用戶裁定 (a)；t_88a4990b）
-  const srSKeys26 = Object.keys((kat26?.jr5s_kat ?? {}) as object); // jr5s. 凍結 KAT（R3a core 收編；t_c4ecb987）
-  const srEKeys26 = Object.keys((kat26?.jr5e_kat ?? {}) as object); // jr5e. 凍結 KAT（R1 問 2 core 收編；t_c4ecb987）
+  const soloKeys26 = Object.keys((kat26?.pinlockprfsolo_kat ?? {}) as object); // jr2r. 純 PRF 凍結 KAT（2026-11-11 用戶裁定 (a)）
+  const srSKeys26 = Object.keys((kat26?.jr5s_kat ?? {}) as object); // jr5s. 凍結 KAT（R3a core 收編）
+  const srEKeys26 = Object.keys((kat26?.jr5e_kat ?? {}) as object); // jr5e. 凍結 KAT（R1 問 2 core 收編）
   // 反空轉下限：實際鍵集須涵蓋閘面讀取的欄（鍵集取自資料＝資料缺欄時下限擋住空集合真值）
   const floor26 = (ks: string[], need: string[]): boolean => need.every((k) => ks.includes(k));
   await A('[26] 欄位名對規格（限定形）：頂層欄＝§7 頭表／§7.1 vectors 表／§7.2 kat 表逐列；巢狀欄逐一以 `fields[].欄`／`rfc9106.欄`／`argon_prod.欄`／`frozen_blobs[].欄`／`credentials[].欄`／`samples[].欄` 出現在對應節（欄名集取自向量檔實鍵＋閘讀欄下限）',
@@ -3507,7 +3507,7 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
     && prf226.info_prefix === pinlock26.PINLOCKPRF_KAT.infoPrefix && prf226.prefix === pinlock26.PINLOCKPRF_KAT.prefix
     && prf226.memory_kib === PINLOCK2_MEMORY_KIB
     && (await pinlock26.verifyPinLockPrfKatProd()));
-  // jr2r.（2026-11-11 用戶裁定 (a) 單因子；t_88a4990b）：kat.json pinlockprfsolo_kat 對 pinlock.ts
+  // jr2r.（2026-11-11 用戶裁定 (a) 單因子）：kat.json pinlockprfsolo_kat 對 pinlock.ts
   // PINLOCKPRFSOLO_KAT／PINLOCKPRFSOLO_KAT_EXPECTED 同源（真原語重推導＝凍結值——HKDF 純 PRF 面：
   // ikm=prfOutput[32]→KEK 32B（純 PRF 兩 32B 腿、Argon2id 腿移除）、salt=hex(pinSalt) 裸鹽（同 composite 形）、
   // info=journal-pinlock-prf-v1:jr2r.；改合成公式／鹽面／info 域＝換新前綴，本面翻紅）。
@@ -3519,7 +3519,7 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
     && solo226.info_prefix === pinlock26.PINLOCKPRFSOLO_KAT.infoPrefix
     && solo226.prefix === pinlock26.PINLOCKPRFSOLO_KAT.prefix
     && (await pinlock26.verifyPinLockPrfSoloKatProd()));
-  // jr5s./jr5e.（R3a core 收編；t_c4ecb987）：kat.json jr5s_kat/jr5e_kat 對本閘 KAT_SR_S/KAT_SR_E 字面
+  // jr5s./jr5e.（R3a core 收編）：kat.json jr5s_kat/jr5e_kat 對本閘 KAT_SR_S/KAT_SR_E 字面
   // 同源（單一真相＝閘源碼；產生器 pick 抽取）＋shape（解碼長/前綴/negatives 數）。真原語重推導
   // 行為面居 [33]——本段承載向量檔同源帳面面（J14 母型：kat 對帳段）。
   const srS26 = (kat26?.jr5s_kat ?? {}) as Record<string, unknown>;
@@ -4678,12 +4678,12 @@ await A('[31] bind4 salt 面＝pass 段隨機鹽（hex32；rec 腿定值鹽不�
       && g31.out.split('\n').some((l: string) => l.includes('[31] bind4 四件套形面') && l.trimStart().startsWith('✗'));
     await A('[31] 毒化（pass 段 KDF swap→PBKDF2）→ 前綴形面＋roundtrip 真翻（designated；正碼此面全綠）', red31, 'mut=' + mut31 + ' rc=' + g31.rc);
     fs31.writeFileSync!(p31, src31, 'utf8');
-    // ⑤b J1/J2 毒化三案（t_138d88c9；外審 #1/#2 閘案之齒）：摘對應碼面 → 內層 --only 31,32 翻紅 →
+    // ⑤b J1/J2 毒化三案（外審 #1/#2 閘案之齒）：摘對應碼面 → 內層 --only 31,32 翻紅 →
     //   byte-exact 還原。錨行缺席/多重＝ERR_POISON_ANCHOR_DRIFT_31_P* fail-closed throw（照 [30] 慣例）。
     const redLine31 = (out: string, tag: string): boolean => out.split('\n').some((l: string) => l.includes(tag) && l.trimStart().startsWith('✗'));
     const greenLine31 = (out: string, tag: string): boolean => out.split('\n').some((l: string) => l.includes(tag) && l.trimStart().startsWith('✓'));
     // P1：摘 decryptNote 三族判定（note-crypto.ts）→ jr2b. 字串落相容層原樣回傳＝[32] J1-a 翻紅
-    //   t_eb3cd413 針源同步：N3 安全網（CORE_NS_RE 相容層臂行）在場時三族判定摘除被安全網接住＝舊針單摘不翻面；
+    //   針源同步：N3 安全網（CORE_NS_RE 相容層臂行）在場時三族判定摘除被安全網接住＝舊針單摘不翻面；
     //   本毒化同樹連摘安全網整行為第二針（原兩行針字面零動；needleP1b 與 P6 client 針同字面）。
     const needleP1 = "    const bound2s = [cfg.cipherBound2, cfg.cipherAttach2, cfg.cipherLocal2];\n    if (bound2s.some(b => !!b && cipher.startsWith(b))) return null;\n";
     const mutP1 = src31.split(needleP1).length - 1;
@@ -4709,7 +4709,7 @@ await A('[31] bind4 salt 面＝pass 段隨機鹽（hex32；rec 腿定值鹽不�
     await A('[31] P2 毒化（帽內 kidFamilyHit 分派摘除）→ [32] J2-a 翻紅（完整形落尾段防禦 null＝原樣入庫面失）＋J2-b 照綠（junk 由尾段防禦行承載）',
       mutP2 === 1 && gP2.rc === 1 && redLine31(gP2.out, '[32] J2-a') && greenLine31(gP2.out, '[32] J2-b'), 'mut=' + mutP2 + ' rc=' + gP2.rc);
     // P3：摘超帽腿 `|| kidFamilyHit(text)` 子句（auth.ts）→ 超帽 kid 族回截斷＝[32] J2-c 翻紅（外審 #2 截斷面復現）
-    //   t_eb3cd413 針源同步：N3 安全網超帽子句（` || CORE_NS_RE.test(text)`，ternary 前一行）在場時 jr2b. 超帽形被
+    //   針源同步：N3 安全網超帽子句（` || CORE_NS_RE.test(text)`，ternary 前一行）在場時 jr2b. 超帽形被
     //   安全網接住＝舊針單摘不翻面；本毒化同樹連摘該子句為第二針（原針字面零動；needleNsOver 與 P6 同源）。
     const needleNsOver = ' || CORE_NS_RE.test(text)';
     const mutNsOver = srcAuth31.split(needleNsOver).length - 1;
@@ -4722,7 +4722,7 @@ await A('[31] bind4 salt 面＝pass 段隨機鹽（hex32；rec 腿定值鹽不�
     fs31.writeFileSync!(pAuth31, srcAuth31, 'utf8');
     await A('[31] P3 毒化（超帽腿 kidFamilyHit 子句＋N3 安全網超帽子句同樹摘除）→ [32] J2-c 翻紅（超帽 kid 族回截斷＝40054→20480 截斷面復現；正碼此面 null）',
       mutP3 === 1 && mutNsOver === 1 && gP3.rc === 1 && redLine31(gP3.out, '[32] J2-c'), 'mut=' + mutP3 + '/' + mutNsOver + ' rc=' + gP3.rc);
-    // P4/P5：明文相容層 opt-out 閘齒（t_a54d080c；外審 #4）。P4＝client 閘行；P5＝server 三面。
+    // P4/P5：明文相容層 opt-out 閘齒（外審 #4）。P4＝client 閘行；P5＝server 三面。
     //   錨行缺席/多重＝ERR_POISON_ANCHOR_DRIFT_31_P* fail-closed throw（P1-P3 母型同形）。
     // P4：摘 client 關閉態返回閘（note-crypto.ts decryptNote 相容層）→ 關閉態無前綴字串落相容層
     //   原樣回傳＝[32] PLT-a 翻紅；guest/bound 軌（PLT-b）與未配置態（PLT-c）不受牽連＝照綠。
@@ -4756,7 +4756,7 @@ await A('[31] bind4 salt 面＝pass 段隨機鹽（hex32；rec 腿定值鹽不�
       mutP5a === 1 && mutP5b === 1 && mutP5c === 1 && gP5.rc === 1
       && redLine31(gP5.out, '[32] PLT-d') && redLine31(gP5.out, '[32] PLT-f')
       && greenLine31(gP5.out, '[32] PLT-e'), 'mut=' + mutP5a + '/' + mutP5b + '/' + mutP5c + ' rc=' + gP5.rc);
-    // P6/P7（t_eb3cd413；外審 2026-11-10 N3 修法 2＋S1）：保留命名空間安全網／S1 v1 族分派毒化兩向——紅綠互斥自證
+    // P6/P7（外審 2026-11-10 N3 修法 2＋S1）：保留命名空間安全網／S1 v1 族分派毒化兩向——紅綠互斥自證
     //   （P6 摘安全網：S1 腿自接 jr1b.!!!／aa1a. junk＝PLT-k/l 照綠；P7 摘 S1：安全網恆在＝PLT-h/k/m 照綠、唯非 jr 形
     //   PLT-l 翻紅）。錨缺席/多重＝ERR_POISON_ANCHOR_DRIFT_31_P6*/P7* fail-closed throw（P1-P5 母型同形）。
     // P6：摘 CORE_NS_RE 三用點（auth.ts 超帽子句 needleNsOver＋帽內行；note-crypto.ts 相容層臂行 needleP1b）→
@@ -4819,7 +4819,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
   const raw32 = async (k: CryptoKey | null): Promise<string | null> => (k ? hex(new Uint8Array(await crypto.subtle.exportKey('raw', k))) : null);
   // ① kid 契約（§3.1）
   // 大寫負向面用定值 'ABCDEF01'（rotKid32 全数字形（10/16）^8≈2.3% 時 toUpperCase≡原值＝假負向
-  // ——2026-11-12 t_88a4990b 實炸收口；本段三處同收，帳面案數零變）。
+  // ——2026-11-12 實炸收口；本段三處同收，帳面案數零變）。
   await A('[32] kid 形契約：generateKeyId＝8 位小寫 hex（4B 熵）＋isValidKid 正/負向（7 位/大寫/非 hex/legacy 皆拒）',
     /^[0-9a-f]{8}$/.test(rotKid32) && isValidKid(rotKid32)
     && !isValidKid(rotKid32.slice(0, 7)) && !isValidKid('ABCDEF01')
@@ -4886,7 +4886,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
         && (await decryptLocal2(CFG32, held32, loc2, 'note-rot-32')) === JSON.stringify({ v: 1, body: plain32 })
         && (await decryptLocal2(CFG32, held32, locLegacy, 'note-rot-32')) === JSON.stringify({ v: 1, body: plain32 });
     })());
-  // ③b J1/J2（t_138d88c9；外審 2026-11-07 高優先 #1/#2）：decryptNote 本面對 jr2 族恆 null（§3.2 路由序
+  // ③b J1/J2（外審 2026-11-07 高優先 #1/#2）：decryptNote 本面對 jr2 族恆 null（§3.2 路由序
   //   miss 面＝不落 guest/舊明文相容層——相容層原樣回傳＝伺服器不需金鑰即可毀本地副本）＋
   //   makeInboundCipher kid 前綴族驗形（CipherFormats.cipherPrefixes2 opt-in；超帽禁截——修前 40054→20480 截斷）。
   {
@@ -4910,7 +4910,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
       (await decryptNote(CFG32, heldOf(rotKey32), 'jr2b.' + 'g'.repeat(8) + '.' + body2, aad32, idp32)) === null
       && (await decryptNote(CFG32, heldOf(rotKey32), 'jr2b.ABCDEF01.' + body2, aad32, idp32)) === null
       && (await decryptNote(CFG32, heldOf(rotKey32), 'jr2b.' + rotKid32.slice(0, 7) + '.' + body2, aad32, idp32)) === null);
-    await A('[32] J1-d opt-in 零變→N3 安全網接管（0.5.1 缺陷形終結；t_eb3cd413）：TACET 裸形（無 cipherX2 配置）decryptNote(jr2b. 字串) → null（修前相容層原樣回傳＝伺服器不需金鑰即可毀本地副本；cipherX2 配置態同值 J1-a）',
+    await A('[32] J1-d opt-in 零變→N3 安全網接管（0.5.1 缺陷形終結）：TACET 裸形（無 cipherX2 配置）decryptNote(jr2b. 字串) → null（修前相容層原樣回傳＝伺服器不需金鑰即可毀本地副本；cipherX2 配置態同值 J1-a）',
       (await decryptNote(TACET, heldOf(rotKey32), ct2, aad32, idp32)) === null
       && (await decryptNote(TACET, makeHeldKey(), forgedKid, aad32, idp32)) === null);
     // server 面（帳算：b64(N bytes)=⌈N/3⌉×4 字符——b64(16B)=24、b64(600B)=800；'jr2b.0596ea50.'=14）
@@ -4933,12 +4933,12 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
       in2(junkIn) === null && in2(badKidIn) === null);
     await A('[32] J2-c 超帽 kid 族絕不截斷：超帽 junk（614）／超帽 kid 欄形廢（814）／超帽完整形（814）全 null（修前三者皆截 500）',
       in2(junkOver) === null && in2(badKidOver) === null && in2(fullOver) === null);
-    await A('[32] J2-d 未配置面→N3 安全網接管（t_eb3cd413）：無 cipherPrefixes2 之 formats 對 jr2b.* 三樣（完整形／形廢／超帽）全 null（修前明文照收／照收／截 500＝缺陷帳；超帽非 truncation 以 null 承載）',
+    await A('[32] J2-d 未配置面→N3 安全網接管：無 cipherPrefixes2 之 formats 對 jr2b.* 三樣（完整形／形廢／超帽）全 null（修前明文照收／照收／截 500＝缺陷帳；超帽非 truncation 以 null 承載）',
       in1(fullIn) === null && in1(junkIn) === null && in1(fullOver) === null);
     await A('[32] J2-e isCipherFor kid 族：真形 true（帽外同 true＝分類器非帽）／junk false／kid 欄形廢 false／未配置 false；既存 formats（無 2 欄）jr1b.abc 維持 true＋2 欄在場 jr1b. 面零誤傷',
       isCipherFor(fullIn, f2) && isCipherFor(fullOver, f2) && !isCipherFor(junkIn, f2) && !isCipherFor(badKidIn, f2) && !isCipherFor(fullIn, f1)
       && isCipherFor('jr1b.abc', f1) && isCipherFor('jr1b.abc', f2));
-    // ③c PLT（t_a54d080c；外審 2026-11-07 #4）：明文相容層 opt-out——allowPlaintext
+    // ③c PLT（外審 2026-11-07 #4）：明文相容層 opt-out——allowPlaintext
     //   未配置＝現行態（byte-identical 帳面零變）；false＝關閉態（client 相容層返回→null／
     //   server 明文照收→null：落帽真明文＋超帽無截斷＋b64 慣例軌）。
     {
@@ -4971,7 +4971,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
         in2c(b64In) === null && in2c(b64Over) === null);
       await A('[32] PLT-g server 未配置 byte-identical：真明文照收／超帽明文截 500／帽內 b64 照收／超帽 b64 null＝現行契約零變（與 J2-d 對配）',
         in1(pltIn) === pltIn && in1(pltOver) === pltOver.slice(0, 500) && in1(b64In) === b64In && in1(b64Over) === null);
-      // t_eb3cd413（外審 2026-11-10 N3 修法 2＋S1）：保留命名空間安全網（core 預設開啟——^jr\d[a-z]\. 形一律不當明文；
+      // 外審 2026-11-10 N3 修法 2＋S1：保留命名空間安全網（core 預設開啟——^jr\d[a-z]\. 形一律不當明文；
       //   client 相容層＋server 明文軌兩面）＋S1 v1 族字面在場非完整形 → null（kid 族同律）。
       //   D1e 界線（前導空白 " jr2b.…"）不在本網——界線案照舊值（毒化不動此值）。非 jr 形負向控制＝網是命名空間限定非 dot 限定。
       const nsBody4 = modB64(new Uint8Array(4)); // 帽內 body（8 字符）
@@ -5075,7 +5075,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
         && (await badRing32({ activeKid: 'legacy', entries: { legacy: { wrappedForms: { wrapped: 'w', salt: '' } } } }))
         && (await badRing32({ activeKid: 'legacy', entries: { legacy: { wrappedForms: { wrapped: '', salt: 's' } } } }));
     })());
-  // ④b KRM（t_19eed277；外審 2026-11-07 #3 ring 回滾面）：ring blob 帶內版本化——RingMacConfig 選配 MAC＋單調 epoch。
+  // ④b KRM（外審 2026-11-07 #3 ring 回滾面）：ring blob 帶內版本化——RingMacConfig 選配 MAC＋單調 epoch。
   //   未配置＝v1 形 byte-identical（serialize/parse 現行契約零變）；配置＝v2 形（v1 兩欄原樣＋頂層 epoch/mac 兩欄；
   //   mac＝HMAC-SHA256(HKDF-SHA256(macKey, salt=∅, info=macAad), `ep<epoch>:<v1 canonical JSON>`)）。
   //   parse 配置態：mac 在場＝必驗（key 缺/錯/竄改→null）／雙欄缺席＝legacy 照讀 epoch=0／epoch 形檢
@@ -5725,7 +5725,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
         restoredPrf && !fsPrf.existsSync(treePrf));
     }
   }
-  // ⑧ jr2r.（單因子 PRF 形 pinlock；2026-11-11 用戶裁定 (a)：PIN 恆可跳過；t_88a4990b）——純 PRF 兩 32B 腿
+  // ⑧ jr2r.（單因子 PRF 形 pinlock；2026-11-11 用戶裁定 (a)：PIN 恆可跳過）——純 PRF 兩 32B 腿
   //    （ikm=prfOutput[32]→KEK 32B；無 pin 參數）；同家族 payload 108B（鹽內嵌）。安全降級為用戶明示裁定
   //    （誠實降級由 app i18n 承載）；PIN 鏈（jr1p./jr2p.）恆在後備＝glue 層回落，本原語不承載。
   //    毒化三向 S1–S3＝直載形（拷貝樹 import＋cache-buster；無 gate 再執行＝無遞迴面——J4 母型）。
@@ -5755,7 +5755,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
       return e === 'ERR_PINLOCKPRFSOLO_NOT_CONFIGURED' && (await unwrapNoteKeyPinLockPrfSolo(barePrfSolo, blobPrfSolo, prfOutSolo)) === null
         && isPinLockWrapPrfSolo(blobPrfSolo, barePrfSolo) === false && isPinLockWrapPrfSolo(blobPrfSolo, PINLOCKPRS) === true;
     })());
-  // ⑧a change-pin-under-solo 行為面（t_18ab77de 清掃 G；池 11-12 NIT-4 帶）：solo wrap 態下 changePin
+  // ⑧a change-pin-under-solo 行為面（清掃 G；池 11-12 NIT-4 帶）：solo wrap 態下 changePin
   //    走零觸守衛——模式（jr2r. 前綴）＝解鎖模式單一真相（裁定 a）；solo KEK 無 PIN 腿，PIN 變更時
   //    solo blob 必不被 composite rewrap 守衛識別、不被 composite 路徑消費；未來 reorder/revert 把
   //    跨族判定/重封形靜默換掉（isPinLockWrapPrf 咬 jr2r.、composite unwrap 落 solo 形）即在此翻紅。
@@ -5835,7 +5835,7 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
         restoredSolo && !fsSolo.existsSync(treeSolo));
     }
   }
-  // ⑦ J4-CHG-2（0.5.3 t_4115dd83）：keyRingGet runtime proto 面（Object.hasOwn 取值）——正碼 3 案＋拷貝樹毒化 3 案
+  // ⑦ J4-CHG-2（0.5.3）：keyRingGet runtime proto 面（Object.hasOwn 取值）——正碼 3 案＋拷貝樹毒化 3 案
   //    （[23] 母型：mkdtemp＋src/client 全樹 cpSync（keyring.ts 依賴鏈 note-crypto.ts→argon2.ts→vendor/）＋byte-exact
   //    還原＋樹出生即棄；本 repo 樹零接觸。無 gate 再執行＝無遞迴面，不需 POISON_GATE_INNER sentinel）。
   {
@@ -5953,7 +5953,7 @@ secOpen(25, '[25] 段級運行樣本：secEnter 真值表＋tag 形帳＋secCase
     secCases[25] === 5 && (secRan.get(25) ?? 0) === 4);
 }
 
-// ── 33. secret 家族（jr5s./jr5e. core 收編；R3a t_c4ecb987，core 0.11.0）──
+// ── 33. secret 家族（jr5s./jr5e. core 收編；R3a，core 0.11.0）──
 //
 // 行為面（對真模組）：凍結 KAT 位元組一致（jr5s 參照腿＝node:crypto 直算；jr5e＝R1 design-final
 // 問 2 凍結值＋WebCrypto 兩步形同源）、竄改負向量（GCM 認證/AAD 綁結/0x73 標記/形檢/off-curve 面）、

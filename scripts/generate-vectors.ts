@@ -103,7 +103,7 @@ const KAT20 = {
 };
 
 
-// ── [33] secret 家族凍結 KAT 抽取（R3a t_c4ecb987；單一真相＝閘 KAT_SR_S/KAT_SR_E 字面） ──
+// ── [33] secret 家族凍結 KAT 抽取（R3a；單一真相＝閘 KAT_SR_S/KAT_SR_E 字面） ──
 function pickNeg(src: string, key: string): string {
   return pick(new RegExp(key + ": '([^']*)'"), 'KAT_SR.negatives.' + key, src);
 }
@@ -355,7 +355,7 @@ async function rawOfGuest(): Promise<string> {
     async () => keyIs((await unwrapNoteKeyPinLock2(PINLOCK, lock2, lockPin)).key));
 }
 
-// secret 家族（R3a core 收編；t_c4ecb987；b64url 無 padding 正形；/secret 頁零動——向量對拍守門）
+// secret 家族（R3a core 收編；b64url 無 padding 正形；/secret 頁零動——向量對拍守門）
 {
   const keyS = hexToBytes(KAT_SR_S.key_hex);
   const wireS = await srModS.jr5sEncrypt(KAT_SR_S.plaintext, keyS, KAT_SR_S.id, hexToBytes(KAT_SR_S.iv_hex));
@@ -470,7 +470,7 @@ write('kat.json', {
     expected_kek_hex: PINLOCKPRF_KAT_EXPECTED,
     verify_ok: await verifyPinLockPrfKatProd(),
   },
-  pinlockprfsolo_kat: { // jr2r. 純 PRF 凍結 KAT（2026-11-11 用戶裁定 (a)：PIN 恆可跳過；t_88a4990b；僅 node 閘面跑）
+  pinlockprfsolo_kat: { // jr2r. 純 PRF 凍結 KAT（2026-11-11 用戶裁定 (a)：PIN 恆可跳過；僅 node 閘面跑）
     algorithm: 'HKDF-SHA256(ikm=prfOutput)',
     prf_output_hex: PINLOCKPRFSOLO_KAT.prfOutput, pin_salt_hex: PINLOCKPRFSOLO_KAT.pinSaltHex,
     info_prefix: PINLOCKPRFSOLO_KAT.infoPrefix, prefix: PINLOCKPRFSOLO_KAT.prefix,

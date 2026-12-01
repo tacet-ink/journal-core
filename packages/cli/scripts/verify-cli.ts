@@ -22,7 +22,7 @@
  *       request fill_url 核驗還原 M1 舊檢查→missing-p 舊形「放行」（P4）。
  *       每齒：pristine 必綠臂先行→變異→不變式檢查專用結束碼＋標記（crash≠變異破——
  *       兩臂皆 rc=1 無法分辨，故 RED 判據＝專用碼＋標記）→還原→hash 核對還原。
- *   [8] verify-site（18，t_b035fe9b；fixture 電池 scripts/lib/site-fixture.ts，帳本 root／live root 分路）：
+ *   [8] verify-site（18；fixture 電池 scripts/lib/site-fixture.ts，帳本 root／live root 分路）：
  *       正向（CSP＋二進位＋BOM＋redirect-skip）rc0 計數／live 一 byte 毒化 rc1 列表恰該檔／
  *       manifest 位元組毒化 rc1 帳鏈破零探測／末行 correction rc1 零探測／--log 不達 rc2／--url 不達 rc2／
  *       垃圾行 rc1 帳面形不合法／單檔 404（規範化 3xx 非 skip）rc1／CSP 缺席 rc1／CSP 探測 503 rc2／
@@ -333,7 +333,7 @@ async function main(): Promise<void> {
   const pkg = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
   check(
     pkg.private !== true && !!pkg.bin && !!pkg.bin['tacet-secret'] && pkg.license === 'MIT' && Array.isArray(pkg.files) && pkg.files.includes('LICENSE'),
-    '5g package 面（R5 上架 t_7bf0cf9a：private 不在場＋bin tacet-secret＋license MIT＋files 含 LICENSE）',
+    '5g package 面（R5 上架：private 不在場＋bin tacet-secret＋license MIT＋files 含 LICENSE）',
   );
   const fileSpec = Object.entries(pkg.dependencies ?? {}).filter(([, v]) => String(v).startsWith('file:'));
   check(

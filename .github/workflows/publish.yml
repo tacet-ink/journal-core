@@ -30,7 +30,7 @@ jobs:
         # --ignore-scripts：依賴腳本零在場（供應鏈面）。本 workflow 之後的步驟
         # （typecheck/verify/publish）需要的只有 devDeps 純 JS 在場即足——preprepare/
         # prepare 依賴腳本不自動跑；需要時分步驟顯式執行，禁恢復全量 scripts
-        #（t_87ef62dd 裁定；publish 面有 typecheck+verify 先行＝腳本面零在場即安全）。
+        #（裁定；publish 面有 typecheck+verify 先行＝腳本面零在場即安全）。
         run: npm ci --ignore-scripts
 
       - name: Resolve publish target (tag -> workspace)
@@ -113,7 +113,7 @@ jobs:
 
       - name: Check tag matches package version (tag ref)
         # tag 尾段（`-v`／`v` 後）＝該 workspace package.json version——三 arm 同一
-        # 對帳式（R5 t_7bf0cf9a：原 root 專用 `${GITHUB_REF_NAME#v}` 一般化）。
+        # 對帳式（R5：原 root 專用 `${GITHUB_REF_NAME#v}` 一般化）。
         if: github.ref_type == 'tag'
         run: |
           PKG_DIR="${{ steps.target.outputs.pkg_dir }}"
@@ -128,7 +128,7 @@ jobs:
         # 無 NPM_TOKEN：npm CLI 自動偵測 Actions OIDC 環境換短效 token。
         # 前置（npmjs.com）：每包各自 settings → Trusted Publisher → GitHub Actions，
         # 填 user/repo/workflow filename(publish.yml)/environment(npm)——0.11.0 上架
-        # （R5 t_7bf0cf9a）起 journal-cli／journal-mcp 為新包，須各建包＋各設 Trusted
+        # （R5）起 journal-cli／journal-mcp 為新包，須各建包＋各設 Trusted
         # Publisher（對帳與動線見 docs/RELEASE.md）。
         run: |
           PKG_DIR="${{ steps.target.outputs.pkg_dir }}"

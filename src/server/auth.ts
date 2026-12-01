@@ -64,7 +64,7 @@ const SALT32_RE = /^[0-9a-f]{32}$/;
  *  截斷收下＝覆寫型缺陷形）。已知家族完整形在本函式前段分派（RE/kid 命中即返）＝既有家族零變。
  *  同源帳：src/client/note-crypto.ts 同名常數須同字面（兩面漂移即咬——gate 靜態錨）。
  *  範圍界線：D1e 前導空白面（" jr2b.…"）不在本網——起始錨 regex 不咬 leading-whitespace raw
- *  （client 相容層對 cipher 未 trim）；根治＝allowPlaintext:false（歸 tacet 消費端卡 t_abe80c24）。 */
+ *  （client 相容層對 cipher 未 trim）；根治＝allowPlaintext:false（歸 tacet 消費端卡）。 */
 const CORE_NS_RE = /^jr\d[a-z]\./;
 
 /** regex 用字面跳脫：全字元掃描（.replace('.',) 只跳第一個點——前綴含第二個 . 即壞）。 */
@@ -279,7 +279,7 @@ export function errResponse(code: string, status: number): Response {
 }
 
 /**
- * 429 限流回應（0.5.3 J4 重試窗口誠實面，t_4115dd83）：body/status/CORS 面與
+ * 429 限流回應（0.5.3 J4 重試窗口誠實面）：body/status/CORS 面與
  * `errResponse('ERR_RATE_LIMITED', 429)` 恆等，唯一增量＝`Retry-After: 60`（RFC 9110 §10.2.3
  * delta-seconds）。字面 60＝AUTH_RATE.windowMs 60_000 的**單窗設計窗長**（細窗滑動期滿即放行）；
  * 未來多窗語意（粗桶 AUTH_RATE_COARSE 同 60_000；更長窗若加入）下本值為**下限估計**——client
@@ -334,7 +334,7 @@ export async function loginRouteCore(env: Env & Record<string, unknown>, store: 
   if (!rateOk) return rateLimitedResponse();
   const ph1 = validHash64(ph1In);
   if (!ph1) return errResponse('ERR_BAD_REQUEST', 400);
-  // 0.4.0 J2b pepper 收口（t_41d5bb18）：ph2Of 注入點。ph2＝現行 sha256(PH1) 舊形
+  // 0.4.0 J2b pepper 收口：ph2Of 注入點。ph2＝現行 sha256(PH1) 舊形
   // （恆算——未注入單查＋ladder 守衛單一真相源＝[23] 毒化錨字面承載）；ph2New＝ph2Of(PH1)
   // 新形（HMAC 落庫形，只在注入時算）。ph2Of 拋錯外拋（fail-closed 不 fail-open：pepper
   // 讀取缺失/故障＝顯性 5xx——靜默退回無 pepper 形＝攻擊者部署面小錯差即整線降級，fork 裁定）。

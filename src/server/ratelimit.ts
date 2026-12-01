@@ -34,7 +34,7 @@
  * 呼叫端須建表＋GC 承載）——每呼叫 +1 全站計數、回窗內真值；本層只做計數面，
  * 告警通道（閾值觸發 webhook/log 行）由呼叫端承載（無現成通道則 log JSON 一行）。
  *
- * 限流鍵雜湊化（0.11.1，t_aca35c02）：normalizeRateIp／normalizeRateIpCoarse 正規化後的鍵於 bumpRate
+ * 限流鍵雜湊化（0.11.1）：normalizeRateIp／normalizeRateIpCoarse 正規化後的鍵於 bumpRate
  * 單點經 rateKeyV1Salt 雜湊為 `tr1:`＋hex(SHA-256(salt ‖ 'tacet-rate-v1:' ‖ normalized)) 再落表——表內與
  * per-isolate 記憶體退避鍵皆不存可讀 IP（細/粗兩層各自雜湊，粒度語意不變；計數/閾值/窗口零行為變）。
  * salt＝env.RATE_KEY_SALT（optional）；缺省或空串＝回落 RATE_KEY_DEFAULT_SALT（碼內公開常數）——
@@ -211,7 +211,7 @@ export function checkRate(env: Env, w: RateWindow, ip: string, opts?: { fallback
  * - IPv4 → 前三組 octet＋`0/24`：`192.0.2.33` → `192.0.2.0/24`。
  * - `'unknown'`／空串／無法解析形／octet 越界：原樣返回（與細層同律：鍵照樣進表＝可見面）。
  * - 雜湊在 bumpRate（0.11.1 rateKeyV1Salt），本函式輸出保持可讀正規形（公開原語契約不變）。
- * - 粗層是**第二層非取代**：細層 /64 鍵（t_b30cbc5f 定案）與本層 /48|/24 鍵各入各表、
+ * - 粗層是**第二層非取代**：細層 /64 鍵（定案）與本層 /48|/24 鍵各入各表、
  *   各自計數——同 /48 輪換 50 個 /64 的分散攻擊（PoC F）被本層 60/min 帽收斂。
  */
 export function normalizeRateIpCoarse(ip: string): string {

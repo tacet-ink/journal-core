@@ -383,7 +383,7 @@ process.exit(1);
 
   // P2：env 白名單守衛移除（cli dist/refs.js＝運行時路徑）→ 越界 env「通過」（pristine：
   // 越界 env 參照必拒＋零 API；值不入 API body）。out 路徑面是雙層守衛（resolveOutPath
-  // 預核＋writeRetrieveBundle 複驗，R3b 既有）——單摘被次層接住（記憶 t_7710c766 雙毒化
+  // 預核＋writeRetrieveBundle 複驗，R3b 既有）——單摘被次層接住（記憶雙毒化
   // 母型），故牙打單層且值攔截面。毒化落點＝dist（mcp import 的是 cli dist 運行時面）。
   const TOOTH2_CHECK = `
 import fs from 'node:fs';

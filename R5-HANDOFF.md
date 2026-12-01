@@ -1,4 +1,4 @@
-# R5 上架——chris 親行清單（t_7bf0cf9a）
+# R5 上架——chris 親行清單
 
 本卡（R5）已完成的機械面：npm 三包 tag 已推（對帳＝docs/RELEASE.md §3）、
 `server.json` 實落＋`mcp-publisher validate` 綠（official v1.8.1，2026-11-29 勘誤重驗）、plugin bundle 終檢、PR／topics 材料備齊（下方附錄）。

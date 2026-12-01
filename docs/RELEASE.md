@@ -1,7 +1,7 @@
 # Release / 上架動線（RELEASE）
 
 適用範圍：`@tacet-ink/journal-core` monorepo（root＋`packages/cli`＋`packages/mcp`）。
-R5 上架（t_7bf0cf9a，0.11.0）定稿；自本版起所有 release 走本文動線。
+R5 上架（0.11.0）定稿；自本版起所有 release 走本文動線。
 
 ## 1. 發佈通道：tag → GitHub OIDC CI（唯一）
 

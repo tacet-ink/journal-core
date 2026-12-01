@@ -1,6 +1,6 @@
 # @tacet-ink/journal-cli — tacet.ink 索取祕密本機 CLI
 
-R3b（t_8b19f126）：把 tacet.ink「索取祕密」流程搬進終端機——**agent 工具套件 2/3**
+R3b：把 tacet.ink「索取祕密」流程搬進終端機——**agent 工具套件 2/3**
 （1/3＝R3a core `jr5s`/`jr5e` 原語收編；3/3＝投遞工具，現已停車，I 線收件匣不併入）。
 
 加密**全部**來自 `@tacet-ink/journal-core` 0.11.0（`./secret/jr5e` 子路徑＋`server/hash`）——

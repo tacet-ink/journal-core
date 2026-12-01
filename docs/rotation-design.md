@@ -1,6 +1,6 @@
 # rotateNoteKey 主鑰輪替設計（階段 1，doc-only）
 
-> **狀態**：階段 1 設計定稿；**用戶 2026-10-24 裁定 §9 全採建議案（§9＝定案）**，階段 2 實作卡（server＋client 實作、tacet 接線、進度 UI、部署窗，均**不在本文件範圍**）依 §11 分批開卡、前置已滿。r1 審查（2026-10-23）6 MAJOR／6 MINOR／3 NIT 全修：M1 強度帳改「外推標記＋t 值折算」重算；M2/M3/M5 收斂判據全文統一＝「ring active 鑰解得」（R8 定案面）；M4 復原套件管道新增 R9 裁定點；M6 R6 補明文欄 kid/stage；裁定點重編＝R1-R9＋R2a/R2b。r2 審查（2026-10-23）1 MAJOR／3 NIT 全修：M1 §7.1 補回「讀舊寫新」條（`unwrapNoteKeyPinLock2` jr2p. 先試＋jr1p. 回落；同 PIN 重包觸發動線；§11 core 半同步補原語）；n1 強度帳折算表述改「頻寬×t 正規化」；n2 §2 表 §7.3→§7.2；n3 §5.4 成本句補附件面。r3 審查（2026-10-23）4 MAJOR／8 MINOR／6 NIT 全修：M-A §5.1 client 過渡期雙包裹動線（同 PIN 雙包；禁反向捷徑）；M-B §4.2 recToken 來源三案明定（建議＝輪替時出示套件，防呆句）；M-C §5.4 判據①擴三面對＋第三狀態；M-D §7.3 jr2p. 只存本機 LS；MINOR-1 兩口徑分標；MINOR-2 判據①第三狀態；MINOR-3 rotating 期禁 rekey；MINOR-4 §11 分批聲明（rotate 卡與 jr2p. 卡分開開）；MINOR-5 保留原 deleted 值；MINOR-6 拒收面泛化；MINOR-7 rewrap 觸發限定過渡期；MINOR-8 附件解密本機句；NIT-1～6 照裁定順手。r4 審查（2026-10-24）follow-up 修面（t_c9ad9196）3 MINOR／2 NIT 全修：MINOR-B §7.1 rewrap 觸發解綁 ring 過渡期（命中 `jr1p.`→同 PIN 重包一次即止；卡序邊界消融＝J3 存量 PIN 自動救援路徑達標）；MINOR-C §7.1 強度帳模型值勘誤（m·t 正規化模型≈1.33×＝(256×1)/(64×3)；原 6-7.5× 算術不自洽；實測 2-2.5× 高於模型＝真機頻寬腿非線性；下游數字以實測速率為準）；MINOR-A §5.4 finish 門面域精確化（server 兩面＋執行裝置本機 IDB；他裝置 IDB 照 pull-overwrite 自愈＋補讀實句）；NIT-A §5.1 ① 定規格契約／② 降否決案備註（補 finish 時撈本機 LS 交叉包句）；NIT-B §5.1 rotating 期 PIN blob 寫入雙包拒寫不變量（UI 禁用＝軟守衛）。**用戶裁定（2026-10-24）：§9 R1-R9 全採建議案＝定案，階段 2 實施準據；階段 2 開卡前置已滿。**
+> **狀態**：階段 1 設計定稿；**用戶 2026-10-24 裁定 §9 全採建議案（§9＝定案）**，階段 2 實作卡（server＋client 實作、tacet 接線、進度 UI、部署窗，均**不在本文件範圍**）依 §11 分批開卡、前置已滿。r1 審查（2026-10-23）6 MAJOR／6 MINOR／3 NIT 全修：M1 強度帳改「外推標記＋t 值折算」重算；M2/M3/M5 收斂判據全文統一＝「ring active 鑰解得」（R8 定案面）；M4 復原套件管道新增 R9 裁定點；M6 R6 補明文欄 kid/stage；裁定點重編＝R1-R9＋R2a/R2b。r2 審查（2026-10-23）1 MAJOR／3 NIT 全修：M1 §7.1 補回「讀舊寫新」條（`unwrapNoteKeyPinLock2` jr2p. 先試＋jr1p. 回落；同 PIN 重包觸發動線；§11 core 半同步補原語）；n1 強度帳折算表述改「頻寬×t 正規化」；n2 §2 表 §7.3→§7.2；n3 §5.4 成本句補附件面。r3 審查（2026-10-23）4 MAJOR／8 MINOR／6 NIT 全修：M-A §5.1 client 過渡期雙包裹動線（同 PIN 雙包；禁反向捷徑）；M-B §4.2 recToken 來源三案明定（建議＝輪替時出示套件，防呆句）；M-C §5.4 判據①擴三面對＋第三狀態；M-D §7.3 jr2p. 只存本機 LS；MINOR-1 兩口徑分標；MINOR-2 判據①第三狀態；MINOR-3 rotating 期禁 rekey；MINOR-4 §11 分批聲明（rotate 卡與 jr2p. 卡分開開）；MINOR-5 保留原 deleted 值；MINOR-6 拒收面泛化；MINOR-7 rewrap 觸發限定過渡期；MINOR-8 附件解密本機句；NIT-1～6 照裁定順手。r4 審查（2026-10-24）follow-up 修面 3 MINOR／2 NIT 全修：MINOR-B §7.1 rewrap 觸發解綁 ring 過渡期（命中 `jr1p.`→同 PIN 重包一次即止；卡序邊界消融＝J3 存量 PIN 自動救援路徑達標）；MINOR-C §7.1 強度帳模型值勘誤（m·t 正規化模型≈1.33×＝(256×1)/(64×3)；原 6-7.5× 算術不自洽；實測 2-2.5× 高於模型＝真機頻寬腿非線性；下游數字以實測速率為準）；MINOR-A §5.4 finish 門面域精確化（server 兩面＋執行裝置本機 IDB；他裝置 IDB 照 pull-overwrite 自愈＋補讀實句）；NIT-A §5.1 ① 定規格契約／② 降否決案備註（補 finish 時撈本機 LS 交叉包句）；NIT-B §5.1 rotating 期 PIN blob 寫入雙包拒寫不變量（UI 禁用＝軟守衛）。**用戶裁定（2026-10-24）：§9 R1-R9 全採建議案＝定案，階段 2 實施準據；階段 2 開卡前置已滿。**
 > **來源**：外部審查 `journal-core-review-2026-10-18.md` 第 J4 項（主鑰無輪替）、J3 項（本機 PIN 鎖實測強度）、J9 項（jr1l. deprecated）、D1 項（文件數字校正）；J1 既有分享的真正止血前提（報告 J4：「只撤銷舊分享沒有用，要靠 J4 的主鑰輪替才能真正收回」）。
 > **裁定點總表**見 §9；**用戶 2026-10-24 裁定：§9 全採建議案＝定案**（R1-R9＋R2a/R2b），階段 2 以 §9 表為準。
 > **對齊基準**（2026-10-23）：core main `0c87718`（J14/15 已上 main；registry latest 當時一手＝0.4.2，0.4.3 載具面隨本批尾發布窗）；tacet main `4886274`（J8 CP2 已上；login v3-first、PH2 pepper、粗桶限流皆已收案）。
@@ -239,9 +239,9 @@ RotationProgress = {
   - **理由**：PIN 是裝置上主鑰**唯一靜態保護**（lock-store 鐵律：bound 帳戶鎖定恆在、raw key 恆不落地）→PIN 強度＝裝置被拔走時的全部防線。
 - **存量 PIN 殘面**（裁定點 R5）：政策改變**不自動救存量**（存量 6 位數字 PIN 照用——強改＝用戶解鎖失敗風險＋無 PIN 就進不去重設面＝死鎖）。建議動線＝**非強制引導**：每次解鎖後輕提示「加強 PIN」；**輪替動線是天然強點**——rotate_start 前可選「順手換 PIN」一步（新 PIN 包新鑰，一步完成兩件強化；不換也放行）。**禁強制改 PIN 值**（無逃生梯的強制變更＝死鎖面，pin-lock 設計 Q1 先例：逃生路必須在；注意「同 PIN 重包」＝只換前綴不換 PIN，§7.1 讀舊寫新，不在此禁）。
 
-### 7.3 WebAuthn PRF 深案（併案收 t_59239934 停車卡）
+### 7.3 WebAuthn PRF 深案（併案收停車卡）
 
-> t_59239934＝PRF 支援面真機探針卡（scheduled 停車，未執行）。本節收它的**設計面**；真機實測仍是實作前置（探針卡恢復觸發＝實作卡開卡前）。
+> 停車卡＝PRF 支援面真機探針卡（scheduled 停車，未執行）。本節收它的**設計面**；真機實測仍是實作前置（探針卡恢復觸發＝實作卡開卡前）。
 
 - **定位**：把本機鎖綁到**不可匯出的裝置秘密**（J3 根本面）——無硬體則無法離線爆破（PIN 仍落 LS，但 KEK 需要 PRF 輸出＝攻擊者拿到 LS（含 ring 快照）＋IDB 也組不出 KEK；**jr2p. PIN 形只存本機 LS、PIN 形欄不進 server blob**（M-D）——本句僅對**本機持有 PRF 形（jr2q.）的裝置**成立：該裝置 KEK 需要 PRF 輸出；ring 快照（server `users.keyring`）只含 passphrase 形包裹，不構成對 PIN 形的離線爆破面）。
 - **KEK 深案**（報告建議形，本設計採納為建議案）：`KEK = HKDF-SHA256( ikm = prfOutput[32] ‖ Argon2id(pinNorm, pinLockSaltPrefix + hex(pinSalt))[32], salt = pinSalt, info = 'journal-pinlock-prf-v1:' + <prefix> )`
@@ -253,7 +253,7 @@ RotationProgress = {
   - **jr2q. 與 jr2p. 並存面**：裝置同時存 PIN 形與 PRF 形時，攻擊者取弱腿＝PIN 形檔位（離線爆破）——PRF 形是**有硬體指紋裝置的升級**，非對 PIN 形的安全增益；並存面強度取 min。
   - **lost authenticator 回落（M-D 收口）**：passphrase 包裹（ring 快照 `users.keyring` 的 legacy/newkid entry 包裹面，§3.3）或復原套件（依 R9 裁定）——passkey 丟失不鎖死帳戶。**jr2p. PIN 形只存本機 LS**（ring 快照 server blob 不設 PIN 形欄，§3.3 KeyEntry 僅 passphrase 形——PIN 包裹上 server＝把只受 PIN 保護（GPU 分鐘-小時級可爆）的欄位交給零知識面＝零知識承諾破壞）；常駐 jr2p. 回落的 min 面併計見下條（並存 min）。
   - **零知識相容**：PRF assertion 只在 client↔platform authenticator 之間；server 零參與（探針卡否決案「伺服器端 credential 註冊」照守）。
-  - **前置**：t_59239934 真機探針（iOS Safari/iOS PWA/macOS Chrome/Android Chrome 四格 PRF 支援矩陣）結果回收後才定實作排程——**本設計不預設支援面**。
+  - **前置**：真機探針（iOS Safari/iOS PWA/macOS Chrome/Android Chrome 四格 PRF 支援矩陣）結果回收後才定實作排程——**本設計不預設支援面**。
   - **狀態（2026-11-10）**：四格矩陣 11-10 收齊（PRF 4/4 綠；largeBlob Android 缺位——本設計零依賴 largeBlob，禁作跨平台面）。
   - **狀態（2026-11-12，R7a 補案）**：單因子形 `jr2r.`（用戶 2026-11-11 裁定選 (a)：PIN 恆可跳過；core 0.10.0）：`KEK = HKDF-SHA256(ikm = prfOutput[32], salt = hex(pinSalt) 裸鹽（同 §7.3 定稿鹽形）, info = 'journal-pinlock-prf-v1:jr2r.')`——純 PRF 兩 32B 腿（Argon2id 腿移除）；PRF 輸入鹽同形（LS 持久 pinSalt glue＝同帳恆同 PRF 輸入）。**安全降級為用戶明示裁定**：生物辨識被欺騙＝等同解鎖（離線面與合成形同強——PRF 不出晶片）；誠實降級文案由 app i18n 承載（審查核點）。**PIN 恆可解鎖契約不破**：PIN 鏈（jr1p./jr2p.）恆在後備（單因子模式僅改首選路由、非取代——prf 失敗回落純 PIN 鏈）；密語/復原套件面（jr4d./jr1w.）零牽動；server 面零牽動（bio 不過線）。
 
@@ -282,7 +282,7 @@ RotationProgress = {
 | R4 | PIN 政策新設/改動門檻 | ≥8 碼含字母，或純數字 ≥10 位（10 位≈116-579 天 @ fast 檔外推速率） | 可裁更嚴（如含字母強制）/更寬 |
 | R5 | 存量 PIN 殘面處理 | 非強制引導＋輪替動線可選「順手換 PIN」強點；**禁強制改 PIN 值**（同 PIN 重包不禁止＝只換前綴不換 PIN，§7.1） | 可裁「輪替時強制換 PIN」（需逃生梯設計） |
 | R6 | ring server 欄形（migration） | `users.keyring`（opaque blob：client 序列化 ring JSON 的 base64，server 不解析金鑰/密文）＋**kid/stage 明文欄**（kid 非秘密 §3.1，server 讀它只为完成 finish 校驗 §4.2，不違零知識）＋階段 A/B 兩階段語句；**PIN 形欄不入 server blob（M-D：KeyEntry 無 PIN 形，§3.3／§7.3）** | 欄名/端點形（/auth/rotate vs rekey 擴欄）階段 2 定 |
-| R7 | WebAuthn PRF 排程 | 本設計併案收；實作待 t_59239934 真機探針回收後另排 | 可裁「PRF 移出本鏈」 |
+| R7 | WebAuthn PRF 排程 | 本設計併案收；實作待真機探針回收後另排 | 可裁「PRF 移出本鏈」 |
 | R8 | finish 收斂面（M2/M5 連定） | **判據＝ring active 鑰解得**（§5.4 單一，三面對：篇/附件/IDB）；server 面：(a) kid/stage 匹配校驗（R6 明文欄，零知識相容）；(b) 前綴 COUNT `SELECT COUNT WHERE ciphertext LIKE 'jr1b.%'`＝**輔助告警非門**（§4.2 場景舊裝置可合法寫 jr1b.-newKey，COUNT>0≠未收斂；門的職責＝client active 鑰雙重掃描）；(c) finish 後 server 拒收 legacy 前綴族×退場 kid 集寫入（零知識可做：只驗前綴形不碰密文，收 finish 後舊鑰寫入窗，與 R1 強制升級面連動；多輪 ring 參數化，§4.2） | 可裁「COUNT 當門」（更嚴，但 §4.2 場景會永遠過不了）或 (c) 採/不採 |
 | R9 | 復原套件（wrappedRec）管道關閉（M4 新增；**M-B recToken 來源併裁**） | **recToken 來源三案**（§4.2 明定；建議＝輪替時要求出示套件，非強制重發——與 R5 同向）＋**輪替同時重發復原套件**＝舊套件失效（新 recToken 重包 wrappedRec，舊套件之 wrappedRec＋recTokenHash 退場；比照 §7.2「順手換」強點形，非強制＝使用者不重發則舊套件永久有效，UI 明示） | 可裁「不重發（誠實缺口明示）」或「強制重發」；來源案三選一（§4.2） |
 
@@ -294,7 +294,7 @@ RotationProgress = {
 
 ## 11. 階段 2 實作卡面（依裁定開卡，本文件不實作）
 
-> **分批聲明（MINOR-4，卡體否決案 (b) 收口）**：設計一體、實作分卡——**rotate 卡**（本設計 §3-§6／§12：ring＋批次重寫＋收斂＋包裹面）與 **jr2p. 卡**（§7.1-§7.2：pinlock2＋PIN 政策）分開開卡（否決案字面「jr2p. 與 rotate 同批實作＝否決」）；兩卡可並行、無強序（jr2p. 不依賴 ring 欄）；WebAuthn PRF（§7.3）待 t_59239934 探針回收後獨立排（R7）。
+> **分批聲明（MINOR-4，卡體否決案 (b) 收口）**：設計一體、實作分卡——**rotate 卡**（本設計 §3-§6／§12：ring＋批次重寫＋收斂＋包裹面）與 **jr2p. 卡**（§7.1-§7.2：pinlock2＋PIN 政策）分開開卡（否決案字面「jr2p. 與 rotate 同批實作＝否決」）；兩卡可並行、無強序（jr2p. 不依賴 ring 欄）；WebAuthn PRF（§7.3）待探針回收後獨立排（R7）。
 
 - **core 半（rotate 卡）**：`generateKeyId`／`KeyRing` 原語族／`encryptNote2`/`decryptNote` 路由擴（jr2b./jr2c./jr2d. 族）／`wrapNoteKeyPinLock2`／`unwrapNoteKeyPinLock2`（jr2p. 先試＋jr1p. 回落，讀舊寫新，§7.1）＋KAT 向量段／復原套件重發動線（依 R9 裁定）／`storeLocalWrap` JSDoc 補 `@deprecated`（README 界限段＋家族表 deprecated 標＝**階段 1 已落**，不在本清單）。
 - **tacet 半（rotate 卡）**：ring LS 鏡像＋server ring 欄 migration（keyring blob＋kid/stage 明文欄，R6；**PIN 形欄不入 blob**）＋`/auth/rotate` 端點（階段 A/B，含 finish 後 legacy 前綴族×退場 kid 集拒收面 R8(c)）＋recToken 出示動線 UI（M-B 三案裁定後形）／doPush 輪替驅動（held 雙鑰升級＋過渡期雙包裹，§5.1）＋進度 UI（excluded 清單告知面，§5.4）。
