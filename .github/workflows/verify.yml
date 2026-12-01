@@ -102,3 +102,32 @@ jobs:
       # 送出流人確認（64 斷言，整行錨 E2E-CLI-OK）
       - name: CLI e2e (hermetic devstack + real PTY)
         run: npm run e2e -w @tacet-ink/journal-cli
+
+      # —— packages/mcp（R3c）：索取祕密 MCP stdio server ——
+      # 與 CLI 同 workspace 包形（包內 tsconfig；root tsconfig 不 include packages/）。
+      # 四面皆依賴前置 core dist（Build dist）＋cli dist（CLI typecheck + build）
+      #（mcp import cli dist 共用面）；序承 CLI 段：接 CLI e2e 之後＝零序改。
+      # CI 缺口補（2026-12-01 裁定）：RELEASE §6 全閘基線明文列 cli/mcp
+      # typecheck/build/verify/e2e——CI 綠須等於基線（mcp 四面缺口＝stale RED 無人見）。
+      - name: MCP typecheck + build
+        run: |
+          npm run typecheck -w @tacet-ink/journal-mcp
+          npm run build -w @tacet-ink/journal-mcp
+
+      # 單位閘（hermetic 零外網）：協議面／交付決策／requestState／舊流程殘字面 census／
+      # 零自帶加密／值紀律／毒化牙／上架套件形（41 斷言，整行錨 MCP-VERIFY-OK）
+      - name: MCP verify (unit gate, hermetic)
+        run: npm run verify -w @tacet-ink/journal-mcp
+
+      # e2e（hermetic devstack-stub＋tmp HOME）：in-process 網路面＋stdio 面＋C shell 面
+      #（C1 claude plugin validate --strict 依賴 runner 在場 claude CLI；workspaces 帳
+      # 機械對 npm ls 與三包 package.json 宣告版本）（50 斷言，整行錨 E2E-MCP-OK）
+      # 機器人 PR（PR 作者 type==Bot——與頂註 runs-on 分流鍵同一「PR 作者欄」真相面）：
+      # 本臂 runner 無 claude CLI→跳過＋顯式 ::warning:: 註記防靜默；人 PR＋main push 恆全跑
+      - name: MCP e2e (hermetic devstack + claude plugin validate)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.user.type }}" = "Bot" ]; then
+            echo "::warning::MCP e2e 跳過：機器人 PR（PR 作者 type=Bot）——本臂 runner 無 claude CLI（C1 claude plugin validate 不可跑）；人 PR＋main push 恆全跑"
+            exit 0
+          fi
+          npm run e2e -w @tacet-ink/journal-mcp
