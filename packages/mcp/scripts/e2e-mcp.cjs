@@ -48,7 +48,7 @@ const MODERN = (caps) => ({
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
   'io.modelcontextprotocol/clientCapabilities': caps,
 });
-const FILL_RE = /#p=[A-Za-z0-9_-]+/;
+const FILL_RE = /\/sreq\/\?s=[0-9a-f]{32}&p=[A-Za-z0-9_-]+/;
 
 async function innerMain() {
   const TMP = {
@@ -150,9 +150,26 @@ async function innerMain() {
       ir,
     );
     const url = ir?.inputRequests?.fill?.params?.url;
+    // M2 形全錨：<N3 origin>/sreq/?s=<32hex>&p=<b64url>；p 解碼＝規範欄序公鑰 JWK；零 #（零 &t= 零 #k=）
+    const am = typeof url === 'string' ? /^(.+)\/sreq\/\?s=([0-9a-f]{32})&p=([A-Za-z0-9_-]+)$/.exec(url) : null;
+    let pj = null;
+    try {
+      pj = am ? JSON.parse(Buffer.from(am[3], 'base64url').toString('utf8')) : null;
+    } catch {
+      pj = null;
+    }
     check(
-      typeof url === 'string' && url.startsWith(`${base}/sreq/?s=`) && /#p=/.test(url) && !url.includes('&t=') && !url.includes('#k='),
-      'A2 fill 連結 canonical 形（?s=32hex＋#p=；零 &t= 零 #k=）',
+      !!am &&
+        am[1] === base &&
+        !!pj &&
+        Buffer.from(am[3], 'base64url').toString('utf8') ===
+          JSON.stringify({ kty: 'EC', crv: 'P-256', x: pj.x, y: pj.y, ext: true }) &&
+        /^[A-Za-z0-9_-]{43}$/.test(String(pj.x)) &&
+        /^[A-Za-z0-9_-]{43}$/.test(String(pj.y)) &&
+        !url.includes('#') &&
+        !url.includes('&t=') &&
+        !url.includes('#k='),
+      'A2 fill 連結 M2 canonical 形（?s=32hex＋&p= query；p 解碼＝{kty,crv,x,y,ext} 規範欄序；零 # 零 &t= 零 #k=）',
       url,
     );
     fillA = url;
@@ -168,8 +185,13 @@ async function innerMain() {
     check(fs.existsSync(bundleFile) && (fs.statSync(bundleFile).mode & 0o777) === 0o600, 'A2 取回 bundle 落盤（600）');
     const bundle = JSON.parse(fs.readFileSync(bundleFile, 'utf8'));
     tokenA = String(bundle.retrieve_link).match(/&t=([^&#]+)/)?.[1] ?? null;
-    privD = JSON.parse(Buffer.from(String(bundle.retrieve_link).split('#k=')[1], 'base64url').toString('utf8')).d;
+    const privA = JSON.parse(Buffer.from(String(bundle.retrieve_link).split('#k=')[1], 'base64url').toString('utf8'));
+    privD = privA.d;
     outA = bundleFile;
+    check(
+      !!pj && pj.x === privA.x && pj.y === privA.y,
+      'A2 fill 連結 p= 公鑰 x/y＝取回 bundle 私鑰同一金鑰對',
+    );
   }
 
   // ---- A2s spec 形 caps 臂（2026-07-28 schema:769-773：elicitation.url＝JSONObject，{}＝支援）----
@@ -268,8 +290,8 @@ async function innerMain() {
     transcript.push(JSON.stringify(r));
     const text = r?.result?.content?.[0]?.text ?? '';
     check(
-      r?.result?.isError === true && /N3 停止/.test(text) && /不交連結/.test(text) && !FILL_RE.test(text),
-      'A7 N3 毒化 → 停止交付＋零連結',
+      r?.result?.isError === true && /N3 停止/.test(text) && /不交連結/.test(text) && !/\/sreq\/\?s=/.test(text),
+      'A7 N3 毒化 → 停止交付＋零連結（零 /sreq/?s=）',
       text,
     );
     check(stub.countPaths((p) => p === '/api/sreq') === 0, 'A7 毒化零 API（不開了 slot 面：無 POST /api/sreq）');
@@ -421,6 +443,25 @@ async function innerMain() {
       'A15 legacy ping → EmptyResult（無 resultType）',
       ping,
     );
+  }
+
+  // ---- A16 server fill_url 公鑰段不符（wrong-key stub）→ 誠實停止、零連結 ----
+  {
+    const stubW = await new SreqStub(TMP.pages, { fillUrlMode: 'wrong-key' }).listen();
+    const bundlesW = () =>
+      fs.readdirSync(path.join(TMP.home, '.tacet-secret')).filter((f) => f.endsWith('.retrieve.json')).sort().join(',');
+    const before = bundlesW();
+    const sW = new McpSession();
+    const r = await modernReq(sW, 'tools/call', { name: 'request', arguments: { base: stubW.base, sums: SUMS_FILE } }, {});
+    const text = r?.result?.content?.[0]?.text ?? '';
+    const posts = stubW.countPaths((p) => p === '/api/sreq');
+    await stubW.close();
+    check(
+      r?.result?.isError === true && /公鑰/.test(text) && !/\/sreq\/\?s=/.test(text),
+      'A16 wrong-key fill_url → isError＋訊息點名公鑰＋零連結（零 /sreq/?s=）',
+      text,
+    );
+    check(posts === 1 && bundlesW() === before, 'A16 POST /api/sreq 恰一（零重試）＋零新取回 bundle', { posts });
   }
 
   // ---- B child stdio 面（離線）----

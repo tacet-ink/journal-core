@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * cli.ts — `tacet-secret` 入口（R3b t_8b19f126）。
+ * cli.ts — `tacet-secret` 入口（R3b）。
  *
  * 子命令：
  *   request  — 主路徑：開 slot＋N3 先驗證＋把填寫連結交給人（取件連結只落檔）

@@ -1,6 +1,6 @@
 /**
  * jr5e.ts — ECDH 單向封裝原語（jr5e.，request-secret；R1 design-final 問 2 core 收編；
- * R3a t_c4ecb987，core 0.11.0）。
+ * R3a，core 0.11.0）。
  *
  * 契約真源：vault tacet/design-docs/request-secret-r1-design-final.md 問 2（2026-10-24 定稿：
  * P-256＋HKDF 全參數實測＋凍結 KAT＋N1-N4 負例；node v26.8.1 final-probe.mjs 全綠）。

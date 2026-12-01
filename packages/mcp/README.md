@@ -95,7 +95,7 @@ elicitation 同意面（客戶端向人問 accept/decline；本 server 不模擬
 
 ```sh
 # 自 registry（published）：
-npx -y @tacet-ink/journal-mcp@0.11.1
+npx -y @tacet-ink/journal-mcp@0.11.2
 # 自源碼（repo tree）：
 npm run build
 node packages/mcp/dist/server.js
@@ -106,7 +106,7 @@ node packages/mcp/dist/server.js
 
 ```
 .claude-plugin/plugin.json   plugin manifest（name/version/description）
-.mcp.json                    mcpServers：npx -y @tacet-ink/journal-mcp@0.11.1（與 package.json version 對位）
+.mcp.json                    mcpServers：npx -y @tacet-ink/journal-mcp@0.11.2（與 package.json version 對位）
 skills/tacet-secret/SKILL.md 使用指引
 ```
 

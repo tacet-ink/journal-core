@@ -25,7 +25,7 @@ passthrough／bumpRate salt 有無鍵差異＋空串回落／stored 鍵形 `tr1:
 
 ## [0.11.0] — 2026-11-15
 
-**Feature** — secret 家族收進 core（R3a agent 工具套件鋪底；t_c4ecb987）：
+**Feature** — secret 家族收進 core（R3a agent 工具套件鋪底）：
 **`jr5s.` 一次性密語密文**（/secret 方案 B 現行契約第二實作；/secret 頁零動——一致性靠向量對拍）：
 key＝S raw 32B 外部（非 KDF）、GCM 明文＝`0x73 ‖ UTF8(明文)`（解碼首字面錯＝fail-closed null）、
 AAD＝`'jr5s:' ‖ id`（id＝sha256Hex(b64url(S)) 前 32 hex＝公開 locator）、**b64url 無 padding 正形**
@@ -56,13 +56,13 @@ KAT 單一真相＝`scripts/verify-core-crypto.ts` 頂層 `KAT_SR_S`／`KAT_SR_E
 **Monorepo** — npm workspaces `packages/*` 鋪底：`packages/cli`／`packages/mcp` 占位空殼
 （package.json＋README 指針、`private: true`、零實作——實作歸 R3b/R3c 卡）；**發佈 tag 規約**
 （2026-10-24 裁定）寫進 README：多包 tag 形 `<名>-v<version>`、包名禁 `v` 開頭、root 包維持 `v*`。
-publish 動作於 R5 上架階段（t_7bf0cf9a）完成——三包 tag 觸發 publish.yml 多包 arm，見下
+publish 動作於 R5 上架階段完成——三包 tag 觸發 publish.yml 多包 arm，見下
 **上架（R5）** 塊。
 
 **Docs** — `docs/format-spec.md`：布局表＋2（`content-stamp`／`ecdh-envelope`）、家族表＋2、
 §4.15／§4.16 逐條契約、§7.1 fields 名＋`eph_pub`、§7.2＋`jr5s_kat`／`jr5e_kat` 列、b64url 編碼例外註記。
 
-**packages/cli（R3b，t_8b19f126）** — 索取祕密本機 CLI `tacet-secret`（骨架期 `private: true`
+**packages/cli（R3b）** — 索取祕密本機 CLI `tacet-secret`（骨架期 `private: true`
 不上 npm；R5 上架階段摘 private 上 npm，見下**上架（R5）**塊；
 加密一律 `import` 本包，零自帶加密）：`request`（主路徑——N3 抓 /sreq→sha256→比對公開 repo
 SHA256SUMS，不符／任一抓取失敗／entry 缺席＝停、告知、不給連結；填寫連結公鑰 fragment 可交人，
@@ -74,13 +74,13 @@ TTY＝印摘要＋輸入 slot id 確認；ephemeral 一用一換＋write-once �
 `TACET_SECRET_ENV_WHITELIST`、預設 `TACET_SECRET_` 前綴；realpath 後分隔符界前綴匹配）；
 exit code 表 0–5。
 **Gates** — `packages/cli/scripts/verify-cli.ts`（單位閘 48 斷言，in-gate 毒化齒 3；
-R5 上架 t_7bf0cf9a：5g 重錨上架面＋5g2 依賴面零 file: spec）＋
+R5 上架：5g 重錨上架面＋5g2 依賴面零 file: spec）＋
 `scripts/e2e-cli.cjs`（hermetic devstack-stub＋真 PTY，76 斷言）；CI verify.yml＋3 步
 （CLI typecheck+build／verify／e2e）。
 **誠實界線（README 必載）** — 工具只驗自己抓到那份（不擋針對性攻擊）；頂層頁無 SRI；信任錨＝
 公開 repo 所在的 GitHub。差異化＝類別描述形（不點名競品）；I3 投遞工具排除（I 線停車）。
 
-**上架（R5 t_7bf0cf9a）** — 0.11.0 上架執行（AI 曝光研究裁定 2(a)；chris 11-15 14:08「跑」）：
+**上架（R5）** — 0.11.0 上架執行（AI 曝光研究裁定 2(a)；chris 11-15 14:08「跑」）：
 `packages/cli`／`packages/mcp` 摘 `private: true` 上 npm；兩包終檢 `license`/`homepage`/`repository`/
 `bugs` 欄＋`files` 帶 LICENSE；依賴 spec `file:../..`→`^0.11.0`（workspace 本地連結行為不變、
 registry 安裝形可解析）。`packages/mcp` `mcpName` 改為官方 MCP Registry 名
@@ -97,7 +97,7 @@ PR、one-time-secret topics）＝[R5-HANDOFF.md](./R5-HANDOFF.md)。
 
 ## [0.10.0] — 2026-11-12
 
-**Feature** — `jr2r.` 單因子 PRF 形本機鎖定前綴（2026-11-11 用戶裁定選 (a)：PIN 恆可跳過；t_88a4990b）：
+**Feature** — `jr2r.` 單因子 PRF 形本機鎖定前綴（2026-11-11 用戶裁定選 (a)：PIN 恆可跳過）：
 **純 PRF 兩 32B 腿**——`KEK = HKDF-SHA256(ikm = prfOutput[32], salt = 裸 pinSalt（hex 串，同 jr2q. 合成面鹽形）,
 info = 'journal-pinlock-prf-v1:' + <prefix>)`（Argon2id 腿移除；PRF 輸入鹽與 composite 同形——LS 持久
 pinSalt glue 由接線端承載「同帳恆同 PRF 輸入」）。新原語 `wrapNoteKeyPinLockPrfSolo`／
@@ -320,7 +320,7 @@ tacet 改 import core 版（雙源收口）歸 S8。gate [12] 增落庫形 3 案
 同源＋定值凍結＋不同 wire 值恆異）。
 
 **Changed** — `SECURITY.md` 支援版本表：0.2.x→0.4.x 支援中＋0.3.x EOL（0.4.0 起，
-2026-10-20）——誠實歷史面（表格式兩行）。版本 0.4.2→0.4.3（bump 歸本卡；發布窗歸主 session）。
+2026-10-20）——誠實歷史面（表格式兩行）。版本 0.4.2→0.4.3（bump 歸本卡；發布另行排程）。
 
 ## [0.4.2] — 2026-10-22
 

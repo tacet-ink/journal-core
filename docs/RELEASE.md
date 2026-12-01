@@ -1,7 +1,7 @@
 # Release / 上架動線（RELEASE）
 
 適用範圍：`@tacet-ink/journal-core` monorepo（root＋`packages/cli`＋`packages/mcp`）。
-R5 上架（t_7bf0cf9a，0.11.0）定稿；自本版起所有 release 走本文動線。
+R5 上架（0.11.0）定稿；自本版起所有 release 走本文動線。
 
 ## 1. 發佈通道：tag → GitHub OIDC CI（唯一）
 
@@ -32,17 +32,22 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 
 - `@tacet-ink/journal-core`：已設（0.7.0 起）。
 - `@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`：**已設（2026-11-29 chris；placeholder 0.0.0
-  建包後即設——Pending validation，首發 run 成功即驗證）**。動線＝PR merge 後推新 tag（§3 表；
+  建包後即設——Pending validation ✓ 已滿足：11-29 首發 run 綠，早於期限）**。動線＝PR merge 後推新 tag（§3 表；
   cli 先、mcp 後），run 綠＋provenance＝發布完成。11-16 兩條 publish run（43823740044／
   43823740006）＝舊動線殘值禁 rerun；OIDC 步紅＝停手回報原文不反覆重推（R5-HANDOFF.md §0）。
 
-## 3. tag 檢對帳（JCM1 時點，2026-11-29）
+## 3. tag 檢對帳（2026-12-01 更新）
 
 | 包 | version | tag | npm 狀態 | 備註 |
 | --- | --- | --- | --- | --- |
 | `@tacet-ink/journal-core` | 0.11.1 | `v0.11.1` | latest 0.11.1（11-22） | rateKeyV1 載具輪已出車 |
-| `@tacet-ink/journal-cli` | 0.12.0 | `journal-cli-v0.12.0` | 未上架（僅 placeholder 0.0.0，11-29） | **首發**（merge 後推 tag；mcp dep 對位 ^0.12.0 必先可解析＝cli 先行） |
-| `@tacet-ink/journal-mcp` | 0.11.1 | `journal-mcp-v0.11.1` | 未上架（僅 placeholder 0.0.0，11-29） | **首發**（cli publish 綠後推；§4 registry 前必完成 npm 面） |
+| `@tacet-ink/journal-cli` | 0.12.0 | `journal-cli-v0.12.0` | 已上架（11-29 11:45Z；provenance 在） | **首發完成**（mcp dep 對位 ^0.12.0 可解析；cli 先行 ✓） |
+| `@tacet-ink/journal-cli` | 0.12.1 | `journal-cli-v0.12.1` | latest 0.12.1（11-30 18:29Z；provenance 在） | `engines` 摘除＋bin 執行時 Node ≥ 24.7.0 閘（PR#43）；mcp ^0.12.0 自動取用 |
+| `@tacet-ink/journal-mcp` | 0.11.1 | `journal-mcp-v0.11.1` | 已上架 latest 0.11.1（11-29 11:48Z；provenance 在） | **首發完成**（cli 先綠 ✓；§4 registry 11-30 已登記） |
+| `@tacet-ink/journal-cli` | 0.12.2 | `journal-cli-v0.12.2` | 未上架（merge 後推 tag） | request 填寫連結對齊 server M2（fill_url query p=＋公鑰逐欄比對）；mcp dep ^0.12.2 必先可解析＝cli 先行 |
+| `@tacet-ink/journal-mcp` | 0.11.2 | `journal-mcp-v0.11.2` | 未上架（cli publish 綠後推） | 同輪 request 對齊（共用函式）＋server.json/.mcp.json 同步 |
+
+cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-cli，npm 以 E405（has dependent packages）拒 unpublish；0.12.1 起無 `engines`，任何 Node 版本裸裝都解析到 0.12.1，不再落入 placeholder（mcp 兩支 placeholder 已於 11-30 unpublish）。
 
 0.11.0 時點（R5 11-16）兩新包 tag 已推但 run OIDC 紅＝**舊 run 禁 rerun**，首發走本表新 tag。
 
@@ -63,6 +68,9 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
   `publish`（本地驗證閘＝`mcp-publisher validate` 綠：JCM1 卡 official v1.8.1 2026-11-29 驗綠；官方 CLI 無 `--dry-run`）。
 - 發表後驗證（免憑證讀）：
   `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tacet-ink/tacet-secret"`
+- **狀態：已登記（2026-11-30T16:17:01Z）**——`io.github.tacet-ink/tacet-secret` v0.11.1（status active、
+  isLatest）。login＝chris device-code（tacet-ink org）；publish＝官方 mcp-publisher CLI（server.json 取自 main、
+  `mcp-publisher validate` 先綠）。
 
 ## 5. 其他上架面（材料皆在本 repo）
 

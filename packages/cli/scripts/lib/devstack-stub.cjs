@@ -9,6 +9,13 @@
  *   GET  /api/sreq/status?s= → 狀態（filled/pending；404/410）
  *
  * 請求日誌（method＋path）公開給 probe 做斷言（N3 先於 API、fill 零重試、token 單用等）。
+ *
+ * fillUrlMode（建構子 opts；預設 canonical）＝POST /api/sreq 回應 fill_url 的形（client 核驗毒化面）：
+ *   canonical  M2 真形：/sreq/?s=<id>&p=<b64url(規範欄序公鑰 JWK)>
+ *   wrong-key  同 canonical 形但 x/y＝固定異值（公鑰逐欄不符）
+ *   absolute   https://attacker.example/sreq/?s=…&p=…（絕對網址＝origin 劫持面）
+ *   host-rel   //attacker.example/sreq/?s=…&p=…（protocol-relative＝origin 劫持面）
+ *   missing-p  /sreq/?s=<id>（M1 舊形，缺公鑰段）
  */
 
 'use strict';
@@ -38,11 +45,48 @@ function confCodeOf(ephPubBytes, nonceHex) {
   return crypto.createHash('sha256').update(Buffer.concat([ephPubBytes, Buffer.from(nonceHex, 'hex')])).digest('hex').slice(0, 4);
 }
 
+const FILL_URL_MODES = ['canonical', 'wrong-key', 'absolute', 'host-rel', 'missing-p'];
+
+/**
+ * 公鑰 JWK 規範形字串（對齊真後端 validSreqAPubJwk：欄序 kty,crv,x,y,ext；ext:true 在內）。
+ */
+function canonicalPubJwkJson(x, y) {
+  return JSON.stringify({ kty: 'EC', crv: 'P-256', x, y, ext: true });
+}
+
+/** fill_url 按模式產出（canonical 形對齊 backend/src/routes/sreq.ts openSlotRoute M2 形）。 */
+function fillUrlFor(mode, id, jwk) {
+  const p = b64url(Buffer.from(canonicalPubJwkJson(jwk.x, jwk.y), 'utf8'));
+  switch (mode) {
+    case 'canonical':
+      return `/sreq/?s=${id}&p=${p}`;
+    case 'wrong-key':
+      return `/sreq/?s=${id}&p=${b64url(Buffer.from(canonicalPubJwkJson('B'.repeat(43), 'C'.repeat(43)), 'utf8'))}`;
+    case 'absolute':
+      return `https://attacker.example/sreq/?s=${id}&p=${p}`;
+    case 'host-rel':
+      return `//attacker.example/sreq/?s=${id}&p=${p}`;
+    case 'missing-p':
+      return `/sreq/?s=${id}`;
+    default:
+      throw new Error(`stub: 未知 fillUrlMode ${mode}`);
+  }
+}
+
 class SreqStub {
-  constructor(pagesDir, { freeTtls = [600000, 3600000, 259200000, 604800000], annualTtls = [600000, 3600000, 259200000, 604800000, 1209600000] } = {}) {
+  constructor(
+    pagesDir,
+    {
+      freeTtls = [600000, 3600000, 259200000, 604800000],
+      annualTtls = [600000, 3600000, 259200000, 604800000, 1209600000],
+      fillUrlMode = 'canonical',
+    } = {},
+  ) {
+    if (!FILL_URL_MODES.includes(fillUrlMode)) throw new Error(`stub: 未知 fillUrlMode ${fillUrlMode}`);
     this.pagesDir = pagesDir;
     this.freeTtls = freeTtls;
     this.annualTtls = annualTtls;
+    this.fillUrlMode = fillUrlMode;
     this.slots = new Map(); // slotId -> slot
     this.reqLog = []; // {method, path}
     this.server = http.createServer((req, res) => {
@@ -153,8 +197,9 @@ class SreqStub {
         token,
         slot_nonce: nonce,
         exp: Date.now() + ttlMs,
-        // canonical 形（與真後端 backend/src/routes/sreq.ts 同形）：相對路徑、retrieve 已帶 &t
-        fill_url: `/sreq/?s=${id}`,
+        // 欄序與真後端 backend/src/routes/sreq.ts openSlotRoute（M2）同：ok,slot_id,token,slot_nonce,exp,
+        // fill_url,retrieve_url；canonical＝相對路徑、fill 帶 query p=（規範欄序公鑰 JWK）、retrieve 帶 &t
+        fill_url: fillUrlFor(this.fillUrlMode, id, jwk),
         retrieve_url: `/sreq/?s=${id}&t=${token}`,
       });
     }

@@ -1,4 +1,4 @@
-// t_c18a95ce 修復 A：prepare-core-pkg.cjs 斷鏈防線——@scure/bip39 鏡相依閉包 vendor 進 .core-pkg
+// 修復 A：prepare-core-pkg.cjs 斷鏈防線——@scure/bip39 鏡相依閉包 vendor 進 .core-pkg
 // 方案 (a) 真 vendor（裁定）：以 REF_DEPS 為根、聲明面 dependencies 遞迴窮舉閉包 → .core-pkg/node_modules
 const fs = require('fs');
 const path = require('path');

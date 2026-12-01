@@ -17,7 +17,7 @@
  *   [5] 零自帶加密＋零遠端 MCP（3）：src 零 node:crypto 零原語 API／
  *       零 SDK 零 SSE 零 WebSocket 零子程序／state 金鑰 0600
  *   [6] 值紀律（2）：貼連結文本零 token 零 #k= 零 &t= 零私鑰 d／
- *       MRTR 面 URL 形＋requestState 形＋零 &t=
+ *       MRTR 面 URL 形（M2：&p= 規範 JWK＋零 #）＋requestState 形＋零 &t=
  *   [7] 毒化牙（6，designated-RED；3 牙 × pristine-GREEN＋毒化 dedicated RED）：
  *       N3 閘移除→毒 sums「通過」／白名單守衛移除→越界「通過」／MAC 驗證移除→偽造 state「受理」。
  *       每牙：pristine 必綠臂先 → 變異 → 專屬 exit code＋marker（crash≠變異生效）→ 還原 → hash 驗證。
@@ -300,19 +300,31 @@ async function main(): Promise<void> {
     const ir = r2?.result;
     const irJson = JSON.stringify(ir ?? {});
     const fillUrl = ir?.inputRequests?.fill?.params?.url;
+    // M2 形：公鑰段在 query p=（b64url 規範欄序 JWK），填寫連結零 fragment
+    const fm = typeof fillUrl === 'string' ? /\/sreq\/\?s=[0-9a-f]{32}&p=([A-Za-z0-9_-]+)$/.exec(fillUrl) : null;
+    let fp: Record<string, unknown> | null = null;
+    try {
+      fp = fm ? (JSON.parse(Buffer.from(fm[1], 'base64url').toString('utf8')) as Record<string, unknown>) : null;
+    } catch {
+      fp = null;
+    }
     check(
       ir?.resultType === 'input_required' &&
         ir?.inputRequests?.fill?.method === 'elicitation/create' &&
         ir.inputRequests.fill.params.mode === 'url' &&
         typeof fillUrl === 'string' &&
-        /#p=/.test(String(fillUrl)) &&
+        !!fm &&
+        !!fp &&
+        Buffer.from(fm[1], 'base64url').toString('utf8') ===
+          JSON.stringify({ kty: 'EC', crv: 'P-256', x: fp.x, y: fp.y, ext: true }) &&
+        !String(fillUrl).includes('#') &&
         typeof ir.inputRequests.fill.params.message === 'string' &&
         String(ir.inputRequests.fill.params.message).length > 10 &&
         typeof ir.requestState === 'string' &&
         /^\S+\.\S+$/.test(String(ir.requestState)) &&
         !irJson.includes('&t=') &&
         !irJson.includes('#k='),
-      '6b MRTR 面：InputRequiredResult（elicitation/create url mode＋message＋requestState；零 &t= 零 #k=）',
+      '6b MRTR 面：InputRequiredResult（elicitation/create url mode＋message＋requestState；fill 連結 &p= 規範 JWK＋零 #；零 &t= 零 #k=）',
       ir,
     );
   }
@@ -355,7 +367,7 @@ const { handleRequestTool } = await import(pathToFileURL(path.join(MCPPKG, 'src'
 const r = await handleRequestTool({ base: stub.base, sums: SUMS_POISON }, 'modern', { elicitation: { url: false } }, null);
 const text = r.kind === 'result' ? r.text : JSON.stringify(r);
 const poisonInSrc = fs.readFileSync(path.join(MCPPKG, 'src', 'request-tool.ts'), 'utf8').includes(${JSON.stringify(TOOTH1_POISON_ANCHOR)});
-if (r.kind === 'result' && r.isError === true && /N3 停止/.test(text) && !/#p=/.test(text)) {
+if (r.kind === 'result' && r.isError === true && /N3 停止/.test(text) && !/\\/sreq\\/\\?s=/.test(text)) {
   console.log('TOOTH1-OK（pristine 不變量：毒 sums → N3 停止、零連結）');
   await stub.close();
   process.exit(0);
@@ -371,7 +383,7 @@ process.exit(1);
 
   // P2：env 白名單守衛移除（cli dist/refs.js＝運行時路徑）→ 越界 env「通過」（pristine：
   // 越界 env 參照必拒＋零 API；值不入 API body）。out 路徑面是雙層守衛（resolveOutPath
-  // 預核＋writeRetrieveBundle 複驗，R3b 既有）——單摘被次層接住（記憶 t_7710c766 雙毒化
+  // 預核＋writeRetrieveBundle 複驗，R3b 既有）——單摘被次層接住（記憶雙毒化
   // 母型），故牙打單層且值攔截面。毒化落點＝dist（mcp import 的是 cli dist 運行時面）。
   const TOOTH2_CHECK = `
 import fs from 'node:fs';

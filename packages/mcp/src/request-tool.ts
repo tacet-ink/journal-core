@@ -18,7 +18,13 @@ import { generateEnvelopeKeyPair } from '@tacet-ink/journal-core/secret/jr5e';
 import { DEFAULT_BASE_URL, DEFAULT_SUMS_URL, n3Gate, type N3Result } from '@tacet-ink/journal-cli/dist/n3.js';
 import { RefError, parseRef, resolveRefValue, stateDir } from '@tacet-ink/journal-cli/dist/refs.js';
 import { resolveOutPath, writeRetrieveBundle, type RetrieveBundle } from '@tacet-ink/journal-cli/dist/state.js';
-import { TTL_CHOICES, resolveTtlMs, type TtlChoice } from '@tacet-ink/journal-cli/dist/request.js';
+import {
+  TTL_CHOICES,
+  resolveTtlMs,
+  verifySreqSlotLinks,
+  type SreqSlotLike,
+  type TtlChoice,
+} from '@tacet-ink/journal-cli/dist/request.js';
 import {
   canonicalDigest,
   signState,
@@ -234,7 +240,7 @@ async function handleFresh(
   const pair = await generateEnvelopeKeyPair();
   const { privJwk, pubJwk } = pair;
 
-  // 5. 開 slot（canonical 相對 URL 斷言；連結用 N3 實取 origin 組裝）
+  // 5. 開 slot（canonical 相對 URL 核驗；連結用 N3 實取 origin 組裝）
   const base0 = base.replace(/\/+$/, '');
   const body: Record<string, unknown> = { a_pub_jwk: pubJwk, ttl_ms: ttlMs };
   if (annualToken !== null) body.annual_token = annualToken;
@@ -273,17 +279,15 @@ async function handleFresh(
       return fail(`server 回應形狀不符（${k} 缺/錯）——誠實停止（不組裝連結）。`);
     }
   }
+  // 連結核驗＋組裝（cli verifySreqSlotLinks 單一真源）：origin＝N3 實抓 origin；
+  // server URL 欄只收相對 canonical 形（M2 fill_url 帶 query p=，解碼後逐欄比對本機公鑰）
   const origin = new URL(n3.url).origin;
-  const fillPath = `/sreq/?s=${slot.slot_id}`;
-  const retrievePath = `/sreq/?s=${slot.slot_id}&t=${slot.token}`;
-  if (slot.fill_url !== fillPath || slot.retrieve_url !== retrievePath) {
-    return fail(
-      `server 回應 URL 欄位不合 canonical 形（預期相對 "${fillPath}"/"${retrievePath}"）——誠實停止（不組裝連結）。`,
-    );
+  const chk = verifySreqSlotLinks(origin, slot as unknown as SreqSlotLike, pubJwk, privJwk);
+  if (!chk.ok) {
+    return fail(`server 回應 URL 欄位不合 canonical 形（${chk.reason}）——誠實停止（不組裝連結）。`);
   }
-  const b64url = (o: unknown) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64url');
-  const fillLink = `${origin}${fillPath}#p=${b64url(pubJwk)}`;
-  const retrieveLink = `${origin}${retrievePath}#k=${b64url(privJwk)}`;
+  const fillLink = chk.fillLink;
+  const retrieveLink = chk.retrieveLink;
 
   // 6. 取回 bundle 落盤（白名單＋600）
   const slotId = slot.slot_id as string;

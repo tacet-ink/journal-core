@@ -8,8 +8,10 @@
  *   4. pre-POST 驗收（fail-early 零 slot 灼燒）：explicit --out 越界／已存在拒＋
  *      stateDir 700 自建（乾淨機首跑前提）
  *   5. POST /api/sreq（開 slot；canonical 回應＝相對路徑 URL 欄）
- *   6. 連結組裝（CLI 以 N3 實抓 origin 自組——server URL 欄只做一致性斷言）：
- *      填寫連結（公鑰 fragment，可交人）；取件連結（私鑰 fragment＋token）
+ *   6. 連結核驗＋組裝（verifySreqSlotLinks；origin＝N3 實抓 origin，server URL 欄只收相對
+ *      canonical 形）：M2 填寫連結＝/sreq/?s=<id>&p=<b64url 公鑰 JWK>（公鑰段在 query；
+ *      p= 解碼後與本機公鑰逐欄比對，可交人）；取件連結＝/sreq/?s=<id>&t=<token>＋#k=
+ *      私鑰 fragment（fragment 只剩取件 #k=）
  *   7. 取件連結寫入白名單路徑（600）——stdout 只有「已寫入 <path>」（值零明文）
  *
  * 輸出紀律（L127-129）：stdout 永不含 token 原值／私鑰 JWK／明文內容；
@@ -44,6 +46,104 @@ export function resolveTtlMs(ttl: TtlChoice, tier: 'free' | 'annual'): number {
 
 function b64urlJson(obj: unknown): string {
   return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
+}
+
+/** POST /api/sreq 回應中參與連結核驗的欄位（need[] 形檢在前）。 */
+export interface SreqSlotLike {
+  slot_id: string;
+  token: string;
+  fill_url: string;
+  retrieve_url: string;
+}
+
+/** 本機 A 公鑰 JWK（只取 kty/crv/x/y 比對；欄序無關）。 */
+export interface SreqPubJwkLike {
+  kty?: unknown;
+  crv?: unknown;
+  x?: unknown;
+  y?: unknown;
+}
+
+export type SreqSlotLinkCheck =
+  | { ok: true; fillLink: string; retrieveLink: string }
+  | { ok: false; reason: string };
+
+const SREQ_SLOT_ID_RE = /^[0-9a-f]{32}$/;
+const SREQ_B64URL_RE = /^[A-Za-z0-9_-]+$/;
+const SREQ_B64URL_43_RE = /^[A-Za-z0-9_-]{43}$/;
+/** server validSreqAPubJwk 收的欄位集；p= 解碼物件出此集（如私鑰欄 d）＝拒。 */
+const SREQ_PUB_JWK_KEYS = new Set(['kty', 'crv', 'x', 'y', 'ext', 'key_ops']);
+
+/**
+ * server URL 欄核驗＋連結組裝（cli request 與 mcp request 工具共用的單一真源）。
+ *
+ * server M2 回應（backend routes/sreq.ts openSlotRoute）：
+ *   fill_url     ＝相對 /sreq/?s=<slot_id>&p=<b64url(規範欄序公鑰 JWK)>（b64url 無 padding）
+ *   retrieve_url ＝相對 /sreq/?s=<slot_id>&t=<token>
+ * 核驗：
+ *   1. retrieve_url 恆 exact 等於 canonical 相對形
+ *   2. fill_url 全錨相對形（絕對網址／//host／缺 p＝拒——origin 一律取呼叫端 N3 實抓值，
+ *      server 欄位不得改寫 origin＝外洩通道封閉；禁 new URL(fill_url, base) 天真解法）
+ *   3. p 解碼（b64url→JSON 物件）→ kty/crv/x/y 與本機公鑰逐欄相等（server 以規範欄序重組，
+ *      故比欄不比字串）；x/y 須 43 字 b64url；kty/crv 須 EC/P-256
+ * 通過：fillLink＝origin＋fill_url（公鑰在 query p=，零 fragment）；
+ *       retrieveLink＝origin＋retrieve_url＋#k=<b64url 私鑰 JWK>（私鑰只在 fragment）。
+ * 失敗 reason 不回顯 server 值與 token（stdout 紀律）。
+ */
+export function verifySreqSlotLinks(
+  origin: string,
+  slot: SreqSlotLike,
+  aPubJwk: SreqPubJwkLike,
+  aPrivJwk: unknown,
+): SreqSlotLinkCheck {
+  if (typeof slot.slot_id !== 'string' || !SREQ_SLOT_ID_RE.test(slot.slot_id)) {
+    return { ok: false, reason: 'slot_id 形不符（需 32 hex）' };
+  }
+  const retrievePath = `/sreq/?s=${slot.slot_id}&t=${slot.token}`;
+  if (slot.retrieve_url !== retrievePath) {
+    return { ok: false, reason: 'retrieve_url 非 canonical 形（須為相對路徑＋s=<slot_id>＋t=<token>）' };
+  }
+  const fillPrefix = `/sreq/?s=${slot.slot_id}&p=`;
+  const fillUrl = slot.fill_url;
+  const p = typeof fillUrl === 'string' && fillUrl.startsWith(fillPrefix) ? fillUrl.slice(fillPrefix.length) : null;
+  if (p === null || !SREQ_B64URL_RE.test(p)) {
+    return {
+      ok: false,
+      reason: 'fill_url 非 M2 canonical 形（須為相對路徑＋s=<slot_id>＋p=<b64url 公鑰 JWK>；絕對網址或 //host 拒）',
+    };
+  }
+  let parsed: unknown;
+  try {
+    const raw = Buffer.from(p, 'base64url');
+    if (raw.toString('base64url') !== p) throw new Error('non-canonical b64url');
+    parsed = JSON.parse(raw.toString('utf8'));
+  } catch {
+    parsed = undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { ok: false, reason: 'fill_url p= 解碼失敗（非 b64url JSON 物件）' };
+  }
+  const got = parsed as Record<string, unknown>;
+  const fieldsOk =
+    Object.keys(got).every((k) => SREQ_PUB_JWK_KEYS.has(k)) &&
+    got.kty === 'EC' &&
+    got.crv === 'P-256' &&
+    typeof got.x === 'string' &&
+    SREQ_B64URL_43_RE.test(got.x) &&
+    typeof got.y === 'string' &&
+    SREQ_B64URL_43_RE.test(got.y) &&
+    got.kty === aPubJwk.kty &&
+    got.crv === aPubJwk.crv &&
+    got.x === aPubJwk.x &&
+    got.y === aPubJwk.y;
+  if (!fieldsOk) {
+    return { ok: false, reason: 'fill_url p= 公鑰與本機金鑰對逐欄不符（kty/crv/x/y）' };
+  }
+  return {
+    ok: true,
+    fillLink: `${origin}${fillUrl}`,
+    retrieveLink: `${origin}${retrievePath}#k=${b64urlJson(aPrivJwk)}`,
+  };
 }
 
 export interface RequestOpts {
@@ -149,21 +249,16 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
       return { exit: 1, lines };
     }
   }
-  // 7. 連結組裝——CLI 以 N3 實抓 origin 自組，不用 server URL 欄組裝：
-  //    canonical 形＝相對路徑 /sreq/?s=<id>（fill）與 /sreq/?s=<id>&t=<token>（retrieve，
-  //    已帶 t）——server 欄位只做一致性斷言，不符即停；禁用 new URL(fill_url, base)
-  //    天真解法（絕對值／//host 值會覆蓋 N3 origin＝外洩通道）
+  // 7. 連結核驗＋組裝——origin＝N3 實抓 origin；server URL 欄只收相對 canonical 形（M2：
+  //    fill_url 帶 query p= 公鑰段，解碼後逐欄比對本機公鑰）；不符即停、不組連結
   const origin = new URL(n3.url).origin; // N3 實抓 URL＝信任 origin
-  const fillPath = `/sreq/?s=${slot.slot_id}`;
-  const retrievePath = `/sreq/?s=${slot.slot_id}&t=${slot.token}`;
-  if (slot.fill_url !== fillPath || slot.retrieve_url !== retrievePath) {
-    lines.push(
-      `server 回應 URL 欄與 canonical 形不符（期望相對 "${fillPath}"／"${retrievePath}"）——誠實停手（不組連結）。`,
-    );
+  const chk = verifySreqSlotLinks(origin, slot, pubJwk, privJwk);
+  if (!chk.ok) {
+    lines.push(`server 回應 URL 欄與 canonical 形不符（${chk.reason}）——誠實停手（不組連結）。`);
     return { exit: 1, lines };
   }
-  const fillLink = `${origin}${fillPath}#p=${b64urlJson(pubJwk)}`;
-  const retrieveLink = `${origin}${retrievePath}#k=${b64urlJson(privJwk)}`;
+  const fillLink = chk.fillLink;
+  const retrieveLink = chk.retrieveLink;
   // 8. 取件連結落檔（白名單＋600）；stdout 只有「已寫入」
   const bundle: RetrieveBundle = {
     v: 1,

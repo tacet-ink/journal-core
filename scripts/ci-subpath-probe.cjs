@@ -1,4 +1,4 @@
-// 子路徑 runtime import 探針（0.5.3 J4，t_4115dd83）：pack → 臨時安裝 → package.json exports 每鍵
+// 子路徑 runtime import 探針（0.5.3 J4）：pack → 臨時安裝 → package.json exports 每鍵
 // 以 `node -e "import('<pkg><key>')"` 子行程各 import 一次（一鍵 crash 不拖整批）。
 // 動線（CI 步在 verify workflow——node scripts/ci-subpath-probe.cjs；dts-fixture.cjs 母型）：
 //   npm pack → mkdtemp → npm install <tarball> --ignore-scripts → 逐鍵子行程 import →
@@ -10,7 +10,7 @@
 // 不需 node_modules/typescript（純 runtime import）；dist 須先建（npm pack 不觸發 prepublishOnly）。
 // 跑法：node scripts/ci-subpath-probe.cjs（本 repo 根；scripts/ 不入 tarball——dist-only 母型）。
 //
-// root 具名 import 斷言（0.8.0 K5，t_eb3cd413；外審 2026-11-10）：逐鍵動態 import 只證「模組可解析」——
+// root 具名 import 斷言（0.8.0 K5；外審 2026-11-10）：逐鍵動態 import 只證「模組可解析」——
 //   namespace 缺某具名匯出不咬（import() 成功、屬性 undefined 靜默）；0.7.0/0.8.0 keyring 新 API 在
 //   src/index.ts 滯後（keyRingBumpEpoch／RingMacConfig 等 root 缺席、子路徑在場＝根入口無法產生 v2 blob）
 //   即此盲區。補兩腿（keys 含 '.' 時）：

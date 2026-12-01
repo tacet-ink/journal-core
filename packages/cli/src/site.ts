@@ -1,5 +1,5 @@
 /**
- * site.ts — `tacet-secret verify-site`（t_b035fe9b）：公開部署紀錄 → live 站逐檔比對。
+ * site.ts — `tacet-secret verify-site`：公開部署紀錄 → live 站逐檔比對。
  *
  * 任何人可自跑（零寫入、零遙測、零重試——重跑一次命令即為重試）：
  *   1. 抓部署紀錄帳本（deploy-log.jsonl；schema tacet-deploy-log/v1）→ 全帳形檢（seq 1..n 連續／

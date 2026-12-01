@@ -1,5 +1,5 @@
 /**
- * jr5s.ts — 一次性密語密文原語（jr5s.，/secret 方案 B 契約 core 收編；R3a t_c4ecb987，core 0.11.0）。
+ * jr5s.ts — 一次性密語密文原語（jr5s.，/secret 方案 B 契約 core 收編；R3a，core 0.11.0）。
  *
  * 契約真源（逐位元組）：tacet repo public/secret.html（inline 正形——單檔可逐位元組驗證）
  * ＋backend/src/lib/secrets.ts（伺服器端形檢面 validSecretCipher／SECRET_MAX_* 常數族）。

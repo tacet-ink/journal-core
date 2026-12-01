@@ -13,7 +13,7 @@ jobs:
     # self-hosted runner：labels 自訂 journal-core ＋預設 self-hosted
     # 同 repo 保衛：public repo ＋ self-hosted ＝ 只接同 repo branch——fork／
     # 他 repo branch 的 pull_request 一律不上 runner（host-compromise 防線）
-    # Dependabot 分流（t_87ef62dd；0.5.3 J4 改鍵）：PR 作者（github.event.pull_request.user.login）＝dependabot[bot] → GitHub-hosted
+    # Dependabot 分流（0.5.3 J4 改鍵）：PR 作者（github.event.pull_request.user.login）＝dependabot[bot] → GitHub-hosted
     # ubuntu-latest（供應鏈隔離——self-hosted runner 不接機器人分支；分流不是擋，
     # 機器人分支照跑驗證）；其餘（含 dependabot 以外的 PR）self-hosted[journal-core]。
     # 鍵取 PR 作者欄而非事件觸發者欄：synchronize/reopen 的觸發者可為任何協作者（人為
@@ -36,7 +36,7 @@ jobs:
       - name: Install dependencies (scripts off — supply-chain face)
         # --ignore-scripts：依賴腳本零在場（postinstall/preinstall/prepare 全免執行——
         # 供應鏈面；verify/typecheck 需要的 tsc/@scure 純 JS 在場即足）。需要腳本時
-        # 分步驟顯式跑，禁恢復全量 scripts（t_87ef62dd 裁定）。
+        # 分步驟顯式跑，禁恢復全量 scripts（裁定）。
         run: npm ci --ignore-scripts
 
       - name: Install typescript (dts-fixture 前置——顯式保證 node_modules/typescript 在場)
@@ -74,7 +74,7 @@ jobs:
       - name: Verify crypto primitives
         run: npm run verify
 
-      # —— packages/cli（R3b t_8b19f126）：索取祕密本機 CLI ——
+      # —— packages/cli（R3b）：索取祕密本機 CLI ——
       # workspace 包 typecheck/build 走包內 tsconfig（root tsconfig 不 include packages/）
       - name: CLI typecheck + build
         run: |

@@ -453,7 +453,7 @@ export async function decryptNote2(
   aad: string,
 ): Promise<string | null> {
   try {
-    // 空字串密文正規化（t_b81f22cd 面1 同律）：trim 後空＝拒（null）。
+    // 空字串密文正規化（面1 同律）：trim 後空＝拒（null）。
     if (cipher.trim() === '') return null;
     if (cfg.cipherBound2) {
       const hit = kidPrefixOf(cfg.cipherBound2, cipher);
@@ -634,7 +634,7 @@ export async function wrapNoteKey(cfg: NoteCryptoConfig, noteKey: CryptoKey, pas
 export async function unwrapNoteKey(cfg: NoteCryptoConfig, wrapped: string, passphrase: string, saltHex: string): Promise<CryptoKey | null> {
   try {
     if (!cfg.wrap) return null;
-    if (!wrapped.startsWith(cfg.wrap)) return null; // 快速前綴快檢（t_87ef62dd）：錯前綴 junk 免付 600k PBKDF2 成本
+    if (!wrapped.startsWith(cfg.wrap)) return null; // 快速前綴快檢（jr1w. 面）：錯前綴 junk 免付 600k PBKDF2 成本
     const salt = hexToBytes(saltHex);
     if (salt.length !== 16 || !HEX32_RE.test(saltHex)) return null;
     const kek = await deriveKek(passphrase, salt);
@@ -668,7 +668,7 @@ export async function wrapNoteKeyShare(cfg: NoteCryptoConfig, shareKey: CryptoKe
 export async function unwrapNoteKeyShare(cfg: NoteCryptoConfig, wrapped: string, sharePass: string, saltHex: string): Promise<CryptoKey | null> {
   try {
     if (!cfg.wrapShare) return null;
-    if (!wrapped.startsWith(cfg.wrapShare)) return null; // 快速前綴快檢（t_87ef62dd）：錯前綴 junk 免付 600k PBKDF2 成本
+    if (!wrapped.startsWith(cfg.wrapShare)) return null; // 快速前綴快檢：錯前綴 junk 免付 600k PBKDF2 成本
     const salt = hexToBytes(saltHex);
     if (salt.length !== 16 || !HEX32_RE.test(saltHex)) return null;
     const kek = await deriveKek(sharePass, salt);
@@ -726,7 +726,7 @@ export async function unwrapNoteKeyWithRecToken(cfg: NoteCryptoConfig, wrapped: 
   try {
     // 次序契約：jr1r. 面只在兩欄齊備時試（HKDF 專責派生——cfg.wrap 面零 HKDF 腿，
     // jr1w. 前綴只 carrying passphrase-PBKDF2 派生：「一個前綴一份契約」第二違例收口）。
-    // 快速前綴快檢（t_87ef62dd）：jr1r. 腿接線＝條件面（錯前綴跳過 HKDF 腿）——
+    // 快速前綴快檢：jr1r. 腿接線＝條件面（錯前綴跳過 HKDF 腿）——
     // 禁 return null 形（會短路「新世代讀舊寫新」的舊面回落雙試＝[20] 過渡保護契約）；
     // 舊面是終面（回落後無再退）＝return null 快檢形恰當（錯前綴免付 600k PBKDF2）。
     if (cfg.wrapRec && cfg.recKekHkdf && wrapped.startsWith(cfg.wrapRec)) {
@@ -937,7 +937,7 @@ export async function decryptNote(
   idp: IdentityProvider,
 ): Promise<string | null> {
   try {
-    // 空字串密文正規化（2026-10-18 t_b81f22cd 面1）：trim 後空＝拒（null）。
+    // 空字串密文正規化（2026-10-18 面1）：trim 後空＝拒（null）。
     // 既有「無前綴＝舊明文原樣返回」相容層對 ''／純空白會原樣回傳＝空/空白密文
     // 畸形進解密面、被當舊明文落 UI（truthiness 正規化缺失）。空/空白非合法舊明文，
     // fail-closed 回 null（與本函式任何不符面同一 null 契約，不拋）；非空字串零影響。
