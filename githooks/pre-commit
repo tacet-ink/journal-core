@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# pre-commit — 開放面衛生：卡號／機器/agent 字樣新增命中零容忍。
+# pattern 集與 verify.yml 開放面守衛同集（bracket 形防本檔自咬）。
+# 掃描面＝staged 新增行（diff --cached -U0）：既有 legacy 命中不擋本 commit；
+# 新引入任一 pattern 命中＝rc1。
+# 啟用：clone 後於工作樹 git config core.hooksPath githooks（config 不入 repo；動線 docs/RELEASE.md §7）。
+set -u
+PATTERN='t_[0-9a-f]{8}|kanba[n]|(cc|collect|op|tacet)-wo[r]ker|herme[s][0-9]?|buildbo[x]|/srv/herme[s]|HERME[S]_'
+ADDED="$(git diff --cached --no-color --diff-filter=ACM -U0 | awk '/^\+/ && !/^\+\+\+/ { sub(/^\+/, ""); print }')"
+if [ -n "$ADDED" ]; then
+  HITS="$(printf '%s\n' "$ADDED" | grep -nE "$PATTERN" || true)"
+  if [ -n "$HITS" ]; then
+    {
+      echo "pre-commit hygiene FAIL — 新卡號／機器/agent 字樣命中："
+      printf '%s\n' "$HITS"
+      echo "（中性化字樣後重 commit；必要時 git commit --no-verify 並回報維護者核對。）"
+    } >&2
+    exit 1
+  fi
+fi
+exit 0
