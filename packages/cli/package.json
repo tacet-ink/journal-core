@@ -1,6 +1,6 @@
 {
   "name": "@tacet-ink/journal-cli",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "description": "tacet.ink 索取祕密本機 CLI（R3b）：request／verify／submit——加密只 import journal-core，值永不回模型上下文",
   "license": "MIT",
   "homepage": "https://tacet.ink",

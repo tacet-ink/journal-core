@@ -88,11 +88,14 @@ function stripOutRef(outArg: string): string {
   return outArg;
 }
 
-/** 白名單＋寫入（600）；同一路徑已存在＝拒（RefError 形，呼叫端 exit 4）。 */
+/**
+ * 白名單＋寫入（600）；同一路徑已存在＝拒（RefError 形，呼叫端 exit 4）。
+ * explicit 非 stateDir 路徑照舊只認既有白名單項（mkdir 副作用不擴白名單）。
+ */
 export function writeRetrieveBundle(p: string, bundle: RetrieveBundle): string {
-  const wl = loadWhitelist();
   const abs = path.resolve(p);
-  // mkdir 先於 realpath（乾淨機首跑：父缺席＝先建 700，界線才有得解——不再 ENOENT 崩潰）
+  // mkdir（stateDir 0700）先於 loadWhitelist／realpath：乾淨機首跑父缺席＝先建 700 界線才有得解
+  // （MCP 預設路徑不 pre-ensure stateDir；白名單先載＝空界線拒＝slot 已燒；realpath 先跑＝ENOENT 崩潰）
   const parent = path.dirname(abs);
   fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
   if (parent === stateDir()) {
@@ -102,6 +105,7 @@ export function writeRetrieveBundle(p: string, bundle: RetrieveBundle): string {
       /* 既有目錄權限面——不強改（mkdir mode 受 umask 影響，chmod 補齊） */
     }
   }
+  const wl = loadWhitelist();
   let real: string;
   try {
     real = fs.realpathSync(abs);

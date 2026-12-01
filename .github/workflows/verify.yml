@@ -99,7 +99,7 @@ jobs:
         run: npm run verify -w @tacet-ink/journal-cli
 
       # e2e（hermetic devstack-stub＋真 PTY 自 re-exec）：request 全形＋N3 毒化＋白名單毒化＋
-      # 送出流人確認（64 斷言，整行錨 E2E-CLI-OK）
+      # 送出流人確認（84 斷言，整行錨 E2E-CLI-OK）
       - name: CLI e2e (hermetic devstack + real PTY)
         run: npm run e2e -w @tacet-ink/journal-cli
 
@@ -121,7 +121,7 @@ jobs:
 
       # e2e（hermetic devstack-stub＋tmp HOME）：in-process 網路面＋stdio 面＋C shell 面
       #（C1 claude plugin validate --strict 依賴 runner 在場 claude CLI；workspaces 帳
-      # 機械對 npm ls 與三包 package.json 宣告版本）（50 斷言，整行錨 E2E-MCP-OK）
+      # 機械對 npm ls 與三包 package.json 宣告版本）（55 斷言，整行錨 E2E-MCP-OK）
       # 機器人 PR（PR 作者 type==Bot——與頂註 runs-on 分流鍵同一「PR 作者欄」真相面）：
       # 本臂 runner 無 claude CLI→跳過＋顯式 ::warning:: 註記防靜默；人 PR＋main push 恆全跑
       - name: MCP e2e (hermetic devstack + claude plugin validate)
