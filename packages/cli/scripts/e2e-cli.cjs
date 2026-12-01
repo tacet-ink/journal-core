@@ -13,7 +13,10 @@
  * 四方帳（MATCH／MISMATCH／fail-closed／--json）＋白名單毒化（file 越界/env 非名單）
  * ＋annual 參照＋submit 人確認（非 TTY 拒零 API；TTY 正確＝送出＋conf_code＋burn
  * 取件＋全鏈解密；錯答中止；write-once；token 單用）＋--out 碰撞＋用法錯面
- * ＋fresh HOME 首跑（clean-HOME walkthrough：無 .tacet-secret→CLI 自建 700＋bundle 600＋POST 恰一）
+ * ＋fresh HOME 首跑（clean-HOME walkthrough：無 .tacet-secret→CLI 自建 700＋bundle 600＋POST 恰一
+ * ＋填寫連結正規形＋p= 公鑰＝取件包私鑰同對）
+ * ＋fresh HOME 寫入面直呼（R4b：無 .tacet-secret→writeRetrieveBundle 預設形首寫即過＋stateDir 700
+ * （umask 022）＋bundle 600；explicit 非 stateDir 父缺席＝照舊白名單拒＝mkdir 副作用不擴白名單）
  * ＋request --help 網路前攔截（rc0 零網路）。
  */
 
@@ -172,6 +175,7 @@ async function innerMain() {
 
     // ---- R1 request 全形（free 預設 7d；N3 先於 API）----
     let r1fill = null;
+    let r1bundle = null; // R1 落檔真 bundle（R4b 寫入面直呼的內容來源）
     phase('R1 request full');
     {
       stub.reqLog.length = 0;
@@ -193,6 +197,7 @@ async function innerMain() {
       const st = fs.statSync(outFile);
       check((st.mode & 0o777) === 0o600, 'R1 取件包 mode 600', `mode=${(st.mode & 0o777).toString(8)}`);
       const bundle = JSON.parse(fs.readFileSync(outFile, 'utf8'));
+      r1bundle = bundle;
       const token = bundle.retrieve_link.match(/&t=([^&#]+)/)[1];
       check(bundle.retrieve_link.includes('#k='), 'R1 retrieve_link 含 #k=');
       check(!out.includes(token), 'R1 token 原值零明文（stdout 無 token）');
@@ -322,6 +327,80 @@ async function innerMain() {
       check(dirMode === 0o700, 'R4 stateDir 自建 700（umask 077 下）', `mode=${dirMode === null ? 'absent' : dirMode.toString(8)}`);
       check(fileMode === 0o600, 'R4 取件包 600', `mode=${fileMode === null ? 'absent' : fileMode.toString(8)}`);
       check(stub.countPaths((p) => p === '/api/sreq') === 1, 'R4 恰一 POST /api/sreq（無重試、無 orphan）');
+      // M2 形同 R1：填寫連結零 #；p 解碼＝規範欄序公鑰 JWK，x/y＝fresh HOME 落檔取件包 #k= 私鑰同對
+      const r4out = rr ? rr.lines.join('\n') : '';
+      const r4m = r4out.match(FILL_RE);
+      const r4fill = r4m ? r4m[1] : null;
+      check(!!r4fill && !r4fill.includes('#'), 'R4 填寫連結正規形（?s=＋&p= query；零 #）', r4fill || r4out.slice(0, 200));
+      let r4p = null;
+      let r4priv = null;
+      try {
+        r4p = Buffer.from(new URL(r4fill).searchParams.get('p') || '', 'base64url').toString('utf8');
+        const b4 = JSON.parse(fs.readFileSync(path.join(dir, bname), 'utf8'));
+        r4priv = JSON.parse(Buffer.from(b4.retrieve_link.split('#k=')[1], 'base64url').toString('utf8'));
+      } catch {
+        /* 缺席＝下行斷言紅 */
+      }
+      check(
+        !!r4priv && r4p === JSON.stringify({ kty: 'EC', crv: 'P-256', x: r4priv.x, y: r4priv.y, ext: true }),
+        'R4 填寫連結 p= 解碼＝{kty,crv,x,y,ext:true} 規範欄序＋x/y＝取件包私鑰同對',
+        r4p,
+      );
+    }
+
+    // ---- R4b fresh HOME 寫入面直呼（in-process；無 .tacet-secret，stateDir 預設形首寫）----
+    // MCP 預設路徑不 pre-ensure stateDir（CLI request 面 resolveOutPath 先建＝對本形免疫）：
+    // 寫入面須先 mkdir 700 才載白名單——白名單先載＝空界線拒＝slot 已建後才拒。
+    // explicit 非 stateDir 路徑（父缺席）照舊白名單拒：mkdir 副作用不擴白名單。
+    {
+      const { writeRetrieveBundle } = await import(pathToFileURL(path.join(PKG, 'dist', 'state.js')));
+      const { RefError, stateDir } = await import(pathToFileURL(path.join(PKG, 'dist', 'refs.js')));
+      const freshHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tacet-cli-e2e-freshwb-'));
+      const sd = path.join(freshHome, '.tacet-secret');
+      const target = path.join(sd, 'r4b-test.retrieve.json');
+      const xPath = path.join(freshHome, 'wb-out', 'x.json');
+      const prevHome = process.env.HOME;
+      const prevUmask = process.umask();
+      const prevWl = process.env.TACET_SECRET_WHITELIST;
+      let sdLive = null;
+      let wrote = null;
+      let wErr = null;
+      let xErr = null;
+      try {
+        process.env.HOME = freshHome;
+        delete process.env.TACET_SECRET_WHITELIST;
+        process.umask(0o022);
+        sdLive = stateDir();
+        try {
+          wrote = writeRetrieveBundle(path.join(sdLive, 'r4b-test.retrieve.json'), r1bundle);
+        } catch (e) {
+          wErr = e;
+        }
+        try {
+          writeRetrieveBundle(xPath, r1bundle);
+        } catch (e) {
+          xErr = e;
+        }
+      } finally {
+        process.env.HOME = prevHome;
+        process.umask(prevUmask);
+        if (prevWl === undefined) delete process.env.TACET_SECRET_WHITELIST;
+        else process.env.TACET_SECRET_WHITELIST = prevWl;
+      }
+      const sdMode = fs.existsSync(sd) ? (fs.statSync(sd).mode & 0o777) : null;
+      const fMode = fs.existsSync(target) ? (fs.statSync(target).mode & 0o777) : null;
+      check(
+        sdLive === sd && wErr === null && fs.existsSync(target) && wrote === fs.realpathSync(target),
+        'R4b fresh HOME 寫入面首寫即過（無 RefError；回 realpath）',
+        wErr ? `${wErr.code || ''} ${String(wErr.message || wErr).slice(0, 160)}` : `wrote=${wrote} sd=${sdLive}`,
+      );
+      check(sdMode === 0o700, 'R4b stateDir 700（umask 022 下＝顯式 chmod 面）', `mode=${sdMode === null ? 'absent' : sdMode.toString(8)}`);
+      check(fMode === 0o600, 'R4b 取件包 600', `mode=${fMode === null ? 'absent' : fMode.toString(8)}`);
+      check(
+        xErr instanceof RefError && xErr.code === 'ref-file-not-whitelisted' && /不在白名單/.test(xErr.message) && !fs.existsSync(xPath),
+        'R4b explicit 非 stateDir（父缺席）→ 白名單拒＋零落檔（mkdir 副作用不擴白名單）',
+        xErr ? `${xErr.code || ''} ${String(xErr.message || xErr).slice(0, 160)}` : 'no-throw',
+      );
     }
 
     // ---- S1 submit 非 TTY＝拒（子程序；零網路）----

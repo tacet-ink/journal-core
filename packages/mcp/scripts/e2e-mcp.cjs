@@ -9,7 +9,9 @@
  *     modern MRTR 全鏈（fresh→InputRequiredResult→accept/decline/偽造 state/digest 不符；
  *     fresh 雙載體：spec 形 url:{} 臂＋寬鬆 url:true 鏈）、
  *     N3 毒化、白名單毒化（out 越界＋env 越界）、annual 參照、verify 四方帳（雙 MATCH／
- *     MISMATCH／死 base fail-closed）、值零明文 census、legacy era（initialize→貼連結主路徑）
+ *     MISMATCH／死 base fail-closed）、值零明文 census、legacy era（initialize→貼連結主路徑）、
+ *     fresh HOME 首跑（A-fresh：無 .tacet-secret→預設路徑首跑即 InputRequiredResult＋fill 連結
+ *     M2 形＋p= 公鑰＝取回 bundle 私鑰同對＋POST 恰一＋stateDir 700／bundle 600）
  *   B stdio 面（child 離線）：spawn node dist/server.js（stdio pipe JSON-RPC）——
  *     discover／list／錯誤面（-32022／-32602／-32600／-32700／-32601）／通知零回應／
  *     legacy initialize／N3 停止（127.0.0.1:1 拒連面）／零 server 發起 request／EOF 清退
@@ -462,6 +464,66 @@ async function innerMain() {
       text,
     );
     check(posts === 1 && bundlesW() === before, 'A16 POST /api/sreq 恰一（零重試）＋零新取回 bundle', { posts });
+  }
+
+  // ---- A-fresh fresh HOME 首跑（無 .tacet-secret；預設路徑——request-tool 不 pre-ensure stateDir）----
+  // 寫入面須先 mkdir 700 才載白名單：白名單先載＝空界線拒＝slot 已 POST 後才拒（slot 灼燒）。
+  {
+    const freshHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tacet-mcp-e2e-freshhome-'));
+    const prevHome = process.env.HOME;
+    const prevWl = process.env.TACET_SECRET_WHITELIST;
+    let r = null;
+    let fErr = null;
+    stub.reqLog.length = 0;
+    try {
+      delete process.env.TACET_SECRET_WHITELIST;
+      process.env.HOME = freshHome;
+      const sF = new McpSession();
+      r = await modernReq(sF, 'tools/call', { name: 'request', arguments: { base, sums: SUMS_FILE } }, { elicitation: { url: true } });
+    } catch (e) {
+      fErr = e;
+    } finally {
+      process.env.HOME = prevHome;
+      if (prevWl === undefined) delete process.env.TACET_SECRET_WHITELIST;
+      else process.env.TACET_SECRET_WHITELIST = prevWl;
+    }
+    const ir = r?.result;
+    check(
+      fErr === null && ir?.resultType === 'input_required',
+      'A-fresh 無 .tacet-secret 首跑 → InputRequiredResult（寫入面過才到 elicitation）',
+      fErr ? String(fErr) : ir?.content?.[0]?.text ?? ir,
+    );
+    const url = ir?.inputRequests?.fill?.params?.url;
+    const fm = typeof url === 'string' ? /^(.+)\/sreq\/\?s=([0-9a-f]{32})&p=([A-Za-z0-9_-]+)$/.exec(url) : null;
+    check(
+      typeof url === 'string' && FILL_RE.test(url) && !!fm && fm[1] === base && !url.includes('#'),
+      'A-fresh fill 連結 M2 形（?s=32hex＋&p= query；零 #）',
+      url,
+    );
+    const dir = path.join(freshHome, '.tacet-secret');
+    const bname = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => f.endsWith('.retrieve.json')) : undefined;
+    let pRaw = null;
+    let privF = null;
+    try {
+      pRaw = Buffer.from(fm[3], 'base64url').toString('utf8');
+      const bF = JSON.parse(fs.readFileSync(path.join(dir, bname), 'utf8'));
+      privF = JSON.parse(Buffer.from(String(bF.retrieve_link).split('#k=')[1], 'base64url').toString('utf8'));
+    } catch {
+      /* 缺席＝下行斷言紅 */
+    }
+    check(
+      !!privF && pRaw === JSON.stringify({ kty: 'EC', crv: 'P-256', x: privF.x, y: privF.y, ext: true }),
+      'A-fresh fill 連結 p= 解碼＝{kty,crv,x,y,ext} 規範欄序＋x/y＝fresh HOME 取回 bundle 私鑰同對',
+      pRaw,
+    );
+    check(stub.countPaths((p) => p === '/api/sreq') === 1, 'A-fresh 恰一 POST /api/sreq');
+    const dMode = fs.existsSync(dir) ? (fs.statSync(dir).mode & 0o777) : null;
+    const fMode = bname ? (fs.statSync(path.join(dir, bname)).mode & 0o777) : null;
+    check(
+      dMode === 0o700 && fMode === 0o600,
+      'A-fresh stateDir 自建 700＋取回 bundle 600',
+      `dir=${dMode === null ? 'absent' : dMode.toString(8)} file=${fMode === null ? 'absent' : fMode.toString(8)}`,
+    );
   }
 
   // ---- B child stdio 面（離線）----
