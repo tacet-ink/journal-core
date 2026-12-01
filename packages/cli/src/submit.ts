@@ -2,7 +2,8 @@
  * submit.ts — `tacet-secret submit`（預設關＋人確認才動；R1 問 5/L129）。
  *
  * 動線：
- *   1. 填寫連結形檢（?s=32hex＋#p=<b64url JWK>；公鑰過 core jwkPubRaw）
+ *   1. 填寫連結形檢（?s=32hex＋p=<b64url JWK>：query p= 優先（M2 形），舊形 fragment #p= 相容；
+ *      公鑰過 core jwkPubRaw）
  *   2. 內容參照（env:/file:，白名單守衛）→ 值進程序記憶體（永不上 stdout）
  *   3. **人確認閘（在一切 API 呼叫之前）**：非 TTY＝直接拒（exit 3，零 API）；
  *      TTY＝印摘要（slot id／目的／來源參照／內容長度——零內容）＋要求輸入 slot id
@@ -44,9 +45,10 @@ export function parseFillLink(s: string): FillLinkParts | null {
   if (u.pathname !== '/sreq' && u.pathname !== '/sreq/') return null;
   const slotId = u.searchParams.get('s');
   if (!slotId || !/^[0-9a-f]{32}$/.test(slotId)) return null;
-  const frag = u.hash;
-  if (!frag.startsWith('#p=')) return null;
-  const p = frag.slice('#p='.length);
+  // M2 形＝query p=（優先）；舊形 fragment #p= 相容
+  const pFrag = u.hash.startsWith('#p=') ? u.hash.slice('#p='.length) : null;
+  const p = u.searchParams.get('p') ?? pFrag;
+  if (!p) return null;
   let jwk: unknown;
   try {
     jwk = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'));
@@ -125,7 +127,7 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
   // 1. 填寫連結形檢（零 API）
   const parts = parseFillLink(o.fillLink);
   if (!parts) {
-    return { exit: 2, lines: [], stderr: ['submit 拒：填寫連結形不符（需 /sreq?s=<32hex>#p=<b64url 公鑰 JWK>）'] };
+    return { exit: 2, lines: [], stderr: ['submit 拒：填寫連結形不符（需 /sreq?s=<32hex> 並含 p=<b64url 公鑰 JWK>（query p=；舊形 #p= 相容））'] };
   }
   // 2. 內容參照（白名單；值只進程序記憶體）
   const ref = parseRef(o.sourceRef);

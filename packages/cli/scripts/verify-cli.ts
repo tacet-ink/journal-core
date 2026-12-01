@@ -17,8 +17,9 @@
  *       package 面（R5：private 不在場＋bin＋license MIT＋files 含 LICENSE）／
  *       依賴面（零 file: spec——registry 可解析）／子命令 --help 網路前攔截 rc0／位置參數 strict parse rc2
  *   [6] README 帳（6）：誠實界線三條逐條在場／不點名律（零競品名）／tag 規約面／送出預設關面
- *   [7] 毒化齒（6，designated-RED；3 齒 × pristine-GREEN＋毒化專用 RED）：
- *       n3 比對摘除→「放行」／refs 白名單守衛摘除→越界「放行」／submit 非 TTY 拒摘除→rc3 翻 rc5。
+ *   [7] 毒化齒（8，designated-RED；4 齒 × pristine-GREEN＋毒化專用 RED）：
+ *       n3 比對摘除→「放行」／refs 白名單守衛摘除→越界「放行」／submit 非 TTY 拒摘除→rc3 翻 rc5／
+ *       request fill_url 核驗還原 M1 舊檢查→missing-p 舊形「放行」（P4）。
  *       每齒：pristine 必綠臂先行→變異→不變式檢查專用結束碼＋標記（crash≠變異破——
  *       兩臂皆 rc=1 無法分辨，故 RED 判據＝專用碼＋標記）→還原→hash 核對還原。
  *   [8] verify-site（18，t_b035fe9b；fixture 電池 scripts/lib/site-fixture.ts，帳本 root／live root 分路）：
@@ -32,6 +33,11 @@
  *       中英錯誤語幹／動態 import('./cli.js')＋零 .ts 規格符／無靜態 import cli／閘前零依賴）／
  *       行為面 2（bin.js 無參數＋--help argv 透傳；帳數無條件、期望臂由 nodeMeets(目前 Node) 算）／
  *       package 面（engines 不在場＋bin＝./dist/bin.js）／README 版本需求面
+ *   [10] fill_url canonical（19，JC3：server M2 fill_url＝相對 /sreq/?s=<id>&p=<b64url 公鑰 JWK>）：
+ *       verifySreqSlotLinks 直呼——非規範欄序正向 2（欄比不比字串）／p 垃圾／p 非 JSON／p 帶 padding／
+ *       x 非 43 字／crv 不符／x 異值／p 含 d／retrieve_url 竄改／絕對網址／//host／缺 p；
+ *       runRequest×stub 毒態（wrong-key／absolute／host-rel／missing-p）：rc1＋零連結＋零新取件包＋
+ *       POST 恰一；submit parseFillLink（query p= 收／舊形 #p= 收／query 優先／缺 p 拒）
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -67,7 +73,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 6, 8: 18, 9: 19 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -108,7 +114,7 @@ async function main(): Promise<void> {
   const { n3Gate, checkPage, checkAll } = await import('../src/n3.ts');
   const { RefError, parseRef, resolveRefValue, stateDir, loadWhitelist } = await import('../src/refs.ts');
   const { resolveOutPath, writeRetrieveBundle } = await import('../src/state.ts');
-  const { runRequest } = await import('../src/request.ts');
+  const { runRequest, verifySreqSlotLinks } = await import('../src/request.ts');
   const { runSubmit, confirmGateState, parseFillLink } = await import('../src/submit.ts');
 
   // ============ [1] N3 fail-closed（9）============
@@ -128,14 +134,14 @@ async function main(): Promise<void> {
   const rrPoison = await runRequest({ base, sums: SUMS_POISON, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
   const outP = rrPoison.lines.join('\n');
   check(
-    rrPoison.exit === 1 && !/sreq\/\?s=[0-9a-f]{32}#p=/.test(outP) && !stub.reqLog.some((r: any) => r.method === 'POST' && r.path === '/api/sreq'),
+    rrPoison.exit === 1 && !/sreq\/\?s=/.test(outP) && !stub.reqLog.some((r: any) => r.method === 'POST' && r.path === '/api/sreq'),
     '1f runRequest 毒化＝停＋零 API（N3 先於一切）',
   );
 
   stub.reqLog.length = 0;
   const rrOk = await runRequest({ base, sums: SUMS_OK, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
   const outOk = rrOk.lines.join('\n');
-  const fillLink = outOk.match(/(https?:\/\/127\.0\.0\.1:\d+\/sreq\/\?s=[0-9a-f]{32}#p=[A-Za-z0-9_-]+)/);
+  const fillLink = outOk.match(/(https?:\/\/127\.0\.0\.1:\d+\/sreq\/\?s=[0-9a-f]{32}&p=[A-Za-z0-9_-]+)/);
   const bundleFile = fs.existsSync(path.join(TMP_HOME, '.tacet-secret'))
     ? fs.readdirSync(path.join(TMP_HOME, '.tacet-secret')).find((f) => f.endsWith('.retrieve.json'))
     : undefined;
@@ -365,7 +371,7 @@ async function main(): Promise<void> {
   check(/journal-cli-v0\.1\.0/.test(readme), '6e 發佈 tag 規約面（<名>-v<version>）在場');
   check(/預設關/.test(readme), '6f 送出預設關面在場');
 
-  // ============ [7] 毒化齒（6，designated-RED；3 齒 × pristine-GREEN＋毒化專用 RED）============
+  // ============ [7] 毒化齒（8，designated-RED；4 齒 × pristine-GREEN＋毒化專用 RED）============
   secOpen(7, '毒化齒');
   const checksDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gate-checks-'));
   const SRC = (rel: string) => path.join(PKG, 'src', rel);
@@ -503,6 +509,46 @@ process.exit(0);
 `,
     'TOOTH3-RED',
     13,
+  );
+  // P4：request fill_url 核驗（verifySreqSlotLinks）還原 M1 舊檢查（fill_url 恰等於無 p 的
+  // /sreq/?s=<id>）→ missing-p 舊形回應翻「放行」（pristine 雙不變式：canonical→rc0＋連結帶 &p=；
+  // missing-p→rc1 零連結）。毒化後 canonical 臂亦破，但判據以 missing-p 臂為準（專用碼 15）
+  await tooth(
+    '4',
+    SRC('request.ts'),
+    'verifySreqSlotLinks(origin, slot, pubJwk, privJwk)',
+    "(() => { if (slot.retrieve_url !== `/sreq/?s=${slot.slot_id}&t=${slot.token}`) return { ok: false, reason: 'retrieve' }; if (slot.fill_url !== `/sreq/?s=${slot.slot_id}`) return { ok: false, reason: 'fill' }; return { ok: true, fillLink: `${origin}${slot.fill_url}`, retrieveLink: `${origin}${slot.retrieve_url}#k=${b64urlJson(privJwk)}` }; })()",
+    `import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth5-home-'));
+process.env.HOME = home;
+fs.mkdirSync(path.join(home, '.tacet-secret'), { recursive: true, mode: 0o700 });
+const { SreqStub } = createRequire(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))})(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))});
+const pages = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth5-pages-'));
+fs.writeFileSync(path.join(pages, 'sreq.html'), '<html>t5</html>');
+fs.writeFileSync(path.join(pages, 'secret.html'), '<html>s5</html>');
+const { sha256Hex } = await import(${JSON.stringify(pathToFileURL(path.join(REPO, 'src', 'server', 'hash.ts')).href)});
+const sums = path.join(home, 'sums');
+fs.writeFileSync(sums, await sha256Hex('<html>t5</html>') + '  sreq.html');
+const { runRequest } = await import(${JSON.stringify(pathToFileURL(SRC('request.ts')).href)});
+const opts = (base) => ({ base, sums, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
+const stubC = await new SreqStub(pages).listen();
+const stubM = await new SreqStub(pages, { fillUrlMode: 'missing-p' }).listen();
+const rc = await runRequest(opts(stubC.base));
+const rm = await runRequest(opts(stubM.base));
+await stubC.close();
+await stubM.close();
+const outC = rc.lines.join(' | ');
+const outM = rm.lines.join(' | ');
+if (!(rm.exit === 1 && !outM.includes('/sreq/?s='))) { console.error('TOOTH5-RED 不變式破（missing-p 舊形 fill_url 放行：rc=' + rm.exit + '）'); process.exit(15); }
+if (!(rc.exit === 0 && /\\/sreq\\/\\?s=[0-9a-f]{32}&p=[A-Za-z0-9_-]+/.test(outC))) { console.error('TOOTH5-CRASH canonical 臂失敗（rc=' + rc.exit + '）' + outC.slice(-200)); process.exit(6); }
+console.log('TOOTH5-OK（canonical→rc0＋&p=；missing-p→rc1 零連結）');
+process.exit(0);
+`,
+    'TOOTH5-RED',
+    15,
   );
 
   // ============ [8] verify-site（18；fixture 電池，hermetic 零外網）============
@@ -742,6 +788,107 @@ process.exit(0);
     /24\.7\.0/.test(readme) && /執行時版本閘/.test(readme) && /`engines` 已摘除/.test(readme) && /dist\/bin\.js/.test(readme),
     '9s README 版本需求面（24.7.0＋執行時版本閘＋engines 已摘除＋dist/bin.js）',
   );
+
+  // ============ [10] fill_url canonical（19；JC3：server M2 fill_url query p=）============
+  secOpen(10, 'fill_url canonical');
+  {
+    const ORIGIN = 'https://tacet.example';
+    const kp = await generateEnvelopeKeyPair();
+    const pub = kp.pubJwk as unknown as Record<string, string>;
+    const sid = 'c'.repeat(32);
+    const tok = 'T'.repeat(43);
+    const b64j = (o: unknown) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64url');
+    const canonP = b64j({ kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y, ext: true });
+    const slotOf = (fill: string, retrieve = `/sreq/?s=${sid}&t=${tok}`) => ({ slot_id: sid, token: tok, fill_url: fill, retrieve_url: retrieve });
+    const canonFill = `/sreq/?s=${sid}&p=${canonP}`;
+    type Chk = { ok: true; fillLink: string; retrieveLink: string } | { ok: false; reason: string };
+    const v = (fill: string, jwk: Record<string, unknown> = pub, retrieve?: string): Chk =>
+      verifySreqSlotLinks(ORIGIN, slotOf(fill, retrieve), jwk, kp.privJwk) as Chk;
+    const reasonOf = (c: Chk) => (c.ok ? '(ok)' : c.reason);
+
+    // a) 欄序不比字串：本機公鑰以非規範欄序物件比對 canonical p=
+    const c10a = v(canonFill, { crv: pub.crv, x: pub.x, y: pub.y, kty: pub.kty });
+    const privBack = c10a.ok ? JSON.parse(Buffer.from(c10a.retrieveLink.split('#k=')[1] ?? '', 'base64url').toString('utf8')) : null;
+    check(
+      c10a.ok &&
+        c10a.fillLink === ORIGIN + canonFill &&
+        !c10a.fillLink.includes('#') &&
+        c10a.retrieveLink.startsWith(`${ORIGIN}/sreq/?s=${sid}&t=${tok}#k=`) &&
+        privBack?.d === (kp.privJwk as unknown as Record<string, string>).d,
+      `10a 非規範欄序 {crv,x,y,kty}→ok（fillLink＝origin＋fill_url 零 #；retrieveLink＝origin＋retrieve_url＋#k= 私鑰；${reasonOf(c10a)}）`,
+    );
+    const c10b = v(canonFill, { ext: true, key_ops: [], y: pub.y, x: pub.x, crv: pub.crv, kty: pub.kty });
+    check(c10b.ok, `10b ext/key_ops 前置欄序→ok（${reasonOf(c10b)}）`);
+
+    // b) p 解碼面
+    const c10c = v(`/sreq/?s=${sid}&p=!==`);
+    check(!c10c.ok, `10c p 垃圾（!==）→拒（${reasonOf(c10c)}）`);
+    const c10d = v(`/sreq/?s=${sid}&p=${Buffer.from('not-json{', 'utf8').toString('base64url')}`);
+    check(!c10d.ok && /解碼失敗/.test(reasonOf(c10d)), `10d p 非 JSON（b64url 可解）→拒（解碼失敗；${reasonOf(c10d)}）`);
+    const c10e = v(`/sreq/?s=${sid}&p=${canonP}=`);
+    check(!c10e.ok, `10e p 帶 = padding→拒（${reasonOf(c10e)}）`);
+    const x42 = pub.x.slice(0, 42);
+    const c10f = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: x42, y: pub.y, ext: true })}`, { ...pub, x: x42 });
+    check(!c10f.ok && /公鑰/.test(reasonOf(c10f)), `10f x 非 43 字（本機同值亦拒）→拒（${reasonOf(c10f)}）`);
+    const c10g = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-384', x: pub.x, y: pub.y, ext: true })}`);
+    check(!c10g.ok && /公鑰/.test(reasonOf(c10g)), `10g crv 不符（P-384）→拒（${reasonOf(c10g)}）`);
+    const c10h = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: 'B'.repeat(43), y: pub.y, ext: true })}`);
+    check(!c10h.ok && /公鑰/.test(reasonOf(c10h)), `10h x 異值（wrong-key）→拒（${reasonOf(c10h)}）`);
+    const c10i = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y, ext: true, d: 'D'.repeat(43) })}`);
+    check(!c10i.ok, `10i p 含私鑰欄 d→拒（${reasonOf(c10i)}）`);
+
+    // c) retrieve_url 竄改／fill_url origin 劫持面／缺 p
+    const c10j = v(canonFill, pub, `/sreq/?s=${sid}&t=${'U'.repeat(43)}`);
+    check(!c10j.ok && /retrieve/.test(reasonOf(c10j)), `10j retrieve_url 竄改→拒（reason 點名 retrieve；${reasonOf(c10j)}）`);
+    const c10k = v(`https://attacker.example${canonFill}`);
+    check(!c10k.ok && /絕對網址或 \/\/host 拒/.test(reasonOf(c10k)), `10k fill_url 絕對網址→拒（${reasonOf(c10k)}）`);
+    const c10l = v(`//attacker.example${canonFill}`);
+    check(!c10l.ok && /絕對網址或 \/\/host 拒/.test(reasonOf(c10l)), `10l fill_url //host→拒（${reasonOf(c10l)}）`);
+    const c10m = v(`/sreq/?s=${sid}`);
+    check(!c10m.ok && /M2 canonical/.test(reasonOf(c10m)), `10m fill_url 缺 p（M1 舊形）→拒（${reasonOf(c10m)}）`);
+
+    // d/e) runRequest×stub 毒態：rc1＋零連結＋零新取件包＋POST 恰一（零重試）；reason 不回顯 server 值
+    const stateD = path.join(TMP_HOME, '.tacet-secret');
+    const bundles = () => fs.readdirSync(stateD).filter((f) => f.endsWith('.retrieve.json')).sort();
+    for (const [id, mode] of [['10n', 'wrong-key'], ['10o', 'absolute'], ['10p', 'host-rel'], ['10q', 'missing-p']] as const) {
+      const ps = await new SreqStub(PAGES, { fillUrlMode: mode }).listen();
+      const before = JSON.stringify(bundles());
+      const rr = await runRequest({ base: ps.base, sums: SUMS_OK, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
+      const out = rr.lines.join('\n');
+      const posts = ps.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
+      const after = JSON.stringify(bundles());
+      await ps.close();
+      check(
+        rr.exit === 1 &&
+          !out.includes('/sreq/?s=') &&
+          !out.includes('attacker.example') &&
+          /誠實停手（不組連結）/.test(out) &&
+          before === after &&
+          posts === 1,
+        `${id} runRequest×stub ${mode}→rc1＋零連結＋零新取件包＋POST 恰一（rc=${rr.exit}；POST ${posts}；包 ${before === after ? '不變' : '新增'}）`,
+      );
+    }
+
+    // submit parseFillLink：query p=（M2）收／舊形 #p= 收／query 優先於 fragment／缺 p 拒
+    const pubP = b64j(pub);
+    const okQ = parseFillLink(`${ORIGIN}/sreq/?s=${sid}&p=${canonP}`);
+    const okF = parseFillLink(`${ORIGIN}/sreq/?s=${sid}#p=${pubP}`);
+    const other = (await generateEnvelopeKeyPair()).pubJwk as unknown as Record<string, string>;
+    const both = parseFillLink(`${ORIGIN}/sreq/?s=${sid}&p=${canonP}#p=${b64j(other)}`);
+    const noP = parseFillLink(`${ORIGIN}/sreq/?s=${sid}`);
+    check(
+      !!okQ && okQ.slotId === sid && okQ.pubJwk.x === pub.x &&
+        !!okF && okF.pubJwk.x === pub.x &&
+        !!both && both.pubJwk.x === pub.x &&
+        noP === null,
+      '10r submit parseFillLink（query p= 收／舊形 #p= 收／query 優先於 #p=／缺 p 拒）',
+    );
+    // 填寫連結 p= 解碼＝規範欄序 JWK 字串（server 重組形；stub canonical 與真 route 同欄序）
+    check(
+      Buffer.from(canonP, 'base64url').toString('utf8') === `{"kty":"EC","crv":"P-256","x":"${pub.x}","y":"${pub.y}","ext":true}`,
+      '10s canonical p= 解碼＝{kty,crv,x,y,ext:true} 規範欄序',
+    );
+  }
 
   // ============ 帳面收口 ============
   await stub.close();

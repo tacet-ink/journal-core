@@ -31,7 +31,7 @@ const CLI = path.join(PKG, 'dist', 'cli.js');
 const PYTHON3 = process.env.PYTHON3 || 'python3';
 const PTY_RUN = path.join(PKG, 'scripts', 'lib', 'pty-run.py');
 const PROMPT_MARKER = '輸入 slot 編號確認送出';
-const FILL_RE = /^(https?:\/\/127\.0\.0\.1:\d+\/sreq\/\?s=[0-9a-f]{32}#p=[A-Za-z0-9_-]+)$/m;
+const FILL_RE = /^(https?:\/{2}127\.0\.0\.1:\d+\/sreq\/\?s=[0-9a-f]{32}&p=[A-Za-z0-9_-]+)$/m;
 
 let assertions = 0;
 const failures = [];
@@ -180,7 +180,7 @@ async function innerMain() {
       check(r.exit === 0, 'R1 request rc0', `exit=${r.exit} out=${out.slice(0, 300)}`);
       check(/^N3 ok：/m.test(out), 'R1 N3 ok 行在場');
       const m = out.match(FILL_RE);
-      check(!!m, 'R1 填寫連結正規形（?s=＋#p=）');
+      check(!!m, 'R1 填寫連結正規形（M2：?s=＋&p= query）');
       r1fill = m ? m[1] : null;
       check(/取件連結已寫入/.test(out), 'R1「已寫入」語義在場');
       check(stub.countPaths((p) => p === '/api/sreq') === 1, 'R1 server 恰一 POST /api/sreq');
@@ -214,6 +214,20 @@ async function innerMain() {
         r1fill && new URL(r1fill).origin === new URL(base).origin && new URL(r1fill).pathname.replace(/\/$/, '') === '/sreq',
         'R1 填寫連結 origin＋路徑真形',
       );
+      // M2 公鑰段在 query p=（fragment 只剩取件 #k=）：填寫連結零 #；p 解碼＝規範欄序公鑰 JWK，
+      // x/y 與取件包 #k= 私鑰同一金鑰對
+      check(!!r1fill && !r1fill.includes('#'), 'R1 填寫連結零 fragment（零 #）', r1fill);
+      let pJson = null;
+      try {
+        pJson = Buffer.from(new URL(r1fill).searchParams.get('p') || '', 'base64url').toString('utf8');
+      } catch {
+        pJson = null;
+      }
+      check(
+        pJson === JSON.stringify({ kty: 'EC', crv: 'P-256', x: priv.x, y: priv.y, ext: true }),
+        'R1 填寫連結 p= 解碼＝{kty,crv,x,y,ext:true} 規範欄序＋x/y＝取件包私鑰同對',
+        pJson,
+      );
     }
 
     // ---- R2 request N3 毒化（sums 一字改→停手不給連結、零 API）----
@@ -226,7 +240,7 @@ async function innerMain() {
       const out = r.lines.join('\n');
       check(r.exit === 1, 'R2 N3 毒化 rc1（停手）', `exit=${r.exit}`);
       check(/N3 停手/.test(out) && /不給連結/.test(out), 'R2 停手告知＋不給連結語義');
-      check(!/#p=/.test(out), 'R2 無填寫連結（零 #p=）');
+      check(!/\/sreq\/\?s=/.test(out), 'R2 無填寫連結（零 /sreq/?s=）');
       check(stub.countPaths((p) => p === '/api/sreq') === 0, 'R2 零 API 呼叫（不建 slot）');
     }
 
