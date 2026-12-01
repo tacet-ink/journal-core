@@ -28,6 +28,18 @@ jobs:
       # 的 CI 不吃浮動 tag）
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # 開放面衛生守衛（卡號／機器/agent 字樣＝零命中；pattern 與 githooks/pre-commit 同集，
+      # bracket 形防自咬；本步即防再犯面＝designated-RED 毒化靶；追蹤面 md/yml/sql/package.json
+      # 全掃，npm ci 前 fail-fast）。
+      - name: Open-surface hygiene (card id / machine / agent strings, zero hits)
+        run: |
+          HYGIENE_RE='t_[0-9a-f]{8}|kanba[n]|(cc|collect|op|tacet)-wo[r]ker|herme[s][0-9]?|buildbo[x]|/srv/herme[s]|HERME[S]_'
+          if git ls-files | grep -E '\.(md|yml|yaml|sql)$|package\.json$' | xargs -r grep -HnE "$HYGIENE_RE" | grep .; then
+            echo 'HYGIENE-FAIL: open-surface hygiene hit'
+            exit 1
+          fi
+          echo 'HYGIENE-OK'
+
       # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

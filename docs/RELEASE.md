@@ -96,3 +96,9 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
 - 交接清單齊＝R5-HANDOFF.md 逐項（§0–§5）。
 - `.mcp.json` 安裝面（0.11.1 起 npx 釘版形）：乾淨目錄 `npx -y @tacet-ink/journal-mcp@<published>`
   stdio initialize 握手綠（publish 後驗證；閘 verify-mcp [8]＋e2e [C1] 承靜態面）。
+
+## 7. 本地 commit 衛生守衛（githooks/pre-commit）
+
+- clone 後於本工作樹執行 `git config core.hooksPath githooks` 啟用：pre-commit 對 staged
+  新增行掃卡號／機器/agent 字樣（pattern 集與 verify.yml 開放面守衛同集；bracket 形防自咬），
+  命中＝rc1 拒 commit。`core.hooksPath` 屬工作樹設定，不入 repo。

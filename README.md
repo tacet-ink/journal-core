@@ -203,6 +203,7 @@ npm run verify   # 743 帳對真模組（禁鏡像；限流單句 UPSERT…RETUR
 - Argon2id 雙載體：node 走 `node:crypto`（Node 24.7+ 原生）、瀏覽器走 hash-wasm（wasm 內嵌），
   RFC 9106 標準向量逐位元一致；無載體即 throw（禁 fallback 鐵律）。
 - BIP39 原語自製零依賴，與 @scure/bip39 參照 200 組雙向對照（僅 entropy↔words 轉寫層，禁用其 seed 派生）。
+- 本地 commit 衛生守衛：clone 後於工作樹 `git config core.hooksPath githooks`（pre-commit 拒新卡號／機器/agent 字樣；動線＝docs/RELEASE.md §7）。
 
 ## 使用（Usage）
 
