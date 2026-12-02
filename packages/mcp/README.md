@@ -25,7 +25,7 @@ request 語義／verify 四方帳），MCP 只加協議面＋交付決策。
 
 產生填寫連結＋N3 驗證後交付。流程與 CLI request 一致：
 
-1. （annual 層）解讀 `annual_token_ref`（`env:`/`file:` 參照＋白名單；值不入對話）
+1. （annual 層）解讀 `annual_token_ref`（`env:`/`file:` 參照＋白名單；自管狀態檔一律拒讀——優先於白名單；值不入對話）；權杖形不符（43 字 b64url）於本步即拒（N3 之前、零網路）
 2. N3 閘：fetch /sreq 頁＋SHA256SUMS，雙比對；不符＝停止（不交連結、不開 slot、零 API）
 3. `out` 白名單預核對（fail-early，零 slot 消耗）
 4. 開 slot（core 金鑰對；canonical 相對 URL 斷言；連結以 N3 實取 origin 組裝）
@@ -95,7 +95,7 @@ elicitation 同意面（客戶端向人問 accept/decline；本 server 不模擬
 
 ```sh
 # 自 registry（published）：
-npx -y @tacet-ink/journal-mcp@0.11.2
+npx -y @tacet-ink/journal-mcp@0.11.3
 # 自源碼（repo tree）：
 npm run build
 node packages/mcp/dist/server.js
@@ -106,7 +106,7 @@ node packages/mcp/dist/server.js
 
 ```
 .claude-plugin/plugin.json   plugin manifest（name/version/description）
-.mcp.json                    mcpServers：npx -y @tacet-ink/journal-mcp@0.11.2（與 package.json version 對位）
+.mcp.json                    mcpServers：npx -y @tacet-ink/journal-mcp@0.11.3（與 package.json version 對位）
 skills/tacet-secret/SKILL.md 使用指引
 ```
 

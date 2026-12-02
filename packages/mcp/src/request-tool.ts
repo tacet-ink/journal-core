@@ -19,7 +19,9 @@ import { DEFAULT_BASE_URL, DEFAULT_SUMS_URL, n3Gate, type N3Result } from '@tace
 import { RefError, parseRef, resolveRefValue, stateDir } from '@tacet-ink/journal-cli/dist/refs.js';
 import { resolveOutPath, writeRetrieveBundle, type RetrieveBundle } from '@tacet-ink/journal-cli/dist/state.js';
 import {
+  ANNUAL_TOKEN_SHAPE_REJECT,
   TTL_CHOICES,
+  isAnnualTokenShape,
   resolveTtlMs,
   verifySreqSlotLinks,
   type SreqSlotLike,
@@ -189,6 +191,10 @@ async function handleFresh(
     } catch (e) {
       if (e instanceof RefError) return fail(e.message);
       throw e;
+    }
+    // 驗形（N3 之前＝不合形零網路；值不回顯；與 CLI 共用同一判定與訊息）
+    if (!isAnnualTokenShape(annualToken)) {
+      return fail(ANNUAL_TOKEN_SHAPE_REJECT);
     }
   }
 

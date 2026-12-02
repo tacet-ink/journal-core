@@ -22,6 +22,9 @@
  *       N3 閘移除→毒 sums「通過」／白名單守衛移除→越界「通過」／MAC 驗證移除→偽造 state「受理」。
  *       每牙：pristine 必綠臂先 → 變異 → 專屬 exit code＋marker（crash≠變異生效）→ 還原 → hash 驗證。
  *   [8] 上架套件形（8）：版本三處對位／registry 契約面／名恆等三點／plugin 安裝面 npx 釘版 lockstep／docs 版本帳（census=0＋新版面在場）
+ *   [9] annual_token_ref 拒讀＋驗形（5）：file:<stateDir 取件包>／file:<mcp-state.key> 自管拒＋wire 零／
+ *       不合形 fail＋wire 零／正向回歸（白名單內非金鑰檔 43 字合成→走通、POST 恰一）／
+ *       env: 參照值不合形 fail 權杖形＋wire 零＋值零回顯
  *
  * hermetic：全程零外網（in-process hermetic SreqStub＋127.0.0.1:1 拒連面）；
  * HOME 指暫存目錄；啟動清 TACET_SECRET_* 環境（防白名單段被 ambient 污染）。
@@ -56,7 +59,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 5 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -636,6 +639,115 @@ process.exit(1);
       SERVER_INFO.version === pkg.version && SERVER_INFO.name === 'tacet-secret',
       '8j serverInfo 自報版本與包面 lockstep（SERVER_INFO==package.json）',
       { serverInfo: SERVER_INFO, pkg: pkg.version },
+    );
+  }
+
+  // —— [9] annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形（5）——
+  // 合成值一律 SYNTH 前綴（真值零入）；檔名不含標記（拒絕訊息回顯參照字面）。
+  secOpen(9, 'annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形');
+  {
+    const { handleRequestTool } = await import('../src/request-tool.ts');
+    const MARK = 'SYNTH';
+    const RESERVED_RE = /不供參照讀取/;
+    const posts = () => stub.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
+    const anyReq = () => stub.reqLog.length; // 全請求數（GET+POST——拒讀/驗形負向鐵齒：連 N3 核對都零）
+    const textOf = (r: Awaited<ReturnType<typeof handleRequestTool>>) => (r.kind === 'result' ? r.text : JSON.stringify(r));
+    const annualCall = (ref: string, ttl = '7d') =>
+      handleRequestTool(
+        { base, sums: SUMS_OK, ttl, annual: true, annual_token_ref: ref },
+        'modern',
+        { elicitation: { url: false } },
+        null,
+      );
+    const sd = path.join(TMP_HOME, '.tacet-secret');
+    const bundleIn = path.join(sd, `${'f'.repeat(32)}.retrieve.json`);
+    fs.writeFileSync(
+      bundleIn,
+      JSON.stringify({
+        v: 1,
+        slot_id: `${MARK}slot09`,
+        tier: 'free',
+        exp: 0,
+        opened_at: 0,
+        slot_nonce: `${MARK}nonce`,
+        retrieve_link: `http://127.0.0.1:1/sreq/?s=${MARK}slot09&t=${MARK}token09#k=${MARK}key09`,
+        note: `${MARK} placeholder bundle`,
+      }) + '\n',
+      { mode: 0o600 },
+    );
+
+    const p9a = anyReq();
+    const r9a = await annualCall(`file:${bundleIn}`);
+    const t9a = textOf(r9a);
+    check(
+      r9a.kind === 'result' && r9a.isError === true && RESERVED_RE.test(t9a) && !t9a.includes(MARK) && anyReq() === p9a,
+      '9a annual_token_ref file:<stateDir 取件包>→fail 拒讀＋wire 零＋零標記',
+      { kind: r9a.kind, req: anyReq() - p9a, text: t9a.slice(0, 160) },
+    );
+
+    // mcp-state.key（[3]/[5] 段已由 signState 於 TMP_HOME 生成——測試期隨機金鑰）
+    const keyPath = path.join(sd, 'mcp-state.key');
+    const p9b = anyReq();
+    const r9b = fs.existsSync(keyPath) ? await annualCall(`file:${keyPath}`) : null;
+    const t9b = r9b ? textOf(r9b) : '(key absent)';
+    const keyHex = fs.existsSync(keyPath) ? Buffer.from(fs.readFileSync(keyPath)).toString('hex') : '';
+    const keyB64 = fs.existsSync(keyPath) ? Buffer.from(fs.readFileSync(keyPath)).toString('base64') : '';
+    check(
+      !!r9b && r9b.kind === 'result' && r9b.isError === true && RESERVED_RE.test(t9b) && anyReq() === p9b &&
+        !t9b.includes(keyHex) && !t9b.includes(keyB64),
+      '9b annual_token_ref file:<stateDir/mcp-state.key>→fail 拒讀＋wire 零＋金鑰內容零出現',
+      { req: anyReq() - p9b, text: t9b.slice(0, 160) },
+    );
+
+    const wl = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-gate-wl9-'));
+    const shortTok = path.join(wl, 'short.txt');
+    const goodTok = path.join(wl, 'annual.txt');
+    fs.writeFileSync(shortTok, `${MARK}short`);
+    fs.writeFileSync(goodTok, 'A'.repeat(43));
+    process.env['TACET_SECRET_WHITELIST'] = wl;
+    let r9c: Awaited<ReturnType<typeof handleRequestTool>> | null = null;
+    let r9d: Awaited<ReturnType<typeof handleRequestTool>> | null = null;
+    let d9c = -1;
+    let d9d = -1;
+    try {
+      const p0 = anyReq();
+      r9c = await annualCall(`file:${shortTok}`);
+      d9c = anyReq() - p0;
+      const p1 = posts();
+      r9d = await annualCall(`file:${goodTok}`, '14d');
+      d9d = posts() - p1;
+    } finally {
+      delete process.env['TACET_SECRET_WHITELIST'];
+    }
+    const t9c = r9c ? textOf(r9c) : '';
+    check(
+      !!r9c && r9c.kind === 'result' && r9c.isError === true && /權杖形/.test(t9c) && !t9c.includes(MARK) && d9c === 0,
+      '9c annual token 不合形（合引用）→fail 權杖形＋wire 零＋值零回顯',
+      { post: d9c, text: t9c.slice(0, 160) },
+    );
+    const t9d = r9d ? textOf(r9d) : '';
+    check(
+      !!r9d && r9d.kind === 'result' && r9d.isError === false && /tier annual/.test(t9d) && d9d === 1 && !t9d.includes('A'.repeat(43)),
+      '9d 正向回歸：白名單內非金鑰檔 file:（43 字合成）→走通至 stub＋POST 恰一＋值零回顯',
+      { post: d9d, text: t9d.slice(0, 160) },
+    );
+
+    // 9e env: 形驗形負向：env 白名單預設前綴 TACET_SECRET_ 放行＋值 42 字不合形→fail 權杖形＋wire 零＋值零回顯
+    process.env['TACET_SECRET_PROBE_ANN'] = 'B'.repeat(42);
+    let r9e: Awaited<ReturnType<typeof handleRequestTool>> | null = null;
+    let d9e = -1;
+    try {
+      const p0 = anyReq();
+      r9e = await annualCall(`env:TACET_SECRET_PROBE_ANN`);
+      d9e = anyReq() - p0;
+    } finally {
+      delete process.env['TACET_SECRET_PROBE_ANN'];
+    }
+    const t9e = r9e ? textOf(r9e) : '';
+    check(
+      !!r9e && r9e.kind === 'result' && r9e.isError === true && /權杖形/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)) && !t9e.includes('TACET_SECRET_PROBE_ANN'),
+      '9e annual_token_ref env:（值不合形）→fail 權杖形＋wire 零＋值零回顯',
+      { req: d9e, text: t9e.slice(0, 160) },
     );
   }
 
