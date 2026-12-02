@@ -34,7 +34,7 @@ Requires Node.js ≥ 24.7.0. The server is started with `npx`; nothing else to i
   "mcpServers": {
     "tacet-secret": {
       "command": "npx",
-      "args": ["-y", "@tacet-ink/journal-mcp"]
+      "args": ["-y", "@tacet-ink/journal-mcp@0.11.4"]
     }
   }
 }
@@ -43,8 +43,14 @@ Requires Node.js ≥ 24.7.0. The server is started with `npx`; nothing else to i
 ### Claude Code
 
 ```sh
-claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp
+claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.4
 ```
+
+### Cursor
+
+Put the same `mcpServers` block from above in `~/.cursor/mcp.json` (every project) or
+`.cursor/mcp.json` in the project root (this project only). Cursor starts the server with `npx`
+when it launches.
 
 ### Claude Code plugin
 
@@ -62,7 +68,7 @@ has no `dist/`. To check the plugin shape: `claude plugin validate --strict pack
 ### Run it directly
 
 ```sh
-npx -y @tacet-ink/journal-mcp
+npx -y @tacet-ink/journal-mcp@0.11.4
 # stdin/stdout: newline-delimited JSON-RPC; stderr: logs
 ```
 

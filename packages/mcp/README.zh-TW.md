@@ -30,7 +30,7 @@
   "mcpServers": {
     "tacet-secret": {
       "command": "npx",
-      "args": ["-y", "@tacet-ink/journal-mcp"]
+      "args": ["-y", "@tacet-ink/journal-mcp@0.11.4"]
     }
   }
 }
@@ -39,8 +39,13 @@
 ### Claude Code
 
 ```sh
-claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp
+claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.4
 ```
+
+### Cursor
+
+把上面同一段 `mcpServers` 設定放進 `~/.cursor/mcp.json`（所有專案）或專案根目錄的
+`.cursor/mcp.json`（僅此專案）。Cursor 啟動時會以 `npx` 啟動 server。
 
 ### Claude Code plugin
 
@@ -58,7 +63,7 @@ plugin 一律透過 `npx` 啟動已發佈、固定版本的套件；repo 中沒�
 ### 直接執行
 
 ```sh
-npx -y @tacet-ink/journal-mcp
+npx -y @tacet-ink/journal-mcp@0.11.4
 # stdin/stdout：以換行分隔的 JSON-RPC；stderr：日誌
 ```
 
