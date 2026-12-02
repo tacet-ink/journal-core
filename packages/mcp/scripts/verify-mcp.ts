@@ -745,7 +745,7 @@ process.exit(1);
     }
     const t9e = r9e ? textOf(r9e) : '';
     check(
-      !!r9e && r9e.kind === 'result' && r9e.isError === true && /權杖形/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)),
+      !!r9e && r9e.kind === 'result' && r9e.isError === true && /權杖形/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)) && !t9e.includes('TACET_SECRET_PROBE_ANN'),
       '9e annual_token_ref env:（值不合形）→fail 權杖形＋wire 零＋值零回顯',
       { req: d9e, text: t9e.slice(0, 160) },
     );

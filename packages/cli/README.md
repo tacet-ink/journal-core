@@ -129,8 +129,8 @@ tacet-secret --self-test
 - **file:**：`realpath` 後必落在白名單目錄內（分隔符界）或恰等白名單檔案；
   目錄／設備／缺席／非 UTF-8 一律拒。**拒讀優先**：`~/.tacet-secret/`（工具狀態
   目錄）內一切檔案與 basename 以 `.retrieve.json` 結尾之檔（取件連結包族，**不分大小寫**）
-  一律拒讀（`ref-file-reserved`）——白名單縱使涵蓋亦不讀；探測路徑存在與否皆同錯誤形
-  （不另辨缺席）；誠實界線：`--out` 未以 `.retrieve.json`
+  一律拒讀（`ref-file-reserved`）——白名單縱使涵蓋亦不讀；探測路徑（字面形）存在與否皆同
+  錯誤形（不另辨缺席；別名前綴／終點形見下方誠實界線）；誠實界線：`--out` 未以 `.retrieve.json`
   結尾之自訂落包不在拒讀族（寫入面照舊）；硬連結別名不經 realpath 解析、不在本拒讀面，
   symlink 則以 realpath 終點判拒——能另置路徑者為同一信任域，故不另防。
 - **env:**：變數名必在白名單——`TACET_SECRET_ENV_WHITELIST`（`,` 分隔，在場即為唯一

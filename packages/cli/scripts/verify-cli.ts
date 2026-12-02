@@ -38,7 +38,7 @@
  *       x 非 43 字／crv 不符／x 異值／p 含 d／retrieve_url 竄改／絕對網址／//host／缺 p；
  *       runRequest×stub 毒態（wrong-key／absolute／host-rel／missing-p）：rc1＋零連結＋零新取件包＋
  *       POST 恰一；submit parseFillLink（query p= 收／舊形 #p= 收／query 優先／缺 p 拒）
- *   [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（14）：stateDir 取件包直呼 ref-file-reserved／
+ *   [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（15）：stateDir 取件包直呼 ref-file-reserved／
  *       runRequest annual file:<取件包> rc4＋wire 零＋lines/jsonOut 零標記／CLI 子程序 --json
  *       stdout+stderr 零標記／mcp-state.key（43 字合成內容）rc4 wire 零／stateDir/whitelist 拒／
  *       白名單目錄內 *.retrieve.json 拒／無害檔名 symlink→取件包 realpath 判拒／
@@ -81,7 +81,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 14 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 15 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -916,7 +916,7 @@ process.exit(0);
     );
   }
 
-  // ============ [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（14）============
+  // ============ [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（15）============
   // 合成值一律 SYNTH 前綴（真值零入）；檔名不含標記——拒絕訊息回顯參照字面（路徑），
   // 斷言針對的是「檔案內容」零外洩。
   secOpen(11, '參照拒讀自管金鑰/狀態檔＋annual token 驗形');
@@ -1022,6 +1022,7 @@ process.exit(0);
     let r11g1: { code: string | null; msg: string } = { code: null, msg: '' };
     let r11g2: { code: string | null; msg: string } = { code: null, msg: '' };
     let r11m: { code: string | null; msg: string } = { code: null, msg: '' };
+    let r11m2: { code: string | null; msg: string } = { code: null, msg: '' };
     try {
       const outsideBundle = path.join(wl11, 'custom-out.retrieve.json');
       fs.writeFileSync(outsideBundle, synthBundle('02'), { mode: 0o600 });
@@ -1037,6 +1038,9 @@ process.exit(0);
       const cv = path.join(wl11, 'pick.RETRIEVE.json');
       fs.writeFileSync(cv, synthBundle('03'), { mode: 0o600 });
       r11m = reservedOf(`file:${cv}`);
+      // 別名終點 case-variant：無害名 symlink→變體取件包（此形不落詞法預拒——realpath 終點面＋不分大小寫族判拒）
+      fs.symlinkSync(cv, path.join(wl11, 'alias.txt'));
+      r11m2 = reservedOf(`file:${path.join(wl11, 'alias.txt')}`);
     } finally {
       delete process.env['TACET_SECRET_WHITELIST'];
     }
@@ -1051,6 +1055,10 @@ process.exit(0);
     check(
       r11m.code === 'ref-file-reserved' && RESERVED_RE.test(r11m.msg) && !r11m.msg.includes(MARK),
       `11m 白名單目錄內 case-variant 家族（pick.RETRIEVE.json）→ref-file-reserved（檔名族不分大小寫；code=${r11m.code}）`,
+    );
+    check(
+      r11m2.code === 'ref-file-reserved' && RESERVED_RE.test(r11m2.msg) && r11m2.msg === r11m.msg && !(r11m.msg + r11m2.msg).includes(MARK),
+      `11m2 別名終點（無害名 symlink→case-variant 取件包）realpath 終點不分大小寫判拒＋訊息同形（code=${r11m2.code}）`,
     );
 
     // 11n 家族存在／不存在（含固定名缺席）三探針：同 code 同訊息（嚴格全等）＝零存在性映射
