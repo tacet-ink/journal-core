@@ -10,8 +10,9 @@
  *
  * file: 參照：resolve＋realpath 後必落在白名單目錄內（分隔符界）或恰等白名單檔案；
  *   目錄／設備／缺席一律拒（/dev/stdin 等管道形被 realpath 界線天然擋下）。
- *   拒絕優先：realpath 落於工具狀態目錄或取件包檔名族（isReservedRealPath）＝拒（ref-file-reserved），
- *   先於白名單判定——白名單即使涵蓋該路徑亦不讀。
+ *   拒絕優先：realpath 落於工具狀態目錄或取件包檔名族（isReservedRealPath；檔名族不分大小寫）＝拒
+ *   （ref-file-reserved），先於白名單判定——白名單即使涵蓋該路徑亦不讀；realpath 前另有詞法預拒
+ *   （字面同族／stateDir 字面前綴：存在與否同 code 同訊息，訊息不回顯引用字面）。
  * env: 參照：變數名必在白名單內——TACET_SECRET_ENV_WHITELIST（',' 分隔，在場即為唯一
  *   真相）；未設時預設規則＝名字以 TACET_SECRET_ 開頭。值缺席或空串＝拒。
  *
@@ -133,15 +134,22 @@ export function loadWhitelist(homeDir: string = os.homedir()): WhitelistSets {
   return sets;
 }
 
-/** 取件包檔名尾（writeRetrieveBundle 預設 <slot_id>.retrieve.json；--out 可落任何白名單路徑） */
+/**
+ * 取件包檔名尾（writeRetrieveBundle 預設 <slot_id>.retrieve.json；--out 可落任何白名單路徑）。
+ * 小寫字面；檔名族比對不分大小寫（basename 先 toLowerCase 再比——realpath 不摺疊大小寫）。
+ */
 const RETRIEVE_BUNDLE_SUFFIX = '.retrieve.json';
+
+/** 拒讀面恆定訊息（不插值引用字面——存在與否、詞法或 realpath 判拒一律全等） */
+const RESERVED_REF_MSG = 'file 參照被拒：路徑落於工具狀態目錄或取件包檔名族——不供參照讀取';
 
 /**
  * 拒讀面判定：工具狀態目錄子樹＋取件包檔名族（file: 參照；拒絕優先於白名單——白名單語意不變）。
  * 入參＝已 realpath 的路徑（symlink 以終點判，原始字面不可繞）。涵蓋：
  *   - stateDir 本身及其下一切：<slot_id>.retrieve.json（取件包：retrieve_link 含取件 token
  *     與 A 端私鑰）、mcp-state.key（MCP requestState 32B HMAC 金鑰）、whitelist（白名單設定）
- *   - 任意位置 basename *.retrieve.json（--out 自訂白名單路徑落包＝同一自管家族）
+ *   - 任意位置 basename *.retrieve.json（--out 自訂白名單路徑落包＝同一自管家族）；
+ *     檔名族比對不分大小寫（*.RETRIEVE.json 等變體同族）
  * stateDir 兩形皆比（字面 resolve 形＋realpath 形）：home 路徑含 symlink 時 real 恆為解析形。
  */
 function isReservedRealPath(real: string): boolean {
@@ -156,7 +164,7 @@ function isReservedRealPath(real: string): boolean {
   for (const d of forms) {
     if (real === d || real.startsWith(d + path.sep)) return true;
   }
-  return path.basename(real).endsWith(RETRIEVE_BUNDLE_SUFFIX);
+  return path.basename(real).toLowerCase().endsWith(RETRIEVE_BUNDLE_SUFFIX);
 }
 
 export function withinWhitelist(real: string, sets: WhitelistSets): boolean {
@@ -197,6 +205,13 @@ export function resolveRefValue(ref: Ref, sets?: WhitelistSets): string {
   }
   // file:
   const abs = path.resolve(ref.value);
+  // 詞法預拒（realpath 前；存在與否一律同形）：取件包檔名族不分大小寫＋stateDir 字面前綴——
+  // 訊息恆定不回顯引用字面；stateDir 內 symlink 終點面仍由後段 realpath 判拒
+  const nameLower = path.basename(abs).toLowerCase();
+  const sdLit = path.resolve(stateDir());
+  if (nameLower.endsWith(RETRIEVE_BUNDLE_SUFFIX) || abs === sdLit || abs.startsWith(sdLit + path.sep)) {
+    throw new RefError('ref-file-reserved', RESERVED_REF_MSG);
+  }
   let real: string;
   try {
     real = fs.realpathSync(abs); // 白名單比對與讀檔＝既有 JS 版 realpath 語意（零動）
@@ -211,10 +226,7 @@ export function resolveRefValue(ref: Ref, sets?: WhitelistSets): string {
   }
   // 拒絕優先：狀態目錄子樹／取件包檔名族（兩形 realpath 對比）——先於 stat 與白名單判定，不讀、不回顯內容
   if (isReservedRealPath(real) || (realNative !== null && isReservedRealPath(realNative))) {
-    throw new RefError(
-      'ref-file-reserved',
-      `file 參照被拒：${ref.value} 落於工具狀態目錄或取件包檔名族——不供參照讀取`,
-    );
+    throw new RefError('ref-file-reserved', RESERVED_REF_MSG);
   }
   let st: fs.Stats;
   try {

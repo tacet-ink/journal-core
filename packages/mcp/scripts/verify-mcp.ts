@@ -22,8 +22,9 @@
  *       N3 閘移除→毒 sums「通過」／白名單守衛移除→越界「通過」／MAC 驗證移除→偽造 state「受理」。
  *       每牙：pristine 必綠臂先 → 變異 → 專屬 exit code＋marker（crash≠變異生效）→ 還原 → hash 驗證。
  *   [8] 上架套件形（8）：版本三處對位／registry 契約面／名恆等三點／plugin 安裝面 npx 釘版 lockstep／docs 版本帳（census=0＋新版面在場）
- *   [9] annual_token_ref 拒讀＋驗形（4）：file:<stateDir 取件包>／file:<mcp-state.key> 自管拒＋wire 零／
- *       不合形 fail＋wire 零／正向回歸（白名單內非金鑰檔 43 字合成→走通、POST 恰一）
+ *   [9] annual_token_ref 拒讀＋驗形（5）：file:<stateDir 取件包>／file:<mcp-state.key> 自管拒＋wire 零／
+ *       不合形 fail＋wire 零／正向回歸（白名單內非金鑰檔 43 字合成→走通、POST 恰一）／
+ *       env: 參照值不合形 fail 權杖形＋wire 零＋值零回顯
  *
  * hermetic：全程零外網（in-process hermetic SreqStub＋127.0.0.1:1 拒連面）；
  * HOME 指暫存目錄；啟動清 TACET_SECRET_* 環境（防白名單段被 ambient 污染）。
@@ -58,7 +59,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 4 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 5 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -641,7 +642,7 @@ process.exit(1);
     );
   }
 
-  // —— [9] annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形（4）——
+  // —— [9] annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形（5）——
   // 合成值一律 SYNTH 前綴（真值零入）；檔名不含標記（拒絕訊息回顯參照字面）。
   secOpen(9, 'annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形');
   {
@@ -729,6 +730,24 @@ process.exit(1);
       !!r9d && r9d.kind === 'result' && r9d.isError === false && /tier annual/.test(t9d) && d9d === 1 && !t9d.includes('A'.repeat(43)),
       '9d 正向回歸：白名單內非金鑰檔 file:（43 字合成）→走通至 stub＋POST 恰一＋值零回顯',
       { post: d9d, text: t9d.slice(0, 160) },
+    );
+
+    // 9e env: 形驗形負向：env 白名單預設前綴 TACET_SECRET_ 放行＋值 42 字不合形→fail 權杖形＋wire 零＋值零回顯
+    process.env['TACET_SECRET_PROBE_ANN'] = 'B'.repeat(42);
+    let r9e: Awaited<ReturnType<typeof handleRequestTool>> | null = null;
+    let d9e = -1;
+    try {
+      const p0 = anyReq();
+      r9e = await annualCall(`env:TACET_SECRET_PROBE_ANN`);
+      d9e = anyReq() - p0;
+    } finally {
+      delete process.env['TACET_SECRET_PROBE_ANN'];
+    }
+    const t9e = r9e ? textOf(r9e) : '';
+    check(
+      !!r9e && r9e.kind === 'result' && r9e.isError === true && /權杖形/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)),
+      '9e annual_token_ref env:（值不合形）→fail 權杖形＋wire 零＋值零回顯',
+      { req: d9e, text: t9e.slice(0, 160) },
     );
   }
 

@@ -38,11 +38,14 @@
  *       x 非 43 字／crv 不符／x 異值／p 含 d／retrieve_url 竄改／絕對網址／//host／缺 p；
  *       runRequest×stub 毒態（wrong-key／absolute／host-rel／missing-p）：rc1＋零連結＋零新取件包＋
  *       POST 恰一；submit parseFillLink（query p= 收／舊形 #p= 收／query 優先／缺 p 拒）
- *   [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（11）：stateDir 取件包直呼 ref-file-reserved／
+ *   [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（14）：stateDir 取件包直呼 ref-file-reserved／
  *       runRequest annual file:<取件包> rc4＋wire 零＋lines/jsonOut 零標記／CLI 子程序 --json
  *       stdout+stderr 零標記／mcp-state.key（43 字合成內容）rc4 wire 零／stateDir/whitelist 拒／
- *       白名單目錄內 *.retrieve.json 拒／無害檔名 symlink→取件包 realpath 判拒／submit 內容參照同面拒／
- *       isAnnualTokenShape 單元／不合形 rc4 wire 零／正向回歸（白名單內非金鑰檔 43 字合成→rc0 POST 恰一）
+ *       白名單目錄內 *.retrieve.json 拒／無害檔名 symlink→取件包 realpath 判拒／
+ *       白名單目錄內 case-variant 家族（*.RETRIEVE.json）拒＝檔名族不分大小寫／家族存在無關同形
+ *       （存在／不存在／固定名缺席＝同 code 同訊息，零存在性映射）／submit 內容參照同面拒／
+ *       isAnnualTokenShape 單元／不合形 rc4 wire 零／正向回歸（白名單內非金鑰檔 43 字合成→rc0 POST 恰一）／
+ *       env: 年卡 token 驗形（不合形 rc4＋wire 零＋值與變數名零回顯）
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -78,7 +81,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 11 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 14 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -913,7 +916,7 @@ process.exit(0);
     );
   }
 
-  // ============ [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（11）============
+  // ============ [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（14）============
   // 合成值一律 SYNTH 前綴（真值零入）；檔名不含標記——拒絕訊息回顯參照字面（路徑），
   // 斷言針對的是「檔案內容」零外洩。
   secOpen(11, '參照拒讀自管金鑰/狀態檔＋annual token 驗形');
@@ -1018,6 +1021,7 @@ process.exit(0);
     let r11f: { code: string | null; msg: string } = { code: null, msg: '' };
     let r11g1: { code: string | null; msg: string } = { code: null, msg: '' };
     let r11g2: { code: string | null; msg: string } = { code: null, msg: '' };
+    let r11m: { code: string | null; msg: string } = { code: null, msg: '' };
     try {
       const outsideBundle = path.join(wl11, 'custom-out.retrieve.json');
       fs.writeFileSync(outsideBundle, synthBundle('02'), { mode: 0o600 });
@@ -1029,6 +1033,10 @@ process.exit(0);
       fs.symlinkSync(outsideBundle, link2);
       r11g1 = reservedOf(`file:${link1}`);
       r11g2 = reservedOf(`file:${link2}`);
+      // case-variant 家族（realpath 不摺疊大小寫——檔名族比對須不分大小寫，否則白名單內可讀出）
+      const cv = path.join(wl11, 'pick.RETRIEVE.json');
+      fs.writeFileSync(cv, synthBundle('03'), { mode: 0o600 });
+      r11m = reservedOf(`file:${cv}`);
     } finally {
       delete process.env['TACET_SECRET_WHITELIST'];
     }
@@ -1039,6 +1047,26 @@ process.exit(0);
     check(
       r11g1.code === 'ref-file-reserved' && r11g2.code === 'ref-file-reserved' && !(r11g1.msg + r11g2.msg).includes(MARK),
       `11g 無害檔名 symlink→取件包（stateDir 內／外）realpath 判拒（code=${r11g1.code}/${r11g2.code}）`,
+    );
+    check(
+      r11m.code === 'ref-file-reserved' && RESERVED_RE.test(r11m.msg) && !r11m.msg.includes(MARK),
+      `11m 白名單目錄內 case-variant 家族（pick.RETRIEVE.json）→ref-file-reserved（檔名族不分大小寫；code=${r11m.code}）`,
+    );
+
+    // 11n 家族存在／不存在（含固定名缺席）三探針：同 code 同訊息（嚴格全等）＝零存在性映射
+    // 前提自核：存在探針確在盤、兩缺席探針確不在盤（11d 已 rm mcp-state.key；d×32 名未寫盤）
+    const absent11n = path.join(sd11, `${'d'.repeat(32)}.retrieve.json`);
+    const absentKey11n = path.join(sd11, 'mcp-state.key');
+    const premise11n = fs.existsSync(bundleIn) && !fs.existsSync(absent11n) && !fs.existsSync(absentKey11n);
+    const r11nA = reservedOf(`file:${bundleIn}`);
+    const r11nB = reservedOf(`file:${absent11n}`);
+    const r11nC = reservedOf(`file:${absentKey11n}`);
+    check(
+      premise11n &&
+        r11nA.code === 'ref-file-reserved' && r11nB.code === 'ref-file-reserved' && r11nC.code === 'ref-file-reserved' &&
+        r11nA.msg === r11nB.msg && r11nA.msg === r11nC.msg &&
+        !(r11nA.msg + r11nB.msg + r11nC.msg).includes(MARK),
+      `11n 家族存在／不存在（含固定名缺席）同 code 同訊息＝零存在性映射（code=${r11nA.code}/${r11nB.code}/${r11nC.code}；前提=${premise11n}）`,
     );
 
     // 11h submit 內容參照同面拒：file:<取件包>→rc4＋零 fill POST＋零標記
@@ -1096,6 +1124,25 @@ process.exit(0);
     check(
       rr11k !== null && rr11k.exit === 0 && /tier annual/.test(all11k) && d11k === 1 && !all11k.includes('A'.repeat(43)),
       `11k 正向回歸：白名單內非金鑰檔 file:（43 字合成）→rc0＋tier annual＋POST 恰一＋值零回顯（rc=${rr11k?.exit}；POST ${d11k}）`,
+    );
+
+    // 11o env: 形驗形負向（仿 11j）：env 白名單預設前綴 TACET_SECRET_ 放行＋值 42 字不合形
+    //     →rc4＋權杖形＋wire 零（含 N3 GET）＋值與變數名零回顯
+    process.env['TACET_SECRET_PROBE_ANN'] = 'B'.repeat(42);
+    let rr11o: { exit: number; lines: string[]; jsonOut?: Record<string, unknown> } | null = null;
+    let d11o = -1;
+    try {
+      const p0 = anyReq11();
+      rr11o = await runRequest({ base, sums: SUMS_OK, ttl: '7d', tier: 'annual', annualTokenRef: 'env:TACET_SECRET_PROBE_ANN', out: null, json: true });
+      d11o = anyReq11() - p0;
+    } finally {
+      delete process.env['TACET_SECRET_PROBE_ANN'];
+    }
+    const all11o = (rr11o?.lines ?? []).join('\n') + JSON.stringify(rr11o?.jsonOut ?? {});
+    check(
+      rr11o !== null && rr11o.exit === 4 && /權杖形/.test(all11o) && d11o === 0 &&
+        !all11o.includes('B'.repeat(42)) && !all11o.includes('TACET_SECRET_PROBE_ANN'),
+      `11o env: 年卡 token 不合形→rc4＋權杖形＋wire 零＋值零回顯（rc=${rr11o?.exit}；REQ ${d11o}）`,
     );
   }
 
