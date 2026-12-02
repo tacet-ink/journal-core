@@ -809,7 +809,7 @@ process.exit(0);
     !('engines' in pkg9) && pkg9.bin?.['tacet-secret'] === './dist/bin.js' && fs.existsSync(path.join(PKG, pkg9.bin['tacet-secret'])),
     "9r package 面（engines 不在場＋bin tacet-secret＝./dist/bin.js＋dist 檔在場）",
   );
-  // 9s README 面——錨本段措辭：「24.7.0」＋「執行時版本閘」＋「`engines` 已摘除」＋「dist/bin.js」
+  // 9s README face — anchor words: 「24.7.0」＋「runtime version gate」＋「`engines` removed」＋「dist/bin.js」
   check(
     /24\.7\.0/.test(readme) && /runtime version gate/.test(readme) && /`engines` removed/.test(readme) && /dist\/bin\.js/.test(readme),
     '9s README 版本需求面（24.7.0＋執行時版本閘＋engines 已摘除＋dist/bin.js）',

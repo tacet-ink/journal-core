@@ -105,7 +105,7 @@ tacet-secret --self-test
 | `--json` | request, verify, verify-site | Adds machine-readable JSON to stdout (metadata only; never a secret value). |
 | `--url URL` | verify-site | Live site base. Default `https://tacet.ink`. |
 | `--log URL` | verify-site | Raw URL of the deployment log. Default: `deploy-log.jsonl` on `main` in the public deploy-log repo. |
-| `--confirm-input <slot_id>` | submit | CI/test face: gives the confirmation as an argument. Requires `--allow-non-tty`. |
+| `--confirm-input <slot_id>` | submit | For CI/tests: gives the confirmation as an argument. Requires `--allow-non-tty`. |
 | `--allow-non-tty` | submit | Skips the TTY requirement. Still requires an explicit `--confirm-input`. |
 
 ### Exit codes
@@ -169,7 +169,7 @@ and the value is never shown.
   API calls; zero retries).
 - TTY: prints a summary (slot id, purpose, source reference, byte count — zero content) and
   asks you to type the slot id. A mismatch aborts (exit 5).
-- CI face: `--allow-non-tty --confirm-input <slot_id>`. The confirmation then lives in the
+- In CI: `--allow-non-tty --confirm-input <slot_id>`. The confirmation then lives in the
   pipeline definition, not in a tool default.
 - Delivery is write-once. A slot that is already filled, expired, or missing returns 404, and
   the three cases cannot be told apart. There are zero retries; under write-once semantics a
