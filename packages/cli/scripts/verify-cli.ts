@@ -38,6 +38,11 @@
  *       x 非 43 字／crv 不符／x 異值／p 含 d／retrieve_url 竄改／絕對網址／//host／缺 p；
  *       runRequest×stub 毒態（wrong-key／absolute／host-rel／missing-p）：rc1＋零連結＋零新取件包＋
  *       POST 恰一；submit parseFillLink（query p= 收／舊形 #p= 收／query 優先／缺 p 拒）
+ *   [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（11）：stateDir 取件包直呼 ref-file-reserved／
+ *       runRequest annual file:<取件包> rc4＋wire 零＋lines/jsonOut 零標記／CLI 子程序 --json
+ *       stdout+stderr 零標記／mcp-state.key（43 字合成內容）rc4 wire 零／stateDir/whitelist 拒／
+ *       白名單目錄內 *.retrieve.json 拒／無害檔名 symlink→取件包 realpath 判拒／submit 內容參照同面拒／
+ *       isAnnualTokenShape 單元／不合形 rc4 wire 零／正向回歸（白名單內非金鑰檔 43 字合成→rc0 POST 恰一）
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -73,7 +78,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 11 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -114,7 +119,7 @@ async function main(): Promise<void> {
   const { n3Gate, checkPage, checkAll } = await import('../src/n3.ts');
   const { RefError, parseRef, resolveRefValue, stateDir, loadWhitelist } = await import('../src/refs.ts');
   const { resolveOutPath, writeRetrieveBundle } = await import('../src/state.ts');
-  const { runRequest, verifySreqSlotLinks } = await import('../src/request.ts');
+  const { runRequest, verifySreqSlotLinks, isAnnualTokenShape } = await import('../src/request.ts');
   const { runSubmit, confirmGateState, parseFillLink } = await import('../src/submit.ts');
 
   // ============ [1] N3 fail-closed（9）============
@@ -177,10 +182,20 @@ async function main(): Promise<void> {
   const ref2c = parseRef('env:PLAIN_GATE_TOKEN');
   check(!!ref2c && resolveRefValue(ref2c) === 'plain-value', '2c env: 明列白名單命中');
   delete process.env['TACET_SECRET_ENV_WHITELIST'];
+  // 2d 更形（參照拒讀契約）：內建白名單指向 stateDir 之內＝deny 優先，白名單涵蓋亦拒讀
   const payloadIn = path.join(TMP_HOME, '.tacet-secret', 'payload.txt');
   fs.writeFileSync(payloadIn, 'in-state\n');
   const ref2d = parseRef(`file:${payloadIn}`);
-  check(!!ref2d && resolveRefValue(ref2d) === 'in-state\n', '2d file: 內建 stateDir 命中');
+  let err2d: unknown = null;
+  try {
+    if (ref2d) resolveRefValue(ref2d);
+  } catch (e) {
+    err2d = e;
+  }
+  check(
+    err2d instanceof RefError && err2d.code === 'ref-file-reserved',
+    '2d file: 內建 stateDir→拒讀（ref-file-reserved——deny 優先於內建白名單）',
+  );
   const outside = path.join(TMP_HOME, 'outside.txt');
   fs.writeFileSync(outside, 'outside\n');
   const ref2e = parseRef(`file:${outside}`);
@@ -275,12 +290,18 @@ async function main(): Promise<void> {
   // ============ [4] 確認閘（4）============
   secOpen(4, '確認閘');
   check(confirmGateState(true) === 'tty', '4a allowNonTty 測試縫（非 TTY 仍可過閘）');
+  // 4a 之後：submit 內容源改落非 stateDir 白名單（參照拒讀面收 stateDir 後，內容源走 TACET_SECRET_WHITELIST 檔）
+  const wl4 = path.join(TMP_HOME, 'wl4');
+  fs.mkdirSync(wl4, { recursive: true });
+  const submitSrc = path.join(wl4, 'submit-src.txt');
+  fs.writeFileSync(submitSrc, 'submit-src-payload\n');
+  process.env['TACET_SECRET_WHITELIST'] = wl4;
   // 4b 子程序非 TTY：stdin pipe＝非 TTY→rc3 零 API（base 不可達：若誤走 API 會 rc1 非 rc3）
   const eph4 = await generateEnvelopeKeyPair();
   const pubB64 = Buffer.from(JSON.stringify(eph4.pubJwk)).toString('base64url');
   const fakeFillLink = `${UNREACHABLE}/sreq/?s=${'b'.repeat(32)}#p=${pubB64}`;
   const distCli = path.join(PKG, 'dist', 'cli.js');
-  const sp4b = spawnSync(process.execPath, [distCli, 'submit', fakeFillLink, `file:${payloadIn}`], {
+  const sp4b = spawnSync(process.execPath, [distCli, 'submit', fakeFillLink, `file:${submitSrc}`], {
     encoding: 'utf8',
     timeout: 30_000,
     env: { ...process.env, HOME: TMP_HOME },
@@ -296,16 +317,17 @@ async function main(): Promise<void> {
   const parts = parseFillLink(fillLink[1]);
   if (!parts) throw new Error('gate internal: fill link 形檢失敗');
   stub.reqLog.length = 0;
-  const sr4c = await runSubmit({ base, fillLink: fillLink[1], sourceRef: `file:${payloadIn}`, confirmInput: 'wrong-answer', allowNonTty: true });
+  const sr4c = await runSubmit({ base, fillLink: fillLink[1], sourceRef: `file:${submitSrc}`, confirmInput: 'wrong-answer', allowNonTty: true });
   const fillPosts = stub.reqLog.filter((r: any) => r.path === '/api/sreq/fill').length;
   check(sr4c.exit === 5 && fillPosts === 0, '4c 錯答→rc5 中止＋零 API');
   stub.reqLog.length = 0;
-  const sr4d = await runSubmit({ base, fillLink: fillLink[1], sourceRef: `file:${payloadIn}`, confirmInput: parts.slotId, allowNonTty: true });
+  const sr4d = await runSubmit({ base, fillLink: fillLink[1], sourceRef: `file:${submitSrc}`, confirmInput: parts.slotId, allowNonTty: true });
   const fillPosts2 = stub.reqLog.filter((r: any) => r.path === '/api/sreq/fill').length;
   check(
     sr4d.exit === 0 && /conf_code=[0-9a-f]{4}/.test(sr4d.lines.join('\n')) && fillPosts2 === 1,
     '4d 正答→rc0 conf_code＋fill 恰一',
   );
+  delete process.env['TACET_SECRET_WHITELIST'];
 
   // ============ [5] CLI 面（11）============
   secOpen(5, 'CLI 面');
@@ -500,7 +522,8 @@ const { runSubmit } = await import(${JSON.stringify(pathToFileURL(SRC('submit.ts
 const rr = await runRequest({ base: stub.base, sums, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
 const linkLine = rr.lines.find((l) => typeof l === 'string' && l.startsWith('http'));
 if (!linkLine) { console.error('TOOTH3-CRASH fill link 缺席（rr.exit=' + rr.exit + '）'); process.exit(6); }
-const payload = path.join(home, '.tacet-secret', 'p.txt');
+const payload = path.join(home, 'p.txt');
+process.env.TACET_SECRET_WHITELIST = home;
 fs.writeFileSync(payload, 'x');
 const out = await runSubmit({ base: stub.base, fillLink: linkLine, sourceRef: 'file:' + payload, confirmInput: 'wrong', allowNonTty: false });
 if (out.exit !== 3) { console.error('TOOTH3-RED 不變式破（非 TTY rc=' + out.exit + '，期望 3）'); process.exit(13); }
@@ -887,6 +910,192 @@ process.exit(0);
     check(
       Buffer.from(canonP, 'base64url').toString('utf8') === `{"kty":"EC","crv":"P-256","x":"${pub.x}","y":"${pub.y}","ext":true}`,
       '10s canonical p= 解碼＝{kty,crv,x,y,ext:true} 規範欄序',
+    );
+  }
+
+  // ============ [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（11）============
+  // 合成值一律 SYNTH 前綴（真值零入）；檔名不含標記——拒絕訊息回顯參照字面（路徑），
+  // 斷言針對的是「檔案內容」零外洩。
+  secOpen(11, '參照拒讀自管金鑰/狀態檔＋annual token 驗形');
+  {
+    const MARK = 'SYNTH';
+    const sd11 = path.join(TMP_HOME, '.tacet-secret');
+    const anyReq11 = () => stub.reqLog.length; // 全請求數（GET+POST——deny/驗形負向鐵齒：連 N3 核對都零）
+    const posts11 = () => stub.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
+    const synthBundle = (sid: string) =>
+      JSON.stringify(
+        {
+          v: 1,
+          slot_id: `${MARK}slot${sid}`,
+          tier: 'free',
+          exp: 0,
+          opened_at: 0,
+          slot_nonce: `${MARK}nonce`,
+          retrieve_link: `http://127.0.0.1:1/sreq/?s=${MARK}slot${sid}&t=${MARK}token${sid}#k=${MARK}key${sid}`,
+          note: `${MARK} placeholder bundle`,
+        },
+        null,
+        2,
+      ) + '\n';
+    const reservedOf = (refLit: string): { code: string | null; msg: string } => {
+      const r = parseRef(refLit);
+      try {
+        if (r) resolveRefValue(r);
+        return { code: null, msg: '(resolved)' };
+      } catch (e) {
+        return e instanceof RefError ? { code: e.code, msg: e.message } : { code: 'non-RefError', msg: String(e) };
+      }
+    };
+    const RESERVED_RE = /不供參照讀取/;
+
+    // 合成取件包（stateDir 預設落包位）
+    const bundleIn = path.join(sd11, `${'e'.repeat(32)}.retrieve.json`);
+    fs.writeFileSync(bundleIn, synthBundle('01'), { mode: 0o600 });
+
+    // 11a resolveRefValue 直呼：stateDir 取件包→ref-file-reserved（訊息零內容）
+    const r11a = reservedOf(`file:${bundleIn}`);
+    check(
+      r11a.code === 'ref-file-reserved' && RESERVED_RE.test(r11a.msg) && !r11a.msg.includes(MARK) && !/#k|&t/.test(r11a.msg),
+      `11a stateDir 取件包 file: 參照→ref-file-reserved（訊息零內容；code=${r11a.code}）`,
+    );
+
+    // 11b runRequest（in-process，json:true）：annual file:<取件包>→rc4＋零請求（含 N3 GET）＋全輸出零標記
+    const p11b = anyReq11();
+    const rr11b = await runRequest({ base, sums: SUMS_OK, ttl: '7d', tier: 'annual', annualTokenRef: `file:${bundleIn}`, out: null, json: true });
+    const all11b = rr11b.lines.join('\n') + JSON.stringify(rr11b.jsonOut ?? {});
+    check(
+      rr11b.exit === 4 && RESERVED_RE.test(all11b) && !all11b.includes(MARK) && anyReq11() === p11b,
+      `11b runRequest annual file:<取件包>→rc4＋拒讀＋wire 零（REQ ${anyReq11() - p11b}）＋lines/jsonOut 零標記（rc=${rr11b.exit}）`,
+    );
+
+    // 11c dist 子程序（--json；async spawn——stub 同程序，不可阻塞事件迴圈）：stdout+stderr 全面零標記＋wire 零
+    const p11c = anyReq11();
+    const sp11c = await new Promise<{ status: number | null; out: string }>((resolve) => {
+      const cp = spawn(
+        process.execPath,
+        [distCli, 'request', '--annual', '--annual-token', `file:${bundleIn}`, '--base', base, '--sums', SUMS_OK, '--json'],
+        { env: { ...process.env, HOME: TMP_HOME }, stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      let out = '';
+      cp.stdout.on('data', (c) => (out += String(c)));
+      cp.stderr.on('data', (c) => (out += String(c)));
+      const t = setTimeout(() => cp.kill('SIGKILL'), 60_000);
+      cp.on('close', (status) => {
+        clearTimeout(t);
+        resolve({ status, out });
+      });
+    });
+    check(
+      sp11c.status === 4 && RESERVED_RE.test(sp11c.out) && !sp11c.out.includes(MARK) && anyReq11() === p11c,
+      `11c CLI 子程序 request --annual-token file:<取件包>→rc4＋stdout/stderr 零標記＋wire 零（rc=${sp11c.status}；REQ ${anyReq11() - p11c}）`,
+    );
+
+    // 11d mcp-state.key（內容刻意合成為 43 字 b64url 形＝無拒讀面時會通過驗形直上 wire）
+    const mcpKey = path.join(sd11, 'mcp-state.key');
+    fs.writeFileSync(mcpKey, MARK + 'A'.repeat(43 - MARK.length), { mode: 0o600 });
+    const p11d = anyReq11();
+    const rr11d = await runRequest({ base, sums: SUMS_OK, ttl: '7d', tier: 'annual', annualTokenRef: `file:${mcpKey}`, out: null, json: true });
+    fs.rmSync(mcpKey, { force: true });
+    const all11d = rr11d.lines.join('\n') + JSON.stringify(rr11d.jsonOut ?? {});
+    check(
+      rr11d.exit === 4 && RESERVED_RE.test(all11d) && !all11d.includes(MARK) && anyReq11() === p11d,
+      `11d stateDir/mcp-state.key（43 字合成內容）→rc4＋拒讀＋wire 零（rc=${rr11d.exit}；REQ ${anyReq11() - p11d}）`,
+    );
+
+    // 11e stateDir/whitelist（工具設定檔）→ref-file-reserved（測後即刪，不污染其他段）
+    const wlFile = path.join(sd11, 'whitelist');
+    fs.writeFileSync(wlFile, `# ${MARK} whitelist\n/nonexistent/${MARK}-path\n`);
+    const r11e = reservedOf(`file:${wlFile}`);
+    fs.rmSync(wlFile, { force: true });
+    check(
+      r11e.code === 'ref-file-reserved' && !r11e.msg.includes(MARK),
+      `11e stateDir/whitelist→ref-file-reserved（code=${r11e.code}）`,
+    );
+
+    // 11f／11g 白名單目錄（TACET_SECRET_WHITELIST）內：*.retrieve.json 任意處拒＋symlink 以 realpath 判
+    const wl11 = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gate-wl11-'));
+    process.env['TACET_SECRET_WHITELIST'] = wl11;
+    let r11f: { code: string | null; msg: string } = { code: null, msg: '' };
+    let r11g1: { code: string | null; msg: string } = { code: null, msg: '' };
+    let r11g2: { code: string | null; msg: string } = { code: null, msg: '' };
+    try {
+      const outsideBundle = path.join(wl11, 'custom-out.retrieve.json');
+      fs.writeFileSync(outsideBundle, synthBundle('02'), { mode: 0o600 });
+      r11f = reservedOf(`file:${outsideBundle}`);
+      // 無害檔名 symlink → stateDir 取件包／→ 白名單內 .retrieve.json：realpath 對比，原始字面不可繞
+      const link1 = path.join(wl11, 'token-a.txt');
+      const link2 = path.join(wl11, 'token-b.txt');
+      fs.symlinkSync(bundleIn, link1);
+      fs.symlinkSync(outsideBundle, link2);
+      r11g1 = reservedOf(`file:${link1}`);
+      r11g2 = reservedOf(`file:${link2}`);
+    } finally {
+      delete process.env['TACET_SECRET_WHITELIST'];
+    }
+    check(
+      r11f.code === 'ref-file-reserved' && !r11f.msg.includes(MARK),
+      `11f 白名單目錄內 *.retrieve.json（stateDir 外；--out 自訂落包形）→ref-file-reserved（code=${r11f.code}）`,
+    );
+    check(
+      r11g1.code === 'ref-file-reserved' && r11g2.code === 'ref-file-reserved' && !(r11g1.msg + r11g2.msg).includes(MARK),
+      `11g 無害檔名 symlink→取件包（stateDir 內／外）realpath 判拒（code=${r11g1.code}/${r11g2.code}）`,
+    );
+
+    // 11h submit 內容參照同面拒：file:<取件包>→rc4＋零 fill POST＋零標記
+    const f11h = anyReq11();
+    const sr11h = await runSubmit({ base, fillLink: fillLink[1], sourceRef: `file:${bundleIn}`, confirmInput: parts.slotId, allowNonTty: true });
+    const all11h = [...sr11h.lines, ...(sr11h.stderr ?? [])].join('\n');
+    check(
+      sr11h.exit === 4 && RESERVED_RE.test(all11h) && !all11h.includes(MARK) && anyReq11() === f11h,
+      `11h submit 內容參照 file:<取件包>→rc4＋自管拒＋零 fill POST＋零標記（rc=${sr11h.exit}）`,
+    );
+
+    // 11i isAnnualTokenShape 單元：43 字 b64url 收；42/44/padding/+/ /尾換行/空 拒
+    const shape = (v: string) => (typeof isAnnualTokenShape === 'function' ? isAnnualTokenShape(v) : null);
+    const shapeOk =
+      shape('A'.repeat(43)) === true &&
+      shape('aZ09_-'.repeat(7) + 'x') === true &&
+      shape('A'.repeat(42)) === false &&
+      shape('A'.repeat(44)) === false &&
+      shape('A'.repeat(42) + '=') === false &&
+      shape('A'.repeat(43) + '=') === false &&
+      shape('A'.repeat(42) + '+') === false &&
+      shape('A'.repeat(42) + '/') === false &&
+      shape('A'.repeat(43) + '\n') === false &&
+      shape('') === false;
+    check(shapeOk, `11i isAnnualTokenShape（43 字 b64url 收；42/44/=/+/ //尾換行/空 拒；export=${typeof isAnnualTokenShape}）`);
+
+    // 11j 驗形負向：合引用（白名單內普通檔）＋值不合形→rc4＋「權杖形」＋wire 零＋值零回顯
+    // 11k 正向回歸：白名單內非金鑰檔（43 字合成 b64url）→照舊走通至 stub
+    const wl11b = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gate-wl11b-'));
+    const shortTok = path.join(wl11b, 'short.txt');
+    const goodTok = path.join(wl11b, 'annual.txt');
+    fs.writeFileSync(shortTok, `${MARK}short`);
+    fs.writeFileSync(goodTok, 'A'.repeat(43));
+    process.env['TACET_SECRET_WHITELIST'] = wl11b;
+    let rr11j: { exit: number; lines: string[]; jsonOut?: Record<string, unknown> } | null = null;
+    let rr11k: { exit: number; lines: string[]; jsonOut?: Record<string, unknown> } | null = null;
+    let d11j = -1;
+    let d11k = -1;
+    try {
+      const p0 = anyReq11();
+      rr11j = await runRequest({ base, sums: SUMS_OK, ttl: '7d', tier: 'annual', annualTokenRef: `file:${shortTok}`, out: null, json: true });
+      d11j = anyReq11() - p0;
+      const p1 = posts11();
+      rr11k = await runRequest({ base, sums: SUMS_OK, ttl: '14d', tier: 'annual', annualTokenRef: `file:${goodTok}`, out: null, json: true });
+      d11k = posts11() - p1;
+    } finally {
+      delete process.env['TACET_SECRET_WHITELIST'];
+    }
+    const all11j = (rr11j?.lines ?? []).join('\n') + JSON.stringify(rr11j?.jsonOut ?? {});
+    check(
+      rr11j !== null && rr11j.exit === 4 && /權杖形/.test(all11j) && !all11j.includes(MARK) && d11j === 0,
+      `11j annual token 不合形（合引用）→rc4＋權杖形＋wire 零＋值零回顯（rc=${rr11j?.exit}；REQ ${d11j}）`,
+    );
+    const all11k = (rr11k?.lines ?? []).join('\n') + JSON.stringify(rr11k?.jsonOut ?? {});
+    check(
+      rr11k !== null && rr11k.exit === 0 && /tier annual/.test(all11k) && d11k === 1 && !all11k.includes('A'.repeat(43)),
+      `11k 正向回歸：白名單內非金鑰檔 file:（43 字合成）→rc0＋tier annual＋POST 恰一＋值零回顯（rc=${rr11k?.exit}；POST ${d11k}）`,
     );
   }
 

@@ -334,7 +334,8 @@ async function innerMain() {
 
   // ---- A10 annual 14d 正常 ----
   {
-    process.env.TACET_SECRET_ANNUAL_E2E = 'annual-e2e-token-XYZ';
+    // 合成權杖（annual 權杖形＝43 字 b64url 無 padding；送出前驗形）
+    process.env.TACET_SECRET_ANNUAL_E2E = 'annual-e2e-token-XYZ' + 'Q'.repeat(23);
     const r = await modernReq(
       sA,
       'tools/call',

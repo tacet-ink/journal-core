@@ -30,7 +30,7 @@ export const TOOL_REQUEST: Tool = {
       annual: { type: 'boolean', description: 'annual 層（14d 必填；需 annual_token_ref）' },
       annual_token_ref: {
         type: 'string',
-        description: 'annual token 參照 env:NAME 或 file:PATH（白名單；值不入本對話）',
+        description: 'annual token 參照 env:NAME 或 file:PATH（白名單；自管狀態檔拒讀；權杖形不符先拒；值不入本對話）',
       },
       out: {
         type: 'string',

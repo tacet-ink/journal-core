@@ -109,9 +109,13 @@ async function innerMain() {
   // canary（claude Q2②）：隨機值，任何 fixture 天然不該含它——掃 submit 全路徑 stdout+stderr+burn 回應
   const canary = 'CANARY-' + crypto.randomBytes(8).toString('hex');
   const secretContent = `e2e 祕密內容 ${canary}\n第 2 行（UTF-8 多行＋換行原樣）\n`;
-  const secretFile = path.join(TMP.home, '.tacet-secret', 'payload.txt');
+  // 內容來源落非 stateDir 白名單（參照拒讀面收 stateDir 子樹後，submit 內容源改走環境白名單檔）
+  const wlS = path.join(TMP.home, 'wl-s');
+  fs.mkdirSync(wlS, { recursive: true, mode: 0o700 });
+  const secretFile = path.join(wlS, 'payload.txt');
   fs.writeFileSync(secretFile, secretContent, { mode: 0o600 });
-  const annualToken = 'annual-e2e-token-XYZ';
+  // 合成權杖（annual 權杖形＝43 字 b64url 無 padding；送出前驗形）
+  const annualToken = 'annual-e2e-token-XYZ' + 'Q'.repeat(23);
 
   /** 子程序（離線面；零網路）：回 {status, stdout, stderr} */
   const child = (args, { env = {}, input } = {}) => {
@@ -405,6 +409,7 @@ async function innerMain() {
 
     // ---- S1 submit 非 TTY＝拒（子程序；零網路）----
     phase('S1 submit non-TTY');
+    process.env.TACET_SECRET_WHITELIST = wlS; // 僅 S1-S3 面在場（W1-W3 需無環境白名單態）
     {
       const r0 = await runRequest({ base, sums: sumsFile, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
       const fillLink = r0.lines.join('\n').match(FILL_RE)[1];
@@ -480,6 +485,7 @@ async function innerMain() {
       check(!r.lines.join('\n').includes(canary) && !(r.stderr ?? []).join('\n').includes(canary), 'S3 canary 零洩漏（rc5 面 stdout+stderr）');
       check(stub.countPaths((p) => p === '/api/sreq/fill') === 0, 'S3 中止零 fill 呼叫');
     }
+    delete process.env.TACET_SECRET_WHITELIST;
 
     // ---- U1 用法錯面（子程序；離線）----
     {

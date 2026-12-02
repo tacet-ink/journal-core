@@ -61,13 +61,16 @@ CLI 展開——請寫全徑（`$HOME/…` 由 shell 先展開）；文件裡的
 tacet-secret request
 
 # annual 層（效期檔位 14d；權杖走參照，永不進命令行）
+# 權杖形＝43 字 b64url（無 padding）；不合形於送出前拒（rc 4、零網路）
+# file: 參照讀檔零 trim——權杖檔用 printf '%s' 寫（勿含尾換行）
 tacet-secret request --annual --annual-token env:TACET_SECRET_ANNUAL_TOKEN --ttl 14d
 
 # 人自驗（對 live；也可 --base/--sums 指向本機／備份）
 tacet-secret verify
 
 # 投遞（預設關）：人在終端機跑，CLI 會要求輸入 slot 編號確認
-tacet-secret submit '<填寫連結>' file:$HOME/.tacet-secret/payload.txt
+# 內容檔須在白名單且避開 ~/.tacet-secret（工具狀態目錄；env TACET_SECRET_WHITELIST 或 ~/.tacet-secret/whitelist 列路徑）
+tacet-secret submit '<填寫連結>' file:$HOME/secrets/payload.txt
 
 # 部署驗證：live 站逐檔對公開部署紀錄最新一筆（任何人可自跑；exit 0/1/2 見下節）
 tacet-secret verify-site
@@ -124,10 +127,14 @@ tacet-secret --self-test
 `env:`/`file:` 參照與 `--out` 都過白名單守衛（拒＝exit 4，值零外洩）：
 
 - **file:**：`realpath` 後必落在白名單目錄內（分隔符界）或恰等白名單檔案；
-  目錄／設備／缺席／非 UTF-8 一律拒。
+  目錄／設備／缺席／非 UTF-8 一律拒。**拒讀優先**：`~/.tacet-secret/`（工具狀態
+  目錄）內一切檔案與 basename 以 `.retrieve.json` 結尾之檔（取件連結包族）一律拒讀
+  （`ref-file-reserved`）——白名單縱使涵蓋亦不讀；誠實界線：`--out` 未以 `.retrieve.json`
+  結尾之自訂落包不在拒讀族（寫入面照舊）；硬連結別名不經 realpath 解析、不在本拒讀面，
+  symlink 則以 realpath 終點判拒——能另置路徑者為同一信任域，故不另防。
 - **env:**：變數名必在白名單——`TACET_SECRET_ENV_WHITELIST`（`,` 分隔，在場即為唯一
   真相）；未設時預設規則＝名字以 `TACET_SECRET_` 開頭。值缺席或空＝拒。
-- 白名單來源（合併）：內建 `~/.tacet-secret/`（工具狀態目錄）；env
+- 白名單來源（合併）：內建 `~/.tacet-secret/`（工具狀態目錄；file: 參照拒讀，見上）；env
   `TACET_SECRET_WHITELIST`（`:` 分隔路徑）；`~/.tacet-secret/whitelist`
   （每行一路徑，`#` 註解）。
 - 誠實界線：白名單由**操作者**在 agent 啟動環境／狀態檔預設；agent 能自設的 env

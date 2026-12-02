@@ -2,7 +2,8 @@
  * request.ts — `tacet-secret request`（主路徑：把填寫連結交給人）。
  *
  * 動線（N3 在一切 API 之前——失敗＝零 API 呼叫、不給連結）：
- *   1. （annual 時）annual-token 參照解析（白名單守衛；值只進程序記憶體）
+ *   1. （annual 時）annual-token 參照解析（白名單守衛；自管金鑰/狀態檔拒讀；值只進程序記憶體）
+ *      ＋權杖驗形（43 字 b64url 無 padding；不合形＝exit 4、零網路）
  *   2. N3 三步：抓 /sreq→sha256→比對 SHA256SUMS；不符＝停、告知、不給連結（exit 1）
  *   3. A 金鑰對（core generateEnvelopeKeyPair；P-256）
  *   4. pre-POST 驗收（fail-early 零 slot 灼燒）：explicit --out 越界／已存在拒＋
@@ -43,6 +44,17 @@ export function resolveTtlMs(ttl: TtlChoice, tier: 'free' | 'annual'): number {
   }
   return TTL_MS[ttl];
 }
+
+/**
+ * annual 權杖形（server 生成式：32B random→b64url 無 padding＝43 字）。送出前驗形——
+ * 不合形於任何網路請求前拒（含 N3 抓取），值永不回顯。
+ */
+const ANNUAL_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+export function isAnnualTokenShape(v: string): boolean {
+  return ANNUAL_TOKEN_RE.test(v);
+}
+
+export const ANNUAL_TOKEN_SHAPE_REJECT = 'annual token 不合年卡權杖形（43 字 b64url、無 padding）——未送出任何請求';
 
 function b64urlJson(obj: unknown): string {
   return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
@@ -180,6 +192,10 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
     } catch (e) {
       if (e instanceof RefError) return fail(lines, 4, e.message);
       throw e;
+    }
+    // 驗形（N3 之前＝不合形零網路；值不回顯）
+    if (!isAnnualTokenShape(annualToken)) {
+      return fail(lines, 4, ANNUAL_TOKEN_SHAPE_REJECT);
     }
   }
   // 2. N3 門（交付前必跑；失敗＝不建 slot、不給連結）
