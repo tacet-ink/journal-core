@@ -1,26 +1,36 @@
 ---
 name: tacet-secret
-description: 需要某人提供密碼、API 金鑰或 token 時使用——不要讓值貼進對話。呼叫 tacet-secret 的 request 工具開一個零知識填寫 slot（填寫連結只帶公鑰，安全可交；N3 先驗 /sreq 頁對公開 SHA256SUMS）。
+description: Use when someone needs to hand you a password, API key, or token. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link carries only a public key and is safe to share; the live /sreq page is checked against the public SHA256SUMS first).
 ---
 
-# tacet-secret（request-secret）
+# tacet-secret
 
-向某人索取祕密（密碼／API 金鑰／token）時：
+When you need someone to give you a secret (password, API key, token):
 
-1. 呼叫 `request`（tacet-secret server）：
-   - 先 N3 驗 /sreq 頁對公開 repo SHA256SUMS；不符即停止、不交連結（零 API 消耗）。
-   - 通過後產生填寫連結（只帶公鑰）與本地取回連結（600）。
-   - 客戶端支援 MCP URL elicitation：客戶端代為向使用者開填充頁（增強面；使用者須同意；
-     拒絕即自動降級為交連結）。
-   - 其餘客戶端：連結直接回傳供貼上——把**填寫連結**交給你確認過的對象。
-2. 站點狀態用 `verify`：四方帳（/secret、/sreq 兩頁的 live sha256／sums sha256／verdict）。
-   MISMATCH＝verdict 結果，不是 tool 錯誤。
+1. Call `request` (tacet-secret server).
+   - It first checks the live `/sreq` page against the public `SHA256SUMS`. On a mismatch it
+     stops and gives no link (no slot, no API calls).
+   - On success it creates a fill-in link (public key only) and writes the retrieve bundle to a
+     local file (chmod 600).
+   - If your client supports MCP URL elicitation, the client asks the person to consent to
+     opening the fill-in page. If they decline, it falls back to the link.
+   - Otherwise the link is returned for pasting. Give the fill-in link only to a person you have
+     confirmed.
+2. Check the site with `verify`: for `/secret` and `/sreq`, it reports the live sha256, the
+   published sha256, and the verdict. A MISMATCH is a verdict, not a tool error.
 
-誠實界線（對使用者照實說）：
+Honest limits (tell the user plainly):
 
-- 工具只驗它自取的副本——server 可對特定瀏覽器送不同內容（擋大規模換頁，不擋對你的定向偽裝）；
-  top-level 頁無 SRI；信任錨＝公開 repo 所在的 GitHub。
-- 取回連結帶私鑰＋token：只寫本地白名單路徑（600），永不貼進對話。
-- 本 plugin 的 server 不送任何內容：投遞由持祕密者經 CLI 完成（預設關、TTY＋slot 號確認）。
-- stdio only（零遠端 MCP 裁定）：遠端 server 端做加密＝破零知識＋身分綁定衝突。
-- MCP URL elicitation 支援面依客戶端實況誠實表述（支援仍少；不支援時主路徑＝貼連結）。
+- The tool only verifies the copy it fetched. A server could send different content to a
+  specific browser; this catches site-wide replacement, not targeted spoofing.
+- The top-level pages ship no SRI; scripts loaded inside the page are not covered by the page
+  hash.
+- The trust anchor is the public GitHub repo that holds `SHA256SUMS`.
+- The retrieve link holds the decryption key and token. It is written only to a whitelisted
+  local path (chmod 600). Never paste it into the chat.
+- This server never sends a value. Delivery is done by the person holding the secret, through
+  the CLI (off by default; confirmed at a terminal by typing the slot id).
+- stdio only: a remote server would have to handle keys or values, which breaks
+  zero-knowledge.
+- MCP URL elicitation support varies by client and is limited today. Without it, the fill-in
+  link is the default path.
