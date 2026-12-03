@@ -8,17 +8,17 @@
 English：[README.md](https://github.com/tacet-ink/journal-core/blob/main/README.md)
 
 **零知識日記核心：端對端加密的筆記、用密語當身分的登入、傳輸與限流的基本元件。**
-伺服器看不到任何一個字：密語從不送上網路，金鑰包裹和加密全部在使用者這端完成。
+綁定帳號之後，伺服器看不到任何一個字：密語從不送上網路，金鑰包裹和加密全部在使用者這端完成。
 這是 [默·Tacet（tacet.ink）](https://tacet.ink) 的客戶端／伺服器端核心層，從幾個姊妹產品共用的密碼學核心抽出來，用品牌前綴參數化。
 線上示範：[tacet.ink/secret](https://tacet.ink/secret)，一次性讀取、不用帳號、端對端加密的祕密分享頁，就是用這些元件做的。
 
 ## 套件
 
-| Package | What it is | npm |
+| 套件 | 用途 | npm |
 | --- | --- | --- |
-| `@tacet-ink/journal-core` | The zero-knowledge journaling core itself: E2E encryption, passphrase-as-identity auth, transport and rate-limiting primitives. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-core) |
-| `@tacet-ink/journal-cli` | The `tacet-secret` CLI: ask AI agents for secrets without pasting values into chat (request, verify, submit). | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
-| `@tacet-ink/journal-mcp` | The `tacet-mcp` stdio MCP server (MCP name `tacet-secret`) for the same zero-knowledge flow. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-mcp) |
+| `@tacet-ink/journal-core` | 零知識日記核心本身：端對端加密、用密語當身分的登入、傳輸與限流的基本元件。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-core) |
+| `@tacet-ink/journal-cli` | `tacet-secret` CLI：讓 agent 透過一次性連結向人索取密碼、API 金鑰或 token，不必在對話裡要（request、verify、verify-site、submit）。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
+| `@tacet-ink/journal-mcp` | `tacet-mcp` stdio MCP 伺服器（MCP 名稱 `tacet-secret`），走同一套零知識流程。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-mcp) |
 
 ## 快速開始
 
@@ -52,7 +52,7 @@ English：[README.md](https://github.com/tacet-ink/journal-core/blob/main/README
    console.log(await unlocked.decrypt('note-1', blob));  // 同上
 
    try { await unlockVault('wrong passphrase', serverRecord, cfg); }
-   catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true（實際拋出的碼一律是 ERR_VAULT_WRAP_MISMATCH）
+   catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true：WRONG_PASSPHRASE 是查詢別名，實際拋出的碼是 ERR_VAULT_WRAP_MISMATCH
    ```
 
    24 詞復原套件要自己開：`{ app: 'myapp', recovery: true }`；密語打錯會拋 `VaultError`，不會吐出亂碼明文。
@@ -69,13 +69,13 @@ English：[README.md](https://github.com/tacet-ink/journal-core/blob/main/README
 - **選配元件。** 沒設定就拒絕，絕不用猜的；沒用到某個元件的產品，行為完全不受影響。
 - **明文相容通道。** `allowPlaintext` 目前預設仍開著（沒有前綴的舊明文會原樣通過，屬於未經驗證的內容）；設成 `false` 就關閉。這條通道已排定移除。
 - **限流鍵有雜湊**（0.11.1 起），鹽 `RATE_KEY_SALT` 可選；沒給鹽的話只有域分離的效果。
-- **老實說的界限。** 還沒有第三方正式稽核；密語弄丟就救不回來，這是伺服器零知識的代價。
+- **老實說的界限。** 還沒有第三方正式稽核；沒有復原套件時，密語弄丟就救不回來，這是伺服器零知識的代價。
 
 完整模型、界限和實測數字：[docs/security-design.md](https://github.com/tacet-ink/journal-core/blob/main/docs/security-design.md)。
 
 ## 安全設計
 
-`@tacet-ink/journal-core` 是 [默·Tacet（tacet.ink）](https://tacet.ink) 這個零知識日記背後的密碼學與伺服器元件層：伺服器只存密文和加鹽雜湊，永遠不知道你的密語，也看不到任何一篇筆記的內容。
+`@tacet-ink/journal-core` 是 [默·Tacet（tacet.ink）](https://tacet.ink) 這個零知識日記背後的密碼學與伺服器元件層：綁定帳號之後，伺服器只存密文和雜湊，永遠不知道你的密語，也看不到任何一篇筆記的內容。
 
 本節講設計模型和它的界限。逐位元組的格式在[格式規格](https://github.com/tacet-ink/journal-core/blob/main/docs/format-spec.md)；前綴家族整理在下方「前綴契約」節；實際的呼叫方式在下方「使用與 API」節。
 
@@ -118,7 +118,7 @@ English：[README.md](https://github.com/tacet-ink/journal-core/blob/main/README
 - **開著（預設）。** `decryptNote` 遇到沒有前綴的舊明文會原樣傳回；`makeInboundCipher` 會收下明文，超過上限（`cipherMax`）的部分截斷後再入庫。
 - **這條通道傳回的是未經驗證的內容。** 伺服器或任何傳輸層不需要任何金鑰就能寫入這條通道；它是舊版客戶端明文筆記唯一的通道。
 - **關閉（`allowPlaintext: false`，客戶端設定和伺服器端的 `CipherFormats` 都有這個欄位）。** 客戶端 `decryptNote` 對任何沒有前綴的字串一律傳回 `null`，絕不吐出明文。伺服器端 `makeInboundCipher` 對上限內的明文傳回 `null`、對超過上限的明文也傳回 `null`（截斷上限不會把假密文砍掉一半就收下；截斷一定會讓密文壞掉），對上限內純 base64 的慣例格式同樣傳回 `null`（沒有前綴＝無法驗證的內容）。關閉狀態下絕不傳回未驗證的內容。
-- **退場。** 0.7.0 之後兩個 minor 週期內完成遷移，就會移除這條通道。屆時整合產品必須二選一：明確設定 `allowPlaintext: true`（接受未驗證內容），或接受移除（舊明文讀出來是 `null`）。
+- **退場。** 原定在 0.7.0 之後兩個 minor 週期內、完成遷移後移除這條通道；到 0.11.1 為止它仍在，而且預設開啟。移除時，整合產品必須二選一：明確設定 `allowPlaintext: true`（接受未驗證內容），或接受移除（舊明文讀出來是 `null`）。
 - **對還沒遷移的產品來說，移除是無聲的**：通道直接消失，舊的明文筆記變得讀不到。升級之前請先盤點自己的明文存量。另見[金鑰輪替設計](https://github.com/tacet-ink/journal-core/blob/main/docs/rotation-design.md)第 12 節。
 
 ### 限流鍵雜湊（0.11.1 起）
@@ -166,7 +166,7 @@ English：[README.md](https://github.com/tacet-ink/journal-core/blob/main/README
 
 npm workspaces `packages/*`：
 
-- **`packages/cli`**（在本機索取祕密的 CLI）：`tacet-secret request／verify／submit`。CLI 先驗證再交付；參照一律走白名單；送出功能預設關閉；祕密的值絕不回到模型的上下文。
+- **`packages/cli`**（在本機索取祕密的 CLI）：`tacet-secret request／verify／verify-site／submit`。CLI 先驗證再交付；參照一律走白名單；送出功能預設關閉；祕密的值絕不回到模型的上下文。
 - **`packages/mcp`**（stdio MCP 伺服器）：`request` 以貼出連結為主要路徑，URL elicitation 是加強功能；`verify` 對照公開的 `SHA256SUMS` 檢查線上 `/secret` 與 `/sreq` 頁面；不提供遠端 MCP。它的 `mcpName` 是 `io.github.tacet-ink/tacet-secret`，也就是官方 MCP Registry 上的名稱（`server.json` 裡的 `name` 永遠與它一致）。另外附帶一份 Claude plugin bundle（`.claude-plugin/`＋`skills/`）。
 - **兩個套件都已上架公開 npm**（首發版本：cli 0.12.0／mcp 0.11.1；骨架階段曾是 `private: true`）。
 - **加密一律 import 本套件**；CLI 和 MCP 套件絕不自帶加密實作。
@@ -300,7 +300,7 @@ console.log(await vault.decrypt('note-1', blob));      // { title: '今天', bod
 const unlocked = await unlockVault(PASS, serverRecord, cfg);
 console.log(await unlocked.decrypt('note-1', blob));   // 同上
 try { await unlockVault('wrong passphrase', serverRecord, cfg); }
-catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true（實際丟出的碼一律是 ERR_VAULT_WRAP_MISMATCH）
+catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true：WRONG_PASSPHRASE 是查詢別名，實際拋出的碼是 ERR_VAULT_WRAP_MISMATCH
 
 // 4. 忘記密語：用 24 個詞復原（伺服器存 kit.wrappedRec＋kit.recTokenHash；詞只交給使用者抄寫）
 if (!kit) throw new Error('recovery kit missing');    // cfg 沒開 recovery 時為 null
@@ -495,7 +495,7 @@ const shareKey = await unwrapNoteKeyShare3(argon, env.wrapped, 'share-pass', env
 ## 誠實界限
 
 - **guest 時代只是混淆等級，不是端對端加密**（`K_u` 可以由 identity 推導出來）。端對端加密的承諾從綁定（隨機 noteKey）開始。
-- **明文相容通道傳回的是未驗證內容**（`allowPlaintext`，0.7.0 起）。沒設定或設成 `true` 時，`decryptNote` 對沒有前綴的舊明文原樣傳回，`makeInboundCipher` 照收明文並截斷後入庫，這些傳回值與入庫值都是**未驗證內容**（伺服器或傳輸層不需要金鑰就能寫入；這是舊版客戶端明文筆記唯一的通道）。設成 `false` 就關閉（沒有前綴的明文一律 `null`，截斷路徑一併關閉，上限內的 base64 慣例格式也是 `null`）。**退場條件**：0.7.0 之後兩個 minor 週期內完成遷移就移除；屆時整合產品必須明確設定 `allowPlaintext: true`（接受未驗證內容），或接受移除（舊明文讀出來是 `null`）；還沒遷移的整合產品不會收到任何通知（通道無聲消失＝舊明文筆記讀不到），升級前請先盤點自己的明文存量。
+- **明文相容通道傳回的是未驗證內容**（`allowPlaintext`，0.7.0 起）。沒設定或設成 `true` 時，`decryptNote` 對沒有前綴的舊明文原樣傳回，`makeInboundCipher` 照收明文並截斷後入庫，這些傳回值與入庫值都是**未驗證內容**（伺服器或傳輸層不需要金鑰就能寫入；這是舊版客戶端明文筆記唯一的通道）。設成 `false` 就關閉（沒有前綴的明文一律 `null`，截斷路徑一併關閉，上限內的 base64 慣例格式也是 `null`）。**退場條件**：原定 0.7.0 之後兩個 minor 週期內完成遷移就移除，到 0.11.1 為止仍在、預設開啟；屆時整合產品必須明確設定 `allowPlaintext: true`（接受未驗證內容），或接受移除（舊明文讀出來是 `null`）；還沒遷移的整合產品不會收到任何通知（通道無聲消失＝舊明文筆記讀不到），升級前請先盤點自己的明文存量。
 - **PIN 類保護是門檻，不是牆。** 本機鎖定和雙因子包裹的 PIN 那一段用 PBKDF2-SHA256 600k。以公開的 RTX 4090 基準（約 8.8e9 iter/s；**這是速率外推，不是實測**）估算：6 位純數字 PIN 約 68 秒（外推）、8 位數字約 1.9 小時（外推）、6 碼小寫英數約 41 小時（外推）。實測底線：在 16 核 CPU 主機上，4 位數 PIN 28.7 秒就被找出來。鎖定關卡選擇的是即時性，它不是登入 oracle 的攻防主戰場。
 - **分享金鑰的範圍。** 從 v0.3.6 起，`createShareEnvelope` 對每篇分享的筆記使用**一次性**的 `shareKey`，而且絕不可傳入帳號主金鑰。在那之前，分享包的是帳號歷來的主金鑰。這是過去的一起事故：分享時包入了帳號主金鑰，收到分享的人就能解開整個帳號。那個舊形式已經補上；舊的 blob 仍然解得開。
 - **`jr1l.` 本機包裹只是混淆等級，不是端對端加密。** `storeLocalWrap`／`loadLocalWrap`（選配的 `wrapLocal`）的 KEK 由 identity 推導、不需要密語，和 guest 時代同一個等級。它已經棄用，由開啟時上鎖（`jr1p.`／`jr2p.`，0.5.0 起提供）取代。讀取路徑照常運作（舊 blob 解得開的承諾不破）；新整合不要設定 `wrapLocal`，寫入路徑自然就會停用。
@@ -512,7 +512,7 @@ const shareKey = await unwrapNoteKeyShare3(argon, env.wrapped, 'share-pass', env
 - **Argon2id 只涵蓋 Argon2id 推導的密語指紋。** Argon2id（m=64MiB t=3 p=1）讓 GPU 離線攻擊者付出的成本約是 PBKDF2-SHA256 600k 的 10 到 20 倍（受記憶體頻寬限制；CPU 上 SHA-256d 對 Argon2id 的實測比約為 5×10⁴）。legacy PH1 的線上形式 `SHA-256(pass)`（`ph1Of`，已標 `@deprecated`；版本寫在資料裡的規則禁止在原地移除它）不受這個保護。產品的登入已經改以 Argon2id 推導的 PH1 為主要形式（先用 Argon2id PH1、記錄 legacy 命中次數、刪除舊的 ladder 列）；core 裡的 `loginRouteCore` 仍接受 legacy 的 hex64 PH1，供姊妹整合和較舊的平台使用（版本寫在資料裡）。
 - **PH1 的推導方式由各產品自行定義**（快速雜湊或 Argon2id 都可以）；本層只驗證 hex64 的格式。
 - **這裡沒有產品層。** 路由、配額、訂閱、垃圾回收和 webhook 都在各個整合產品裡。
-- **還沒有第三方正式稽核。** 密語遺失在設計上就救不回來；這是伺服器零知識的代價。
+- **還沒有第三方正式稽核。** 沒有復原套件時，密語遺失就救不回來；這是伺服器零知識的代價。
 
 深入全文（英文）：[docs/security-design.md](https://github.com/tacet-ink/journal-core/blob/main/docs/security-design.md)（Limits 一節）。
 

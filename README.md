@@ -6,18 +6,18 @@
 [![verify](https://img.shields.io/github/actions/workflow/status/tacet-ink/journal-core/verify.yml?branch=main&label=verify)](https://github.com/tacet-ink/journal-core/actions/workflows/verify.yml)
 
 **Zero-knowledge journaling core: E2E-encrypted notes, passphrase-as-identity auth, transport & rate-limiting primitives.**
-The server never sees a single word: the passphrase never crosses the wire, and all key wrapping and encryption happen client-side.
+After an account is bound, the server never sees a single word: the passphrase never crosses the wire, and all key wrapping and encryption happen client-side.
 This is the client/server primitive layer of [默·Tacet (tacet.ink)](https://tacet.ink), extracted from the cryptographic core shared by several sibling products and parameterized by brand prefixes.
 Live demo: [tacet.ink/secret](https://tacet.ink/secret), a read-once, zero-account, end-to-end encrypted secret-sharing page built on these primitives.
 
-繁體中文版：[README.zh-TW.md](https://github.com/tacet-ink/journal-core/blob/main/README.zh-TW.md)
+繁體中文版：[README.zh-TW.md](https://github.com/tacet-ink/journal-core/blob/main/docs/README.zh-TW.md)
 
 ## Packages
 
 | Package | What it is | npm |
 | --- | --- | --- |
 | `@tacet-ink/journal-core` | The zero-knowledge journaling core itself: E2E encryption, passphrase-as-identity auth, transport and rate-limiting primitives. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-core) |
-| `@tacet-ink/journal-cli` | The `tacet-secret` CLI: ask AI agents for secrets without pasting values into chat (request, verify, submit). | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
+| `@tacet-ink/journal-cli` | The `tacet-secret` CLI: lets an agent ask a person for a password, API key, or token through a one-time link instead of the chat (request, verify, verify-site, submit). | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
 | `@tacet-ink/journal-mcp` | The `tacet-mcp` stdio MCP server (MCP name `tacet-secret`) for the same zero-knowledge flow. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-mcp) |
 
 ## Quick start
@@ -52,7 +52,7 @@ Live demo: [tacet.ink/secret](https://tacet.ink/secret), a read-once, zero-accou
    console.log(await unlocked.decrypt('note-1', blob));  // same object as above
 
    try { await unlockVault('wrong passphrase', serverRecord, cfg); }
-   catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true (thrown code is always ERR_VAULT_WRAP_MISMATCH)
+   catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true: WRONG_PASSPHRASE is a lookup alias; the thrown code is ERR_VAULT_WRAP_MISMATCH
    ```
 
    A 24-word recovery kit is opt-in via `{ app: 'myapp', recovery: true }`; a wrong passphrase surfaces as a `VaultError`, never as garbage plaintext.
@@ -69,7 +69,7 @@ Full walkthrough (create → encrypt → unlock → recover → login credential
 - **Opt-in primitives.** Unconfigured means refused, never guessed; integrations that don't use a primitive are unaffected.
 - **Plaintext compatibility rail.** `allowPlaintext` is still on by default (unprefixed legacy plaintext passes through as unverified content); set it to `false` to close it. The rail is scheduled for removal.
 - **Hashed rate-limit keys** (since 0.11.1), with an optional salt `RATE_KEY_SALT`; without it the hash is domain separation only.
-- **Honest limits.** No third-party audit yet; a lost passphrase is unrecoverable by design; that is the price of server-side zero knowledge.
+- **Honest limits.** No third-party audit yet. Without the recovery kit, a lost passphrase cannot be recovered; that is the price of server-side zero knowledge.
 
 Full model, limits and benchmark numbers: [docs/security-design.md](https://github.com/tacet-ink/journal-core/blob/main/docs/security-design.md).
 
@@ -87,7 +87,7 @@ Full model, limits and benchmark numbers: [docs/security-design.md](https://gith
 | Security policy | [SECURITY.md](https://github.com/tacet-ink/journal-core/blob/main/SECURITY.md) |
 | Changelog | [CHANGELOG.md](https://github.com/tacet-ink/journal-core/blob/main/CHANGELOG.md) |
 | Release notes | [docs/RELEASE.md](https://github.com/tacet-ink/journal-core/blob/main/docs/RELEASE.md) |
-| 繁體中文 | [README.zh-TW.md](https://github.com/tacet-ink/journal-core/blob/main/README.zh-TW.md) |
+| 繁體中文 | [README.zh-TW.md](https://github.com/tacet-ink/journal-core/blob/main/docs/README.zh-TW.md) |
 
 ## License
 

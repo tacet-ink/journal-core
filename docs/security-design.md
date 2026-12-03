@@ -1,6 +1,6 @@
 # Security design
 
-`@tacet-ink/journal-core` is the cryptographic and server-primitive layer behind [默·Tacet (tacet.ink)](https://tacet.ink), a zero-knowledge journal: the server stores only ciphertext and salted hashes, and never learns your passphrase or the content of any note.
+`@tacet-ink/journal-core` is the cryptographic and server-primitive layer behind [默·Tacet (tacet.ink)](https://tacet.ink), a zero-knowledge journal: once an account is bound, the server stores only ciphertext and hashes, and never learns your passphrase or the content of any note.
 
 This document is the design model and its honest limits. Byte layouts live in the [format spec](https://github.com/tacet-ink/journal-core/blob/main/docs/format-spec.md); the prefix families are summarized in [prefix-reference.md](https://github.com/tacet-ink/journal-core/blob/main/docs/prefix-reference.md); the calls themselves are in [api-reference.md](https://github.com/tacet-ink/journal-core/blob/main/docs/api-reference.md).
 
@@ -43,7 +43,7 @@ This is an opt-out, not an opt-in: **unconfigured or `true` keeps the current co
 - **On (default).** `decryptNote` returns legacy unprefixed plaintext as-is, and `makeInboundCipher` accepts plaintext, truncating it at the cap (`cipherMax`) before storing.
 - **What the rail carries is unverified content.** The server, or any transport layer, can write into it without any key; it is the only channel for plaintext notes written by old clients.
 - **Off (`allowPlaintext: false`, on the client config and the server `CipherFormats`).** Client `decryptNote` returns `null` for any unprefixed string and never yields plaintext. Server `makeInboundCipher` returns `null` for plaintext within the cap, `null` for plaintext over the cap (the truncation cap does not halve its way into accepting fake ciphertext; truncation always breaks it), and `null` for the in-cap pure-base64 convention track (no prefix = content that cannot be verified). The closed state never returns unverified content.
-- **Retirement.** The rail is removed once migration completes, within two minor cycles after 0.7.0. At that point an integrating product must either configure `allowPlaintext: true` explicitly (accepting unverified content) or accept the removal (old plaintext reads as `null`).
+- **Retirement.** The plan was to remove the rail within two minor cycles after 0.7.0, once migration completes; as of 0.11.1 it is still present and still on by default. When it is removed, an integrating product must either configure `allowPlaintext: true` explicitly (accepting unverified content) or accept the removal (old plaintext reads as `null`).
 - **Removal is silent for products that have not migrated**: the rail simply disappears and old plaintext notes become unreadable. Inventory your own plaintext before upgrading. See also §12 of [rotation-design.md](https://github.com/tacet-ink/journal-core/blob/main/docs/rotation-design.md).
 
 ## Rate-limit key hashing (since 0.11.1)
@@ -72,4 +72,4 @@ This is an opt-out, not an opt-in: **unconfigured or `true` keeps the current co
 - **Argon2id covers only the Argon-derived passphrase fingerprint.** Argon2id (m=64MiB t=3 p=1) costs an offline GPU attacker roughly 10 to 20 times more than PBKDF2-SHA256 600k (memory-bandwidth-bound; a CPU-side measurement of SHA-256d vs Argon2id gave ≈5×10⁴). The legacy PH1 wire form `SHA-256(pass)` (`ph1Of`, marked `@deprecated`; in-band versioning forbids removing it in place) is not protected by it. Product logins have already switched to the Argon2id-derived PH1 as the primary form (Argon2id PH1 first, legacy hits counted, old ladder rows deleted); in core, `loginRouteCore` keeps accepting legacy hex64 PH1 for sibling integrations and older platforms (in-band versioning).
 - **PH1 derivation is defined by each product** (fast hash or Argon2id); this layer only validates the hex64 form.
 - **No product layer here.** Routing, quotas, subscriptions, GC and webhooks live in each integrating product.
-- **No third-party audit yet.** A lost passphrase is unrecoverable by design; that is the price of server-side zero knowledge.
+- **No third-party audit yet.** Without the recovery kit, a lost passphrase cannot be recovered; that is the price of server-side zero knowledge.

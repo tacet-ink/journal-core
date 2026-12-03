@@ -57,7 +57,7 @@ console.log(await vault.decrypt('note-1', blob));      // { title: 'Today', body
 const unlocked = await unlockVault(PASS, serverRecord, cfg);
 console.log(await unlocked.decrypt('note-1', blob));   // same as above
 try { await unlockVault('wrong passphrase', serverRecord, cfg); }
-catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true (thrown code is always ERR_VAULT_WRAP_MISMATCH)
+catch (e) { console.log(isVaultError(e, 'ERR_VAULT_WRONG_PASSPHRASE')); }  // true: WRONG_PASSPHRASE is a lookup alias; the thrown code is ERR_VAULT_WRAP_MISMATCH
 
 // 4. Forgotten passphrase: 24-word recovery (server stores kit.wrappedRec + kit.recTokenHash; the words go only to the user to write down)
 if (!kit) throw new Error('recovery kit missing');    // null when cfg does not enable recovery
