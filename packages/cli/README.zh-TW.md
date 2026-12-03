@@ -1,4 +1,4 @@
-# @tacet-ink/journal-cli — tacet-secret
+# @tacet-ink/journal-cli (tacet-secret)
 
 向別人索取密碼、API 金鑰或 token，而不必把值貼進對話。
 
@@ -16,6 +16,13 @@
 
 - 填寫頁如何運作：https://tacet.ink/sreq/guide/
 - 搭配 AI agent 使用 tacet.ink：https://tacet.ink/agents
+
+## 快速上手
+
+1. 執行 `tacet-secret request`。它先檢查線上頁面，再印出填寫連結。
+2. 把填寫連結傳給持有那個值的人。對方在瀏覽器打開、輸入值；值在瀏覽器內加密後才上傳。
+3. 對方填好後，在你自己的瀏覽器打開取件包檔案（`~/.tacet-secret/<slot_id>.retrieve.json`）裡的 `retrieve_link`。
+   值會在你的裝置上解密。這個連結只能用一次。
 
 ## 安裝
 
@@ -51,7 +58,7 @@ CLI 不會展開 `file:` 參照裡的 `~`。請寫完整路徑；`$HOME/…` 可
 
 | 指令 | 做什麼 | 誰執行 |
 | --- | --- | --- |
-| `request` | 主要用法。先檢查線上頁面、建立 slot、印出填寫連結（可以交給對方）。取件包只寫入本機檔案。 | agent |
+| `request` | 主要用法。先檢查線上頁面、建立 slot、印出填寫連結（連結本身不含祕密；只傳給持有那個值的人）。取件包只寫入本機檔案。 | agent |
 | `verify` | 對照公開 repo 的 `SHA256SUMS` 檢查線上 `/secret` 與 `/sreq` 頁面。逐頁印出線上 sha256、公開 sha256 與判定。 | 任何人 |
 | `submit` | 把檔案內容送進 slot。預設關閉：必須有人在終端機（TTY）輸入 slot id 確認。 | 人（或明確設定的 CI） |
 | `verify-site` | 把線上網站送出的每個檔案，與公開部署紀錄的最新一筆比對。 | 任何人 |
@@ -152,7 +159,7 @@ tacet-secret --self-test
 `submit` 在任何 API 呼叫之前，先要求人工確認：
 
 - 不是 TTY（agent 子程序、沒有明確設定的 CI）：直接拒絕（exit 3；零 API 呼叫；不重試）。
-- 是 TTY：印出摘要（slot id、用途、來源參照、位元組數——不含內容），並要求輸入 slot id。
+- 是 TTY：印出摘要（slot id、用途、來源參照、位元組數；不含內容），並要求輸入 slot id。
   不符就中止（exit 5）。
 - CI 用法：`--allow-non-tty --confirm-input <slot_id>`。確認寫在 pipeline 定義裡，而不是工具預設。
 - 投遞只能寫入一次。已填寫、已過期或不存在的 slot 都回傳 404，三者無法區分。
@@ -243,6 +250,9 @@ tacet-secret verify-site --log https://<鏡像>/deploy-log.jsonl   # 紀錄鏡�
    CLI 無法改變「值可能早已進過 agent 或模型上下文」這件事。
 6. **每次執行都用新的暫時金鑰。** 每次 `submit` 都會產生新的暫時金鑰對，用完即從記憶體丟棄，
    並重新隨機產生 IV。slot id 以附加驗證資料（AAD）綁進加密，送出的內容無法被重放到別的 slot。
+7. **拿到填寫連結的人都能填。** 連結本身不含祕密，但任何拿到它的人都能把值填進 slot，而且只有第一次填寫有效。
+   只傳給你要找的人，收到後也請確認內容。
+8. **取件包是本機檔案。** 權限 600、不會印出來，但以你的使用者身分執行的任何程式（包括 agent 本身）都讀得到。
 
 ## 與同類工具的差別
 

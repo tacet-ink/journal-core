@@ -1,4 +1,4 @@
-# @tacet-ink/journal-mcp — tacet-secret
+# @tacet-ink/journal-mcp (tacet-secret)
 
 索取密碼、API 金鑰或 token，而不必把值貼進對話。零知識，只走 stdio。
 
@@ -14,10 +14,19 @@
 使用同一批元件：頁面檢查、參照與白名單、取件包、request 邏輯。所有加密都來自
 [`@tacet-ink/journal-core`](https://github.com/tacet-ink/journal-core)（MIT，開源）。
 
-沒有 `submit` 工具。值的投遞由持有者本人透過 CLI 完成（預設關閉；需要在終端機確認）。
+沒有 `submit` 工具：這個 server 永遠不送出值。持有者在瀏覽器的填寫頁輸入值即可；
+也可以改用 CLI 的 `submit`（預設關閉；需要在終端機確認）。
 
 - 填寫頁如何運作：https://tacet.ink/sreq/guide/
 - 搭配 AI agent 使用 tacet.ink：https://tacet.ink/agents
+
+## 快速上手
+
+1. 把 server 加進你的用戶端（見下方「用戶端設定」）。
+2. 請 agent 提出取得祕密的需求。它會呼叫 `request`：先檢查線上頁面，回傳填寫連結。
+   把連結傳給持有那個值的人；對方在瀏覽器輸入值。
+3. 對方填好後，在你自己的瀏覽器打開取件包檔案（路徑會列在工具結果中）裡的 `retrieve_link`。
+   值會在你的裝置上解密。這個連結只能用一次。
 
 ## 用戶端設定
 
@@ -128,6 +137,9 @@ MISMATCH 是判定結果，不是工具錯誤（`isError` 一律為 false）。
    頁面內載入的 script 不在頁面雜湊的涵蓋範圍內。
 3. **信任的根基是公開的 GitHub repo。** 頁面檢查比對的是公開 repo 的 `SHA256SUMS`。
    如果該 repo 本身被改動（例如 `SHA256SUMS` 被修改），本工具無法察覺。
+4. **拿到填寫連結的人都能填。** 連結本身不含祕密，但任何拿到它的人都能把值填進 slot，而且只有第一次填寫有效。
+   只傳給你要找的人，收到後也請確認內容。
+5. **取件包是本機檔案。** 權限 600、不會印出來，但以你的使用者身分執行的任何程式（包括 agent 本身）都讀得到。
 
 另外：**URL elicitation 是否可用取決於用戶端。** 目前支援的用戶端不多。不支援時，預設就是
 填寫連結，功能不受影響；開啟頁面只是比較方便。

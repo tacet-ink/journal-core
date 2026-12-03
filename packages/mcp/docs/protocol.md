@@ -1,4 +1,4 @@
-# tacet-secret MCP server — protocol notes
+# tacet-secret MCP server: protocol notes
 
 This page describes how the `@tacet-ink/journal-mcp` server speaks MCP. For setup and tool
 usage, see the [README](../README.md).

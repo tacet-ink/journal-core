@@ -1,4 +1,4 @@
-# @tacet-ink/journal-mcp — tacet-secret
+# @tacet-ink/journal-mcp (tacet-secret)
 
 Ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge, stdio only.
 
@@ -17,11 +17,21 @@ check, references and whitelist, the retrieve bundle, and the request logic. All
 comes from [`@tacet-ink/journal-core`](https://github.com/tacet-ink/journal-core) (MIT, open
 source).
 
-There is no `submit` tool. Delivering a value is done by the person who holds it, through the
-CLI (off by default; needs confirmation at a terminal).
+There is no `submit` tool: this server never sends a value. The person who holds the value
+types it into the fill-in page in their browser. They can also use the CLI's `submit` instead
+(off by default; needs confirmation at a terminal).
 
 - How the fill-in page works: https://tacet.ink/sreq/guide/
 - Using tacet.ink with AI agents: https://tacet.ink/agents
+
+## Quick start
+
+1. Add the server to your client (see Client setup below).
+2. Ask your agent to request the secret. It calls `request`, which checks the live page and
+   returns a fill-in link. Send the link to the person who holds the value; they type it in
+   their browser.
+3. When they are done, open the `retrieve_link` from the bundle file (its path is in the tool
+   result) in your own browser. The value is decrypted on your device. The link works once.
 
 ## Client setup
 
@@ -142,6 +152,11 @@ server supports two protocol eras: the modern flow (spec 2026-07-28) and the leg
 3. **The trust anchor is the public GitHub repo.** The page check compares against the public
    repo's `SHA256SUMS`. If that repo itself is changed (for example, a modified `SHA256SUMS`),
    this tool cannot tell.
+4. **Anyone with the fill-in link can fill the slot.** The link holds no secret, but whoever
+   has it can put a value into the slot, and only the first fill counts. Send it only to the
+   person you mean, and check what you receive.
+5. **The retrieve bundle is a local file.** It is chmod 600 and never printed, but any process
+   running as your user, including the agent itself, can read it.
 
 Also: **URL elicitation support depends on the client.** Few clients support it today. Without
 it, the fill-in link is the default path and nothing is lost; opening the page is a

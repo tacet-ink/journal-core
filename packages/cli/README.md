@@ -1,4 +1,4 @@
-# @tacet-ink/journal-cli — tacet-secret
+# @tacet-ink/journal-cli (tacet-secret)
 
 Ask someone for a password, API key, or token without the value being pasted into chat.
 
@@ -16,6 +16,15 @@ All cryptography comes from [`@tacet-ink/journal-core`](https://github.com/tacet
 
 - How the fill-in page works: https://tacet.ink/sreq/guide/
 - Using tacet.ink with AI agents: https://tacet.ink/agents
+
+## Quick start
+
+1. Run `tacet-secret request`. It checks the live page, then prints a fill-in link.
+2. Send the fill-in link to the person who holds the value. They open it in a browser and type
+   the value; the browser encrypts it before upload.
+3. When they are done, open the `retrieve_link` from the bundle file
+   (`~/.tacet-secret/<slot_id>.retrieve.json`) in your own browser. The value is decrypted on
+   your device. The link works once.
 
 ## Install
 
@@ -54,7 +63,7 @@ of the state directory, not a reference you should type.
 
 | Command | What it does | Who runs it |
 | --- | --- | --- |
-| `request` | Main path. Checks the live page, creates a slot, prints the fill-in link (safe to hand out). The retrieve bundle goes to a local file only. | The agent |
+| `request` | Main path. Checks the live page, creates a slot, prints the fill-in link (it contains no secret; send it only to the person who holds the value). The retrieve bundle goes to a local file only. | The agent |
 | `verify` | Checks the live `/secret` and `/sreq` pages against `SHA256SUMS` in the public repo. Prints, per page, the live sha256, the published sha256, and the verdict. | Anyone |
 | `submit` | Delivers the contents of a file into a slot. Off by default: a person must confirm the slot id at a terminal (TTY). | A person (or CI, explicitly) |
 | `verify-site` | Compares every file the live site serves against the latest entry of the public deployment log. | Anyone |
@@ -141,7 +150,7 @@ people to run themselves.
 `env:` and `file:` references and `--out` all go through the whitelist. A refusal is exit 4,
 and the value is never shown.
 
-- `file:` — after `realpath`, the path must be inside a whitelisted directory (bounded by the
+- `file:`: after `realpath`, the path must be inside a whitelisted directory (bounded by the
   path separator) or equal a whitelisted file. Directories, devices, missing files, and
   non-UTF-8 content are refused.
 - Reserved files are refused for reading even if whitelisted: anything under
@@ -150,7 +159,7 @@ and the value is never shown.
   Limits of this rule: a custom `--out` name that does not end in `.retrieve.json` is not
   covered; hard links are not resolved by `realpath`; symlinks are judged by their target.
   Anyone who can place files at other paths is already in the same trust domain.
-- `env:` — the variable name must be whitelisted. If `TACET_SECRET_ENV_WHITELIST` is set
+- `env:`: the variable name must be whitelisted. If `TACET_SECRET_ENV_WHITELIST` is set
   (comma-separated), it is the only list. Otherwise the default rule allows names that start
   with `TACET_SECRET_`. A missing or empty value is refused.
 - Whitelist sources (merged): the built-in `~/.tacet-secret/` (state directory; reading files
@@ -167,7 +176,7 @@ and the value is never shown.
 
 - Not a TTY (agent subprocess, CI without explicit flags): refused immediately (exit 3; zero
   API calls; zero retries).
-- TTY: prints a summary (slot id, purpose, source reference, byte count — zero content) and
+- TTY: prints a summary (slot id, purpose, source reference, byte count; zero content) and
   asks you to type the slot id. A mismatch aborts (exit 5).
 - In CI: `--allow-non-tty --confirm-input <slot_id>`. The confirmation then lives in the
   pipeline definition, not in a tool default.
@@ -285,6 +294,11 @@ finding; fetch errors are still listed.
    from memory afterwards, and draws a fresh random IV. The slot id is bound into the
    encryption as additional authenticated data (AAD), so a delivered payload cannot be
    replayed into a different slot.
+7. **Anyone with the fill-in link can fill the slot.** The link holds no secret, but whoever
+   has it can put a value into the slot, and only the first fill counts. Send it only to the
+   person you mean, and check what you receive.
+8. **The retrieve bundle is a local file.** It is chmod 600 and never printed, but any process
+   running as your user, including the agent itself, can read it.
 
 ## How this differs
 

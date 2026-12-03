@@ -1,6 +1,6 @@
 ---
 name: tacet-secret
-description: Use when someone needs to hand you a password, API key, or token. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link carries only a public key and is safe to share; the live /sreq page is checked against the public SHA256SUMS first).
+description: Use when someone needs to hand you a password, API key, or token. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link contains no secret, only a public key; send it only to the person who holds the value. The live /sreq page is checked against the public SHA256SUMS first.)
 ---
 
 # tacet-secret
@@ -28,8 +28,9 @@ Honest limits (tell the user plainly):
 - The trust anchor is the public GitHub repo that holds `SHA256SUMS`.
 - The retrieve link holds the decryption key and token. It is written only to a whitelisted
   local path (chmod 600). Never paste it into the chat.
-- This server never sends a value. Delivery is done by the person holding the secret, through
-  the CLI (off by default; confirmed at a terminal by typing the slot id).
+- This server never sends a value. The person holding the secret types it into the fill-in page
+  in their browser (or uses the CLI's `submit`, which is off by default and needs confirmation
+  at a terminal).
 - stdio only: a remote server would have to handle keys or values, which breaks
   zero-knowledge.
 - MCP URL elicitation support varies by client and is limited today. Without it, the fill-in

@@ -1,7 +1,7 @@
 {
   "name": "@tacet-ink/journal-cli",
   "version": "0.12.5",
-  "description": "tacet-secret — ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge CLI: verify the live page against public SHA256SUMS before handing out a fill-in link; request, verify, submit, verify-site.",
+  "description": "tacet-secret: ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge CLI that checks the live page against public SHA256SUMS before handing out a fill-in link. Commands: request, verify, submit, verify-site.",
   "keywords": [
     "mcp",
     "model-context-protocol",
