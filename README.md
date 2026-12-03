@@ -5,7 +5,7 @@
 [![node](https://img.shields.io/node/v/%40tacet-ink%2Fjournal-core.svg)](https://github.com/tacet-ink/journal-core/blob/main/package.json)
 [![verify](https://img.shields.io/github/actions/workflow/status/tacet-ink/journal-core/verify.yml?branch=main&label=verify)](https://github.com/tacet-ink/journal-core/actions/workflows/verify.yml)
 
-**Zero-knowledge journaling core — E2E-encrypted notes, passphrase-as-identity auth, transport & rate-limiting primitives.**
+**Zero-knowledge journaling core: E2E-encrypted notes, passphrase-as-identity auth, transport & rate-limiting primitives.**
 The server never sees a single word: the passphrase never crosses the wire, and all key wrapping and encryption happen client-side.
 This is the client/server primitive layer of [默·Tacet (tacet.ink)](https://tacet.ink), extracted from the cryptographic core shared by several sibling products and parameterized by brand prefixes.
 Live demo: [tacet.ink/secret](https://tacet.ink/secret), a read-once, zero-account, end-to-end encrypted secret-sharing page built on these primitives.
@@ -22,7 +22,7 @@ Live demo: [tacet.ink/secret](https://tacet.ink/secret), a read-once, zero-accou
 
 ## Quick start
 
-1. **Install.** Requires Node ≥ 24.7 (the built-in `node:crypto` carries Argon2id, so no loader injection is needed). The package ships compiled ESM in `dist/`, so the code runs directly — no bundler, no strip-types flag.
+1. **Install.** Requires Node ≥ 24.7 (the built-in `node:crypto` carries Argon2id, so no loader injection is needed). The package ships compiled ESM in `dist/`, so the code runs directly: no bundler, no strip-types flag.
 
    ```sh
    npm install @tacet-ink/journal-core
@@ -63,13 +63,13 @@ Full walkthrough (create → encrypt → unlock → recover → login credential
 
 - **Two key eras.** Before an account is bound, notes use a client-derived key `K_u = SHA-256(guestKdfPrefix ‖ identity)` (obfuscation-grade); after binding, a random 256-bit noteKey wrapped by the passphrase KEK and the recovery KEK. E2E starts at binding.
 - **The passphrase never crosses the wire.** Only a client-side hash form, PH1, is sent; the server stores `PH2 = SHA-256(PH1)`.
-- **In-band versioning.** Payload layout and KDF are defined by configurable version prefixes. Upgrades always add a new prefix, old prefixes keep decrypting forever, and cross-prefix calls return `null` — they never throw or downgrade.
+- **In-band versioning.** Payload layout and KDF are defined by configurable version prefixes. Upgrades always add a new prefix, old prefixes keep decrypting forever, and cross-prefix calls return `null`; they never throw or downgrade.
 - **Tamper-evidence.** Every AES-GCM operation binds additional authenticated data (AAD), e.g. a ciphertext to its record id, so records cannot be shuffled between notes.
 - **Extractable rule.** Any key that must be wrapped is imported with `extractable=true`; KEK and guest keys are never extractable.
 - **Opt-in primitives.** Unconfigured means refused, never guessed; integrations that don't use a primitive are unaffected.
 - **Plaintext compatibility rail.** `allowPlaintext` is still on by default (unprefixed legacy plaintext passes through as unverified content); set it to `false` to close it. The rail is scheduled for removal.
 - **Hashed rate-limit keys** (since 0.11.1), with an optional salt `RATE_KEY_SALT`; without it the hash is domain separation only.
-- **Honest limits.** No third-party audit yet; a lost passphrase is unrecoverable by design — the price of server-side zero knowledge.
+- **Honest limits.** No third-party audit yet; a lost passphrase is unrecoverable by design; that is the price of server-side zero knowledge.
 
 Full model, limits and benchmark numbers: [docs/security-design.md](https://github.com/tacet-ink/journal-core/blob/main/docs/security-design.md).
 
@@ -91,7 +91,7 @@ Full model, limits and benchmark numbers: [docs/security-design.md](https://gith
 
 ## License
 
-MIT — see [LICENSE](https://github.com/tacet-ink/journal-core/blob/main/LICENSE). Security contact: security@tacet.ink; reporting process: [SECURITY.md](https://github.com/tacet-ink/journal-core/blob/main/SECURITY.md). Version history: [CHANGELOG.md](https://github.com/tacet-ink/journal-core/blob/main/CHANGELOG.md).
+MIT; see [LICENSE](https://github.com/tacet-ink/journal-core/blob/main/LICENSE). Security contact: security@tacet.ink; reporting process: [SECURITY.md](https://github.com/tacet-ink/journal-core/blob/main/SECURITY.md). Version history: [CHANGELOG.md](https://github.com/tacet-ink/journal-core/blob/main/CHANGELOG.md).
 
 ## Trademark
 

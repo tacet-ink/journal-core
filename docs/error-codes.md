@@ -15,7 +15,7 @@ Three layers throw codes: the low-level client primitives (`client/`), the high-
 | `ERR_SHARE_NOT_CONFIGURED` | `wrapNoteKeyShare` without `wrapShare` configured |
 | `ERR_LOCAL_NOT_CONFIGURED` | `encryptLocal` without `cipherLocal` configured |
 | `ERR_ATTACH_NOT_CONFIGURED` | `encryptAttach` without `cipherAttach` configured |
-| `ERR_PIN_EMPTY` | `wrapNoteKeyDual/3/4` given an empty PIN (≠ unconfigured — kept as a separate meaning) |
+| `ERR_PIN_EMPTY` | `wrapNoteKeyDual/3/4` given an empty PIN (≠ unconfigured; kept as a separate meaning) |
 | `ERR_PINLOCK_NOT_CONFIGURED` | pinlock missing any of its three fields |
 | `ERR_PINLOCK_EMPTY` | pinlock given an empty PIN |
 | `ERR_REC_CFG_PARTIAL` | `wrapRec` / `recKekHkdf` partially configured (the pairing gate refuses to write) |
@@ -25,19 +25,19 @@ Three layers throw codes: the low-level client primitives (`client/`), the high-
 | `ERR_JR4W_NOT_CONFIGURED` | `wrapNoteKey4` without `wrap4` configured |
 | `ERR_JR4D_NOT_CONFIGURED` | `wrapNoteKeyDual4` without `wrapDual4` configured |
 | `ERR_ARGON2_TAGLEN` | Argon2id carrier returned a tag that is not 32 bytes (carrier contract) |
-| `ERR_ARGON2_UNAVAILABLE` | No Argon2id carrier (Node < 24.7 and no hash-wasm injected — no fallback) |
+| `ERR_ARGON2_UNAVAILABLE` | No Argon2id carrier (Node < 24.7 and no hash-wasm injected; no fallback) |
 
 ## High-level Vault API (`client/vault`)
 
-The low-level primitives are unchanged (they throw `'ERR_*'` string errors, and unwrap calls always return `null` — that mixed behavior stays). Translation happens only at the `vault.ts` / `argon-auto.ts` boundary: the high-level API always throws `VaultError`, and callers branch on `code`, never on the message.
+The low-level primitives are unchanged (they throw `'ERR_*'` string errors, and unwrap calls always return `null`; that mixed behavior stays). Translation happens only at the `vault.ts` / `argon-auto.ts` boundary: the high-level API always throws `VaultError`, and callers branch on `code`, never on the message.
 
-Failures deliberately do not distinguish "wrong passphrase" from "tampered ciphertext" (both are the same GCM failure — distinguishing them would create an oracle).
+Failures deliberately do not distinguish "wrong passphrase" from "tampered ciphertext" (both are the same GCM failure; distinguishing them would create an oracle).
 
 `VaultError` (`e.code`) plus the type guard `isVaultError(e, code?)`: 14 thrown codes + 1 query alias.
 
 | Code | Thrown when |
 | --- | --- |
-| `ERR_VAULT_CONFIG` | Config field missing or malformed (`app`, `cipher`, `argon.wrap4`, the two recovery fields as one unit…) — an opt-in that is not configured is refused |
+| `ERR_VAULT_CONFIG` | Config field missing or malformed (`app`, `cipher`, `argon.wrap4`, the two recovery fields as one unit…); an opt-in that is not configured is refused |
 | `ERR_VAULT_BAD_RECORD` | `serverRecord` missing its `wrapped`/`salt` fields or the wrong shape (no guessing) |
 | `ERR_VAULT_WRAP_UNKNOWN` | The `wrapped` prefix belongs to no configured family (unknown generation / another product's prefix) |
 | `ERR_VAULT_WRAP_MISMATCH` | Family recognized but unwrapping failed: wrong passphrase / PIN, or a tampered wrap (deliberately not distinguished) |
