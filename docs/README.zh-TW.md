@@ -453,7 +453,7 @@ const shareKey = await unwrapNoteKeyShare3(argon, env.wrapped, 'share-pass', env
 
 低階元件維持原樣（丟出 `'ERR_*'` 字串錯誤，unwrap 類呼叫一律傳回 `null`；這種混合行為照舊）。轉譯只發生在 `vault.ts`／`argon-auto.ts` 的邊界：高階 API 一律丟出 `VaultError`，呼叫端依 `code` 分流，絕不比對錯誤訊息。
 
-失敗時刻意不區分「密語錯」和「密文被竄改」（兩者是同一種 GCM 失敗）。同一個碼不細分＝防側頻道（side-channel）：分開回報，就等於給攻擊者一個 oracle。
+失敗時刻意不區分「密語錯」和「密文被竄改」（兩者是同一種 GCM 失敗）。同一個碼不細分＝防側通道（side-channel）：分開回報，就等於給攻擊者一個 oracle。
 
 `VaultError`（`e.code`）加上型別守衛 `isVaultError(e, code?)`：14 個會丟出的碼＋1 個查詢別名。
 
