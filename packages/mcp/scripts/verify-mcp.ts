@@ -624,13 +624,13 @@ process.exit(1);
     );
     check(
       releaseText.includes('PR merge 後推新 tag') &&
-        releaseText.includes('順序鐵律：tag 先於 PR merge＝紅') &&
-        releaseText.includes('tag 一律在 PR merge 後推') &&
+        releaseText.includes('tag 與 merge 的順序：建議先 merge PR') &&
+        releaseText.includes('再對 main 上的 commit 推 tag') &&
         releaseText.includes('禁 rerun 11-16 兩條舊 run'),
-      '8i 發行順序鐵律在場（RELEASE 動線句＋tag 順序鐵律三句；內部交接檔移出公開 repo 後全錨 RELEASE.md）',
+      '8i 發行順序錨在場（RELEASE 動線句＋tag 順序建議句）',
       {
         release: releaseText.includes('PR merge 後推新 tag'),
-        orderRule: releaseText.includes('順序鐵律：tag 先於 PR merge＝紅') && releaseText.includes('tag 一律在 PR merge 後推'),
+        orderRule: releaseText.includes('tag 與 merge 的順序：建議先 merge PR') && releaseText.includes('再對 main 上的 commit 推 tag'),
         noRerun: releaseText.includes('禁 rerun 11-16 兩條舊 run'),
       },
     );

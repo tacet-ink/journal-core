@@ -56,7 +56,7 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
 
 0.11.0 時點（11-16）兩個新包的 tag 已推，但 run 在 OIDC 步驟紅；**舊 run 禁 rerun**，首發改走本表的新 tag。
 
-- tag 順序鐵律：tag 先於 PR merge＝紅；tag 一律在 PR merge 後推；禁 rerun 11-16 兩條舊 run。
+- tag 與 merge 的順序：建議先 merge PR，再對 main 上的 commit 推 tag。先推 tag 也能正常發布，但 PR 若之後用 squash 併入，tag 指向的 commit 不會出現在 main 的歷史裡。禁 rerun 11-16 兩條舊 run。
 
 歷史版本 0.1.0-0.10.0：以 `git tag` 和 `npm view @tacet-ink/journal-core versions` 對照（0.1.0-0.1.2 沒有 tag，因為「推 tag 才發布」的做法從 0.1.3 才開始；npm 上的 0.4.1 沒有對應 tag，是早期手動發布留下的，不補 tag）。
 

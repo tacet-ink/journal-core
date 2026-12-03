@@ -444,13 +444,13 @@ function scanSet(text: string, set: string): { line: number; ch: string }[] {
 
 {
   // Escaped so this source stays ASCII; at run time the strings equal the sentences in
-  // docs/RELEASE.md. In order: the release flow (push the new tag after PR merge), the tag
-  // ordering rule (tag before PR merge is red), tags are always pushed after PR merge, and
-  // the two 11-16 runs must not be rerun.
+  // docs/RELEASE.md. In order: the release flow (push the new tag after PR merge), the
+  // suggested tag ordering (merge the PR first, then push the tag to the main commit),
+  // and the two 11-16 runs must not be rerun.
   const anchors = [
     'PR merge \u5f8c\u63a8\u65b0 tag',
-    '\u9806\u5e8f\u9435\u5f8b\uff1atag \u5148\u65bc PR merge\uff1d\u7d05',
-    'tag \u4e00\u5f8b\u5728 PR merge \u5f8c\u63a8',
+    'tag \u8207 merge \u7684\u9806\u5e8f\uff1a\u5efa\u8b70\u5148 merge PR',
+    '\u518d\u5c0d main \u4e0a\u7684 commit \u63a8 tag',
     '\u7981 rerun 11-16 \u5169\u689d\u820a run',
   ];
   const release = textOf('docs/RELEASE.md');
