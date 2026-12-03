@@ -1,7 +1,8 @@
 # rotateNoteKey 主鑰輪替設計（階段 1，doc-only）
 
-> **狀態**：第一階段設計已定稿；外部決定者已就所有決策點拍板，全採本文件建議案（R1-R9＋R2a/R2b），作為階段 2 的實施依據。階段 2 的工作（server＋client 實作、tacet 接線、進度 UI、部署窗）**不在本文件範圍**，依 §11 分批進行。
+> **狀態**：第一階段設計已定稿；維護者已決定所有決策點都採用本文件的建議（R1-R9＋R2a/R2b），作為階段 2 的實施依據。階段 2 的工作（server＋client 實作、tacet 接線、進度 UI、部署窗）**不在本文件範圍**，依 §11 分批進行。
 > **來源**：外部安全審查的 J4 項（主鑰無輪替）、J3 項（本機 PIN 鎖實測強度）、J9 項（jr1l. deprecated）與 D1 項（文件數字校正）促成本設計；J4 也是 J1 既有分享真正止血的前提（審查原文：「只撤銷舊分享沒有用，要靠 J4 的主鑰輪替才能真正收回」）。
+> **編號**：J、D 開頭的是那次外部安全審查的項目：J1＝單篇分享會交出整個帳號主鑰；J3＝本機 PIN 鎖強度不足（6 位數字約 1 分鐘可破）；J4＝沒有主鑰輪替；J8＝加密匯出和綁定包裹只用 PBKDF2；J9＝jr1l. 本機包裹棄用；D1＝文件數字和實測不符。R 開頭的是本文件的決策點，見 §9。
 > **決策點總表**見 §9；全部決策點（R1-R9＋R2a/R2b）已定案，階段 2 以 §9 表為準。
 > **通用前提**（全文適用，不逐段重述）：帶內版本化＝KDF/契約升級＝換新前綴，舊前綴照解、永不改語意；unwrap/decrypt 任何不符回 `null` 不拋；extractable 規則（noteKey 輸出恆 extractable=true、KEK nonextractable）；cfg 選配（未配置＝API 拒絕，兄弟 fork 零影響）；server 零知識（不碰金鑰本體／密文，只搬運包裹與密文；**kid/stage 明文欄例外**，§3.3／§9 R6）。
 
@@ -43,7 +44,7 @@
 | `storeLocalWrap`／`loadLocalWrap`（jr1l.） | note-crypto.ts | 本機 session 包裹；**混淆級**（J9），輪替面＝重包或清除，不升強度（§10） |
 | doPush（BATCH=25 `/notes/batch`） | tacet sync.ts | 批次重寫推送的參考形（§4.3） |
 | `/notes/batch` version CAS | tacet backend notes.ts | 現行守衛＝**LWW 位序**（`version<?`：低版本重放 no-op；高版本覆蓋；同/低＝`ERR_VERSION_CONFLICT` 回帶現值）＝**已具備**輪替需要的防併發覆寫面（§4.1） |
-| rekey wire（`wrapped`/`salt`/kit 三態語句） | tacet backend auth.ts | 包裹更新動線的參考形；`KIT_ONLY` 三態＝「只換套件不動憑證」先例（§4.2） |
+| rekey wire（`wrapped`/`salt`/kit 三態語句） | tacet backend auth.ts | 包裹更新流程的參考形；`KIT_ONLY` 三態＝「只換套件不動憑證」先例（§4.2） |
 
 ## 3. 金鑰識別與過渡契約
 
@@ -81,11 +82,11 @@ KeyEntry = {
     salt: string
     wrappedRec?: string      // 有復原套件時
   }
-  // PIN 形包裹**不入 ring**：jr2p./jr2q. 只以獨立本機 LS key 存在（§5.1 雙包裹動線、§7.1／§7.3）
+  // PIN 形包裹**不入 ring**：jr2p./jr2q. 只以獨立本機 LS key 存在（§5.1 雙包裹流程、§7.1／§7.3）
 }
 ```
 
-- **持久化**：server 端＝新 migration（§4.2，`users` 表）：`users.keyring`＝**opaque blob**（client 序列化的 ring JSON 的 base64，server 不解析金鑰／密文）＋**kid/stage 明文欄**（kid 非秘密，§3.1；server 讀它只為完成 finish 校驗，§4.2；零知識承諾＝不碰金鑰本體與密文，並非完全不解析，§9 R6）；client 端＝per-account localStorage（沿用 `tacet_keyring:<acc>` 形式，per-device 鏡像，以 server blob 為準：新裝置登入拉 server ring 重建本地鏡像，與 held-key 載入同動線）。
+- **持久化**：server 端＝新 migration（§4.2，`users` 表）：`users.keyring`＝**opaque blob**（client 序列化的 ring JSON 的 base64，server 不解析金鑰／密文）＋**kid/stage 明文欄**（kid 非秘密，§3.1；server 讀它只為完成 finish 校驗，§4.2；零知識承諾＝不碰金鑰本體與密文，並非完全不解析，§9 R6）；client 端＝per-account localStorage（沿用 `tacet_keyring:<acc>` 形式，per-device 鏡像，以 server blob 為準：新裝置登入拉 server ring 重建本地鏡像，與 held-key 載入同流程）。
 - **ring 上限**：恆 ≤2 entries（active＋至多 1 個待退場）。`addEntry` 超限＝`ERR_RING_FULL`（先退場舊鑰再加新鑰；輪替是串行動作，並行輪替禁）。
 - **retire（退場）**：§5.4 收斂後，`retireKey(legacy)`＝從 ring 移除 legacy entry＋**同步**寫 server ring 欄（舊包裹欄清除＝§4.2 二階段）。收斂已驗＝全篇 active 鑰解得（§5.4 判據）；殘留 `jr1b.` 不等於損失：**active 鑰解不開的** jr1b. 篇（真 legacy 鑰加密）退場後＝該篇對主人不可解＝資料損失告警面，UI 明示；active 鑰解得開的 jr1b. 篇（舊 App 新寫，§4.2）＝正常，不受退場影響。
 
@@ -104,12 +105,12 @@ KeyEntry = {
 
 動機：ring blob 與逐篇重寫之間存在時間窗。若 ring 先更新而篇未輪完，**新裝置**登入（拉到新 ring）遇到殘留 `jr1b.` 篇→ring 已無 legacy→不可解。故：
 
-- **recToken 來源（補上契約缺口）**：recToken＝24 詞 BIP39 復原套件，使用者抄錄後**裝置零持久化**（已核對 kit-words 實作：Onboarding 抄錄動線不留 recToken）；client 端在輪替時**無法自行取得**，來源必須由使用者提供。三案：
-  1. **輪替時要求使用者出示套件**（建議案；出發點同 §9「存量 PIN 殘面」列＝非強制引導：出示＝使用者在場的確認動線，非強制變更）；
+- **recToken 來源（補上契約缺口）**：recToken＝24 詞 BIP39 復原套件，使用者抄錄後**裝置零持久化**（已核對 kit-words 實作：Onboarding 抄錄流程不留 recToken）；client 端在輪替時**無法自行取得**，來源必須由使用者提供。三案：
+  1. **輪替時要求使用者出示套件**（建議案；出發點同 §9「存量 PIN 殘面」列＝非強制引導：出示＝使用者在場的確認流程，非強制變更）；
   2. 輪替時強制重發新套件（新 recToken；舊套件失效＝R9 重發案內含）；
   3. 明示 finish 後舊套件失效（不重包 wrappedRec；忘密語者鎖死面＝與 R9 方向相反，不建議）。
-  **本文列出三案與建議案，交由外部決定者併入 R9 決策點拍板（已拍板採建議案）**；階段 2 以此為準。**實作者注意（明文）**：不要求出示，就做不出階段 A 新 entry 的 `wrappedRec` 與階段 B 重包；漏問套件＝finish 後復原路徑靜默失效（忘密語者鎖死），與 R9「不重發＝舊套件永久有效」方向相反。
-- **階段 A（rotate_start）**：client 產生新 kid＋新鑰＋全套新包裹面（`wrappedRec` 依上案動線取得 recToken）→POST 新動線（tacet：`/auth/rotate` 或 rekey wire 擴欄，端點形於階段 2 決定；core 不承載 server 路由，此為 tacet 面）。server 行為＝**ring 欄寫入 {legacy, newkid}**（legacy 保留）＋`wrapped_key`/`salt` 等現行包裹欄**指向新鑰面**（新裝置登入即拿新鑰包裹；舊裝置 ring 未同步前仍用舊鑰，互不干擾）。
+  **本文列出三案和建議案，併入決策點 R9 由維護者決定（已決定採建議案）**；階段 2 以此為準。**實作者注意（明文）**：不要求出示，就做不出階段 A 新 entry 的 `wrappedRec` 與階段 B 重包；漏問套件＝finish 後復原路徑靜默失效（忘密語者鎖死），與 R9「不重發＝舊套件永久有效」方向相反。
+- **階段 A（rotate_start）**：client 產生新 kid＋新鑰＋全套新包裹面（`wrappedRec` 依上案流程取得 recToken）→POST 新流程（tacet：`/auth/rotate` 或 rekey wire 擴欄，端點形於階段 2 決定；core 不承載 server 路由，此為 tacet 面）。server 行為＝**ring 欄寫入 {legacy, newkid}**（legacy 保留）＋`wrapped_key`/`salt` 等現行包裹欄**指向新鑰面**（新裝置登入即拿新鑰包裹；舊裝置 ring 未同步前仍用舊鑰，互不干擾）。
   - **冪等**：同 kid 重發＝同值覆寫；不同 kid 且 ring 已有待退場鑰＝拒（`ERR_ROTATION_IN_PROGRESS`）。
 - **階段 B（rotate_finish）**：§5.4 收斂驗證通過後，client POST finish→server 行為＝**ring blob＝{newkid}**（legacy entry 移除；`wrapped_key`/`salt` 現值欄階段 A 已指新鑰，零動）＋`wrapped_rec` 重包＝同一 recToken 新包（**注意：同一 recToken 重包不關閉已外流的舊套件管道**；管道關閉＝**R9**，§1.1／§12）。
   - **finish 的 server 端校驗（零知識前提下可做的最小範圍）**：kid/stage 明文欄匹配（ring 欄 current=={legacy,newkid}＋kid 匹配；kid 非秘密，§3.1／§9 R6，不違零知識）；**server 不驗篇數**（無密文解析能力）＝收斂驗證是 **client 職責**（§5.4，判據＝active 鑰面），finish 只收 client 的收斂聲明。finish 後 server **拒收 legacy 前綴族寫入**（零知識可做：只驗前綴形，不碰密文。拒收範圍＝前綴族 × 退場 kid 集：`jr1b.`／`jr1c.`＋`jr2b.<retired-kid>.`／`jr2c.<retired-kid>.`（第二次輪替的退場 kid 同構；多輪 ring 參數化，形＝`jr2?.<退場kid集>.` 匹配即拒）；finish 校驗同樣參數化＝ring 欄 current 匹配 {active＋退場集}，不寫死首輪 {legacy,newkid}。用意是關閉 finish 後舊鑰寫入者的窗口，§5.2，R8 判定）。界線說明：惡意 client 可提早 finish＝自己把 legacy 鑰退場＝自傷（非攻擊面），server 不設防。
@@ -157,9 +158,9 @@ RotationProgress = {
 
 - 存 `tacet_rotation:<acc>`（LS）；**server 不存進度**（零知識；server 側輪替面只有 ring 欄兩階段狀態＋kid/stage 明文欄，§4.2）。
 - 中斷恢復＝讀 progress→`lister(cursor.nextSeq)` 續拉（現行 `/notes?cursor=` 介面）→從 nextSeq 續跑。progress 遺失（清 LS）＝重開全量掃描（§5.4 掃描本身 idempotent）＝**可重入**。
-- **過渡期 held＝雙鑰**：decrypt 路由需 active＋legacy 兩鑰（§3.2），而現行 held 是單一 CryptoKey（core `note-crypto.ts` `makeHeldKey`）；階段 2＝held 容器升級為 kid 對址 map（ring 兩 entry 各解一次包裹）。**裝置重續跑動線**：ring 兩 entry 的**本機包裹來源明定**：passphrase 裝置＝ring 快照兩 entry 各持 `wrapped`/`salt` 形（存 `users.keyring`＋LS 鏡像，重啟重解兩包＝現行 held 載入動線延長）；**PIN 鎖裝置（lock-store 現行行為：bound 帳戶鎖定恆在、reload 恆回 LockScreen、unlock 只解單一 108B blob）＝過渡期持雙包裹、一次 PIN 解兩包**，① **定為規格契約**，② 不採用、留作備註：
+- **過渡期 held＝雙鑰**：decrypt 路由需 active＋legacy 兩鑰（§3.2），而現行 held 是單一 CryptoKey（core `note-crypto.ts` `makeHeldKey`）；階段 2＝held 容器升級為 kid 對址 map（ring 兩 entry 各解一次包裹）。**裝置重續跑流程**：ring 兩 entry 的**本機包裹來源明定**：passphrase 裝置＝ring 快照兩 entry 各持 `wrapped`/`salt` 形（存 `users.keyring`＋LS 鏡像，重啟重解兩包＝現行 held 載入流程延長）；**PIN 鎖裝置（lock-store 現行行為：bound 帳戶鎖定恆在、reload 恆回 LockScreen、unlock 只解單一 108B blob）＝過渡期持雙包裹、一次 PIN 解兩包**，① **定為規格契約**，② 不採用、留作備註：
   - **①同 PIN 雙包（規格契約）**：本機 LS 兩把 PIN 包裹：legacy 形 `tacet_lock:<acc>`（jr1p.，現行在場）＋新形（jr2p.，rotate_start 時以**同一 PIN** 封新鑰落地，新 LS key 命名階段 2 定）；重啟＝讀兩包裹→PIN 一次 unwrap 兩包→held map 兩 entry＝§1.2 目標 2「輪替中斷可續跑」的裝置面閉環。
-  - **②交叉包形（未採用，留作備註）**：本機 LS 單一 PIN 包裹（jr1p. legacy 形，現行零變）＋**新鑰以 legacy 鑰封的交叉包**（GCM(legacyKey, hex(newKey))，新 LS key）；重啟＝PIN 解 legacy→legacy 解交叉包得新鑰；**交叉包只存本機 LS、永不進 `users.keyring`**（遠端持舊鑰者不得由 server 面取得新鑰）；**finish 時若本機 LS 尚存交叉包（② 形態殘留），rotate_finish 動線須先撈回（解 legacy→解交叉包→重包為 ① 新形 jr2p. 同 PIN 落地）或明確清除，使 finish 後本機恆落在 ① 規格契約態**。
+  - **②交叉包形（未採用，留作備註）**：本機 LS 單一 PIN 包裹（jr1p. legacy 形，現行零變）＋**新鑰以 legacy 鑰封的交叉包**（GCM(legacyKey, hex(newKey))，新 LS key）；重啟＝PIN 解 legacy→legacy 解交叉包得新鑰；**交叉包只存本機 LS、永不進 `users.keyring`**（遠端持舊鑰者不得由 server 面取得新鑰）；**finish 時若本機 LS 尚存交叉包（② 形態殘留），rotate_finish 流程須先撈回（解 legacy→解交叉包→重包為 ① 新形 jr2p. 同 PIN 落地）或明確清除，使 finish 後本機恆落在 ① 規格契約態**。
   - **明文禁反向捷徑**：新鑰**不得**以「legacy 包存 server ring」取得（持舊鑰者對 server blob 加包即得新鑰＝J1/J4 止血失效）；ring entry 的包裹面恆為新鑰自包（階段 A 全套新包裹），legacy 鑰對新鑰的第二包裹**只存本機 LS、永不進 `users.keyring`**。
   - **已解鎖但未發起輪替的裝置**無新鑰取得路徑（ring 未同步前本機只有 legacy 形包裹）＝§5.2 不變量適用邊界（「已同步 ring 的裝置」）的對偶面：輪替完成前該裝置只能讀 legacy 可解面（R1 決策範圍）。
 - **ring 快照存放面**：兩 entry 的 passphrase 形包裹存 `users.keyring` server 欄＋client LS 鏡像，**不在 PIN blob 內**（jr1p./jr2p. blob 恆為 108B 單鑰嚴格形、PIN 面零動；見 R3 凍結面）；**PIN 形包裹不入 ring 結構**（server blob 與 LS 鏡像皆無 PIN 形欄：§3.3 KeyEntry 僅 passphrase 形；jr2p. 只以獨立本機 LS key 存在，§7.1／§7.3）。
@@ -186,11 +187,11 @@ RotationProgress = {
 
 ### 5.4 收斂驗證（finish 前置）
 
-**唯一判據＝三個面全量皆可由 ring active 鑰解得**（三面對稱沿用 §3.2 前綴族：篇 `jr2b.`／附件 `jr2c.`／本機 IDB `jr2d.`。**門檻涵蓋範圍＝server 兩面（篇＋附件）＋執行裝置的本機 IDB（執行收斂掃描的那台裝置）；其他裝置的 IDB 不列入門檻（沒有遠端可見面）**：其他裝置的本機 IDB 會在該裝置下次 pull 時以新密文覆寫而自癒（現行 pull-overwrite 動線，§4.3 IDB 本地重寫）；補充規則＝輪替完成後，任一裝置本地 IDB 若讀到 active 鑰解不開、legacy 鑰解得的 `jr1d.` 篇（＝該裝置 pull 前的殘值），**該裝置在本地重跑 IDB 重寫**（decryptLocal legacy→encryptLocal2 active，§4.3 動線）；其他裝置在 pull 覆寫前本機快取暫時不可讀，但 server 面資料不會遺失（資料損失界線依 §5.2）。附件必須列入門檻：漏輪的 legacy 附件若只列入輔助計數，finish 後該附件永久不可解，成為「唯一損失點」（§5.2）以外的資料損失。全文一致：§3.2／§4.2／§5.2／§9 R8 皆以此為準；前綴面只是輔助：過渡期舊裝置可合法寫 jr1b.-newKey，「jr1b. 歸零」≠「收斂」，「jr1b. 存在」也≠「未收斂」）。
+**唯一判據＝三個面全量皆可由 ring active 鑰解得**（三面對稱沿用 §3.2 前綴族：篇 `jr2b.`／附件 `jr2c.`／本機 IDB `jr2d.`。**門檻涵蓋範圍＝server 兩面（篇＋附件）＋執行裝置的本機 IDB（執行收斂掃描的那台裝置）；其他裝置的 IDB 不列入門檻（沒有遠端可見面）**：其他裝置的本機 IDB 會在該裝置下次 pull 時以新密文覆寫而自癒（現行 pull-overwrite 流程，§4.3 IDB 本地重寫）；補充規則＝輪替完成後，任一裝置本地 IDB 若讀到 active 鑰解不開、legacy 鑰解得的 `jr1d.` 篇（＝該裝置 pull 前的殘值），**該裝置在本地重跑 IDB 重寫**（decryptLocal legacy→encryptLocal2 active，§4.3 流程）；其他裝置在 pull 覆寫前本機快取暫時不可讀，但 server 面資料不會遺失（資料損失界線依 §5.2）。附件必須列入門檻：漏輪的 legacy 附件若只列入輔助計數，finish 後該附件永久不可解，成為「唯一損失點」（§5.2）以外的資料損失。全文一致：§3.2／§4.2／§5.2／§9 R8 皆以此為準；前綴面只是輔助：過渡期舊裝置可合法寫 jr1b.-newKey，「jr1b. 歸零」≠「收斂」，「jr1b. 存在」也≠「未收斂」）。
 
 雙重全量掃描（防增量掃描漏掉「server 列失蹤」類缺口，與 sync cursor 的既有教訓同類）：
 
-1. **active 鑰面（門檻，三個面）**：對每篇（篇＋附件）以 **active 鑰**試解：jr2b./jr2c. 篇＝直查 active kid；jr1b./jr1c. 篇＝以 active 鑰試解，解得＝通過（含 §4.2 舊 App 以新鑰寫的 jr1b.-newKey 篇）；解不開＝**第三狀態**：再以 legacy 鑰試解。legacy 也解不開＝既有損毀／guest 舊明文相容層（§3.2 路由末位）／墓碑殘值，**標記排除（progress 記 excluded 清單）＋UI 告知「N 篇/件兩鑰皆解不開（非本次輪替造成）」**，不阻塞收斂（否則驅動器永遠解不開、finish 永遠到不了＝活性缺口）；legacy 解得＝未輪替（legacy 鑰加密）→**不收斂**，回 rotating 重跑該篇（修復動線：驅動器先 active、後 legacy 解出明文，再以 active 鑰重加密；過渡期 held 為雙鑰，§5.1）。本機 IDB（jr1d./jr2d.）以同一判據在**本地**掃描（無 version、本地重寫，§4.3）；**門檻範圍＝執行裝置的本機 IDB**（其他裝置的 IDB 不列入，靠 pull-overwrite 自癒與上述補充規則）。**注意：不以「legacy 鑰解得」為通過**：只被 legacy 鑰解得開的 jr1b./jr1c. 篇若通過門檻，finish 後 legacy 退場即不可解，正是本設計所稱的「唯一損失點」（舊版「active 或 legacy 任一解得即過」條款已廢除）。
+1. **active 鑰面（門檻，三個面）**：對每篇（篇＋附件）以 **active 鑰**試解：jr2b./jr2c. 篇＝直查 active kid；jr1b./jr1c. 篇＝以 active 鑰試解，解得＝通過（含 §4.2 舊 App 以新鑰寫的 jr1b.-newKey 篇）；解不開＝**第三狀態**：再以 legacy 鑰試解。legacy 也解不開＝既有損毀／guest 舊明文相容層（§3.2 路由末位）／墓碑殘值，**標記排除（progress 記 excluded 清單）＋UI 告知「N 篇/件兩鑰皆解不開（非本次輪替造成）」**，不阻塞收斂（否則驅動器永遠解不開、finish 永遠到不了＝活性缺口）；legacy 解得＝未輪替（legacy 鑰加密）→**不收斂**，回 rotating 重跑該篇（修復流程：驅動器先 active、後 legacy 解出明文，再以 active 鑰重加密；過渡期 held 為雙鑰，§5.1）。本機 IDB（jr1d./jr2d.）以同一判據在**本地**掃描（無 version、本地重寫，§4.3）；**門檻範圍＝執行裝置的本機 IDB**（其他裝置的 IDB 不列入，靠 pull-overwrite 自癒與上述補充規則）。**注意：不以「legacy 鑰解得」為通過**：只被 legacy 鑰解得開的 jr1b./jr1c. 篇若通過門檻，finish 後 legacy 退場即不可解，正是本設計所稱的「唯一損失點」（舊版「active 或 legacy 任一解得即過」條款已廢除）。
 2. **前綴面（輔助）**：全量 pull，計 `ciphertext LIKE 'jr1b.%'`（附件 `jr1c.%`、IDB 本地掃 `jr1d.%`）篇數；只作進度透明與 R8 輔助告警輸入，**不是收斂門檻**。
 3. 判據①全過→`stage='converging'` 完成→POST finish（判據②計數隨 finish payload 作輔助告警輸入）。
 4. **掃描成本**：N 篇×≤2 次 GCM 試解（門檻 1 次＋未輪替篇修復解密 1 次）＝與一次全量同步同級（GCM 解密是本機操作，非 KDF）；附件面：N 附件×全量密文過線＋本機解密（附件密文需 pull 過線；解密與篇相同，是**本機操作**、非 KDF：過線成本隨附件量線性，解密成本與篇同級）；不觸發 Argon。
@@ -200,17 +201,17 @@ RotationProgress = {
 ### 6.1 輪替對分享的效應
 
 - **J1 舊分享**（包裹的是**舊主鑰**）：輪替後舊主鑰退場→舊分享金鑰對「輪替後新寫」全無效（新寫＝`jr2b.<newkid>.`，舊鑰解不開）。**但**對「輪替前已存在的篇的密文副本」：若分享者**持有那些篇的密文**（他拉過那篇）＝舊鑰仍解得那些**舊密文**＝**前止非回收**（§6.3）。
-- **新分享**（J1 修復後：一次性 shareKey）：shareKey 與主鑰**無關**（shareKey＝建檔時產生、只用於該篇分享信封的一次性金鑰，J1 修復動線；與主鑰派生鏈零關聯）→輪替**不影響**新分享的解開性（shareKey 解的是該篇快照密文；輪替重加密該篇後，**舊分享快照密文變 stale**＝分享者看到的仍是舊快照（他手上有密文副本）＝快照語義不變，但**不再隨該篇更新**（本來就不隨動）＝語義零變）。保留新分享快照**不構成主鑰面後門**（shareKey 不包主鑰）；R2b 的決策範圍＝產品層快照生命週期，非金鑰安全面。
-  - **決策點 R2a（J1 舊分享撤銷＝已定動線，不另列為待決）**：輪替動線強制第一步撤銷全部 J1 舊分享（§6.2 步 1）：舊分享包的是舊主鑰，舊鑰退場後即死鑰，保留＝留下明知的缺口。
-  - **決策點 R2b（新分享快照是否隨輪替撤銷）**：輪替是否**主動撤銷該篇的既有新分享**（server 端 shares 列刪除）？建議＝**是**（輪替＝該篇密文全面換代，舊分享快照基於舊密文 stale，保留＝「輪替都做了還留 stale 快照」的明知缺口）；撤銷＝shares 列 DELETE（現行撤銷動線同形），通知面＝分享者開啟見 410（現行 410 形）。
+- **新分享**（J1 修復後：一次性 shareKey）：shareKey 與主鑰**無關**（shareKey＝建檔時產生、只用於該篇分享信封的一次性金鑰，J1 修復流程；與主鑰派生鏈零關聯）→輪替**不影響**新分享的解開性（shareKey 解的是該篇快照密文；輪替重加密該篇後，**舊分享快照密文變 stale**＝分享者看到的仍是舊快照（他手上有密文副本）＝快照語義不變，但**不再隨該篇更新**（本來就不隨動）＝語義零變）。保留新分享快照**不構成主鑰面後門**（shareKey 不包主鑰）；R2b 的決策範圍＝產品層快照生命週期，非金鑰安全面。
+  - **決策點 R2a（J1 舊分享撤銷＝已定流程，不另列為待決）**：輪替流程強制第一步撤銷全部 J1 舊分享（§6.2 步 1）：舊分享包的是舊主鑰，舊鑰退場後即死鑰，保留＝留下明知的缺口。
+  - **決策點 R2b（新分享快照是否隨輪替撤銷）**：輪替是否**主動撤銷該篇的既有新分享**（server 端 shares 列刪除）？建議＝**是**（輪替＝該篇密文全面換代，舊分享快照基於舊密文 stale，保留＝「輪替都做了還留 stale 快照」的明知缺口）；撤銷＝shares 列 DELETE（現行撤銷流程同形），通知面＝分享者開啟見 410（現行 410 形）。
 - **分享包裹面重包**：新分享建檔用現行 `createShareEnvelope`（shareKey 一次性）→與輪替正交，零動。
 
-### 6.2 止血動線（J1 既有分享的完整止血序）
+### 6.2 止血流程（J1 既有分享的完整止血序）
 
-1. 撤銷全部既有分享（J1 舊分享＝R2a 強制；新分享依 R2b 決策；現行動線）；
+1. 撤銷全部既有分享（J1 舊分享＝R2a 強制；新分享依 R2b 決策；現行流程）；
 2. 執行輪替（本設計）；
 3. 完成後：舊分享金鑰＝死鑰（對新寫）＋僅對「分享者已持有的舊密文副本」有效（界線見 §6.3）；
-4. 重新建立需要的分享（新動線，一次性 shareKey）。
+4. 重新建立需要的分享（新流程，一次性 shareKey）。
 
 ### 6.3 誠實界線（寫進 threat-model 的句）
 
@@ -223,7 +224,7 @@ RotationProgress = {
 - **前綴**：`jr2p.`（`PinLockConfig.pinLock2` 注入；未配置＝API 拒絕，jr1p. 面零變；cfg 選配）。
 - **payload**（與 jr1p. 同構，鹽內嵌族）：`jr2p. + b64( pinSalt[16] ‖ iv[12] ‖ GCM(KEK, hex(noteKey), aad=<cfg.pinLockAad>) )`，嚴格 108B。**AAD 零動**（沿用 cfg.pinLockAad＝同 AAD 串：新前綴新 KDF 同 AAD，前綴已負版本空間，AAD 不需再帶 kid；與 jr2w.→jr3d. 同先例）。
 - **KEK**：`Argon2id(pinNorm, pinLockSaltPrefix + hex(pinSalt), m, t, p=1) → AES-256`（nonextractable；normalizePin 入口；Argon2 載體同 argon2.ts 雙載體：hash-wasm（瀏覽器）／node:crypto；禁止 fallback）。
-- **讀舊寫新（過渡保護）**：`unwrapNoteKeyPinLock2` 解鎖路由＝**先試 `jr2p.`、回落 `jr1p.`**（**依前綴分派，非 KDF 失敗重試**：blob 前綴 `jr2p.`→走 jr2p. 路徑、GCM 失敗回 `null` 不再試 jr1p.；前綴 `jr1p.`→走 jr1p. 回落路徑）（舊 blob 恆可解、jr1p. 讀契約保留；這是帶內版本化的基本形：讀舊寫新；既有 PIN 使用者的解鎖不能中斷）。**rewrap 觸發**：解鎖命中 `jr1p.`（舊形）→以**同一 PIN** 重包 `jr2p.` 回寫**一次**（只換前綴不換 PIN；**重包成功即止**：前綴已換、不再命中，不是每次解鎖都重寫；**不另設「ring 過渡期在場」與「ring 收斂後不觸發」兩個條件**＝冪等性本身足夠：jr2p. 在場即不再命中觸發路徑，收斂後重包無意義且無路徑可觸發，因此不會出現收斂後反覆重包的問題；接線點＝tacet lock-store `enableLock` 解鎖成功路徑，屬階段 2 tacet 端）。**實作順序不受限**：不設「ring 過渡期」前提後，jr2p. 實作與 rotate 實作無論誰先上線，都會自動涵蓋 J3 的既有 PIN 面＝**既有 PIN 自動升級路徑成立**（jr2p. 先上線＝既有 PIN 裝置解鎖即升級 jr2p.，rotate 後到也不需補洞；rotate 先上線＝過渡期 PIN 鎖裝置解鎖時重包，即 ① 規格契約動線，§5.1）。實作者**不可漏掉 unwrap 回落**（漏掉＝既有 PIN 使用者被鎖死；「舊 jr1p. 直接禁解（強制升級）」是已否決的做法）。
+- **讀舊寫新（過渡保護）**：`unwrapNoteKeyPinLock2` 解鎖路由＝**先試 `jr2p.`、回落 `jr1p.`**（**依前綴分派，非 KDF 失敗重試**：blob 前綴 `jr2p.`→走 jr2p. 路徑、GCM 失敗回 `null` 不再試 jr1p.；前綴 `jr1p.`→走 jr1p. 回落路徑）（舊 blob 恆可解、jr1p. 讀契約保留；這是帶內版本化的基本形：讀舊寫新；既有 PIN 使用者的解鎖不能中斷）。**rewrap 觸發**：解鎖命中 `jr1p.`（舊形）→以**同一 PIN** 重包 `jr2p.` 回寫**一次**（只換前綴不換 PIN；**重包成功即止**：前綴已換、不再命中，不是每次解鎖都重寫；**不另設「ring 過渡期在場」與「ring 收斂後不觸發」兩個條件**＝冪等性本身足夠：jr2p. 在場即不再命中觸發路徑，收斂後重包無意義且無路徑可觸發，因此不會出現收斂後反覆重包的問題；接線點＝tacet lock-store `enableLock` 解鎖成功路徑，屬階段 2 tacet 端）。**實作順序不受限**：不設「ring 過渡期」前提後，jr2p. 實作與 rotate 實作無論誰先上線，都會自動涵蓋 J3 的既有 PIN 面＝**既有 PIN 自動升級路徑成立**（jr2p. 先上線＝既有 PIN 裝置解鎖即升級 jr2p.，rotate 後到也不需補洞；rotate 先上線＝過渡期 PIN 鎖裝置解鎖時重包，即 ① 規格契約流程，§5.1）。實作者**不可漏掉 unwrap 回落**（漏掉＝既有 PIN 使用者被鎖死；「舊 jr1p. 直接禁解（強制升級）」是已否決的做法）。
 - **雙檔位參數**（決策點 R3；動機＝解鎖延遲實測 120-240ms 平、記憶體困難跨裝置穩定）：
   - **fast 檔**（預設，行動裝置優先）：m=256MiB（262144 KiB）、t=1、p=1。hash-wasm 64MiB 實測 ~180ms（argon2.ts 檔頭），256MiB 外推 ~500-700ms（行動）/~150-250ms（桌面）；**需階段 2 前實測校準**（實測計畫：桌面 Chrome＋iOS Safari＋Android Chrome 三點，KAT 凍結前取真值）。
   - **heavy 檔**（可選，tacet 若實測 fast 檔延遲可接受而強度不足時升級）：m=1GiB、t=1。
@@ -236,7 +237,7 @@ RotationProgress = {
 - **建議政策**（決策點 R4）：
   - **新設/改 PIN**：≥8 碼**且含字母**（`[a-z]` ≥1）；或純數字 ≥10 位（10 位=10¹⁰，jr2p. fast 檔外推速率下單張 GPU≈116-579 天，多張 GPU 併行可縮短；純數字只允許更長、不允許更短）。UI 面＝設 PIN 對話列強度提示（現行三腿結構同形）。
   - **理由**：PIN 是裝置上主鑰**唯一靜態保護**（lock-store 不變式：bound 帳戶鎖定恆在、raw key 恆不落地）→PIN 強度＝裝置被拔走時的全部防線。
-- **存量 PIN 殘面**（決策點 R5）：政策改變**不自動救存量**（既有 6 位數字 PIN 照用；強改＝使用者解鎖失敗風險＋無 PIN 就進不去重設面＝死鎖）。建議動線＝**非強制引導**：每次解鎖後輕提示「加強 PIN」；**輪替動線是天然強點**：rotate_start 前可選「順手換 PIN」一步（新 PIN 包新鑰，一步完成兩件強化；不換也放行）。**禁強制改 PIN 值**（沒有逃生路的強制變更＝死鎖；pin-lock 設計的既定原則：逃生路必須存在；注意「同 PIN 重包」＝只換前綴不換 PIN，§7.1 讀舊寫新，不在此禁）。
+- **存量 PIN 殘面**（決策點 R5）：政策改變**不自動救存量**（既有 6 位數字 PIN 照用；強改＝使用者解鎖失敗風險＋無 PIN 就進不去重設面＝死鎖）。建議流程＝**非強制引導**：每次解鎖後輕提示「加強 PIN」；**輪替流程是天然強點**：rotate_start 前可選「順手換 PIN」一步（新 PIN 包新鑰，一步完成兩件強化；不換也放行）。**禁強制改 PIN 值**（沒有逃生路的強制變更＝死鎖；pin-lock 設計的既定原則：逃生路必須存在；注意「同 PIN 重包」＝只換前綴不換 PIN，§7.1 讀舊寫新，不在此禁）。
 
 ### 7.3 WebAuthn PRF 深案
 
@@ -254,7 +255,7 @@ RotationProgress = {
   - **零知識相容**：PRF assertion 只在 client↔platform authenticator 之間；server 零參與（「伺服器端 credential 註冊」是已否決的做法，照守）。
   - **前置**：真機探針（iOS Safari/iOS PWA/macOS Chrome/Android Chrome 四格 PRF 支援矩陣）結果回收後才定實作排程；**本設計不預設支援面**。
   - **狀態（2026-11-10）**：四格矩陣 11-10 收齊（PRF 4/4 綠；Android 缺 largeBlob；本設計不依賴 largeBlob，也禁止把它當跨平台能力）。
-  - **狀態（2026-11-12，R7 補充）**：單因子形 `jr2r.`（外部決定者於 2026-11-11 拍板選 (a)：PIN 恆可跳過；core 0.10.0）：`KEK = HKDF-SHA256(ikm = prfOutput[32], salt = hex(pinSalt) 裸鹽（同 §7.3 定稿鹽形）, info = 'journal-pinlock-prf-v1:jr2r.')`；純 PRF 兩 32B 腿（Argon2id 腿移除）；PRF 輸入鹽同形（LS 持久 pinSalt glue＝同帳恆同 PRF 輸入）。**此安全降級由外部決定者明示拍板**：生物辨識被欺騙＝等同解鎖（離線面與合成形同強：PRF 不出晶片）；降級說明文案由 app i18n 承載（審查核點）。**PIN 恆可解鎖契約不破**：PIN 鏈（jr1p./jr2p.）恆在後備（單因子模式只改首選路由、非取代；prf 失敗回落純 PIN 鏈）；密語/復原套件面（jr4d./jr1w.）零牽動；server 面零牽動（bio 不過線）。
+  - **狀態（2026-11-12，R7 補充）**：單因子形 `jr2r.`（維護者於 2026-11-11 決定採 (a)：PIN 一律可以跳過；core 0.10.0）：`KEK = HKDF-SHA256(ikm = prfOutput[32], salt = hex(pinSalt) 裸鹽（同 §7.3 定稿鹽形）, info = 'journal-pinlock-prf-v1:jr2r.')`；純 PRF 兩 32B 腿（Argon2id 腿移除）；PRF 輸入鹽同形（LS 持久 pinSalt glue＝同帳恆同 PRF 輸入）。**此安全降級由維護者明示決定**：生物辨識被欺騙＝等同解鎖（離線面與合成形同強：PRF 不出晶片）；降級說明文案由 app i18n 承載（審查核點）。**PIN 恆可解鎖契約不破**：PIN 鏈（jr1p./jr2p.）恆在後備（單因子模式只改首選路由、非取代；prf 失敗回落純 PIN 鏈）；密語/復原套件面（jr4d./jr1w.）零牽動；server 面零牽動（bio 不過線）。
 
 ## 8. J8 收尾面現值
 
@@ -268,18 +269,18 @@ RotationProgress = {
 
 **J8 全部完成，無殘留**（legacy jr1w./jr3w. 檔照解＝過渡保護，非待辦）。
 
-## 9. 決策點總表（階段 1；外部決定者已拍板：全採建議案＝定案）
+## 9. 決策點總表（階段 1；維護者已決定：全部採用建議案）
 
-> 編號說明：R2 分為 R2a（已定動線，不另列待決）與 R2b（待決）；R9 為復原套件管道；R6 含 kid/stage 明文欄；R8 收斂面與 §5.4 對齊（COUNT 只作輔助告警）。**外部決定者已拍板：R1-R9 全採「本文建議」欄＝定案**（階段 2 實施依據；§11 分批進行的前置條件已滿足）。
+> 編號說明：R2 分成 R2a 和 R2b。R2a 是輪替流程本身必做的一步，不需另外決定；R2b 需要決定（已採建議案）。R9 是復原套件管道；R6 含 kid／stage 明文欄；R8 的收斂判斷與 §5.4 一致（COUNT 只作輔助告警）。**維護者已決定：R1-R9 全部採用「本文建議」欄**，作為階段 2 的實施依據；§11 分批進行的前置條件已滿足。
 
 | # | 決策點 | 本文建議 | 可選空間 |
 |---|---|---|---|
 | R1 | 過渡期混用裝置策略 | UI 明示「輪替完成前用最新 App」＋舊裝置該篇顯示「輪替中不可用」＋收斂後舊裝置強制升級引導。**損失點邊界**：過渡期舊鑰寫入者（已登入舊 App、ring 未同步裝置、jr1l./jr1w. 殘留）皆在此決策範圍；§5.2 不變量適用邊界＝已同步 ring 的裝置 | 可選「直接禁混用」（更嚴）或「收斂前不強制升級」（更寬） |
-| R2a | J1 舊分享撤銷 | **是＝已定動線**（輪替動線步 1，§6.2；不另列待決） | 無 |
+| R2a | J1 舊分享撤銷 | **是＝已定流程**（輪替流程步 1，§6.2；不另列待決） | 無 |
 | R2b | 新分享快照是否隨輪替撤銷 | **是**（快照 stale；DELETE＋410）；shareKey 與主鑰無關，保留不構成主鑰面後門（可選範圍＝產品層快照生命週期） | 可選「否，只前止」（保留舊快照至自然到期） |
 | R3 | jr2p. 雙檔位參數定值 | fast＝256MiB/t1/p1（預設）；heavy＝1GiB 備選；**階段 2 前三點實測校準 120-240ms 平**（強度帳速率為外推，§7.1）；凍結面：ring 快照不在 PIN blob 內（§5.1） | 參數可調；凍結進 KAT 後改＝換前綴 |
 | R4 | PIN 政策新設/改動門檻 | ≥8 碼含字母，或純數字 ≥10 位（10 位≈116-579 天 @ fast 檔外推速率） | 可選更嚴（如含字母強制）/更寬 |
-| R5 | 存量 PIN 殘面處理 | 非強制引導＋輪替動線可選「順手換 PIN」強點；**禁強制改 PIN 值**（同 PIN 重包不禁止＝只換前綴不換 PIN，§7.1） | 可選「輪替時強制換 PIN」（需逃生梯設計） |
+| R5 | 存量 PIN 殘面處理 | 非強制引導＋輪替流程可選「順手換 PIN」強點；**禁強制改 PIN 值**（同 PIN 重包不禁止＝只換前綴不換 PIN，§7.1） | 可選「輪替時強制換 PIN」（需逃生梯設計） |
 | R6 | ring server 欄形（migration） | `users.keyring`（opaque blob：client 序列化 ring JSON 的 base64，server 不解析金鑰/密文）＋**kid/stage 明文欄**（kid 非秘密 §3.1，server 讀它只為完成 finish 校驗 §4.2，不違零知識）＋階段 A/B 兩階段語句；**PIN 形欄不入 server blob（KeyEntry 無 PIN 形，§3.3／§7.3）** | 欄名/端點形（/auth/rotate vs rekey 擴欄）階段 2 定 |
 | R7 | WebAuthn PRF 排程 | 本設計一併收錄；實作待真機探針結果回收後另排 | 可選「PRF 移出本設計」 |
 | R8 | finish 收斂面 | **判據＝ring active 鑰解得**（§5.4 單一判據，三個面：篇/附件/IDB）；server 面：(a) kid/stage 匹配校驗（R6 明文欄，零知識相容）；(b) 前綴 COUNT `SELECT COUNT WHERE ciphertext LIKE 'jr1b.%'`＝**輔助告警，不是門檻**（§4.2 場景舊裝置可合法寫 jr1b.-newKey，COUNT>0≠未收斂；門檻的職責＝client active 鑰雙重掃描）；(c) finish 後 server 拒收 legacy 前綴族×退場 kid 集寫入（零知識可做：只驗前綴形不碰密文，關閉 finish 後舊鑰寫入窗，與 R1 強制升級面連動；多輪 ring 參數化，§4.2） | 可選「COUNT 當門檻」（更嚴，但 §4.2 場景會永遠過不了）或 (c) 採/不採 |
@@ -295,8 +296,8 @@ RotationProgress = {
 
 > **分批說明**：設計一體、實作分批：**rotate 批次**（本設計 §3-§6／§12：ring＋批次重寫＋收斂＋包裹面）與 **jr2p. 批次**（§7.1-§7.2：pinlock2＋PIN 政策）分開進行（「jr2p. 與 rotate 同批實作」是已否決的做法）；兩批可並行、無強制順序（jr2p. 不依賴 ring 欄）；WebAuthn PRF（§7.3）待探針結果回收後獨立排程（R7）。
 
-- **core 端（rotate 批次）**：`generateKeyId`／`KeyRing` 原語族／`encryptNote2`/`decryptNote` 路由擴（jr2b./jr2c./jr2d. 族）／`wrapNoteKeyPinLock2`／`unwrapNoteKeyPinLock2`（jr2p. 先試＋jr1p. 回落，讀舊寫新，§7.1）＋KAT 向量段／復原套件重發動線（依 R9 決策）／`storeLocalWrap` JSDoc 補 `@deprecated`（README 界限段＋家族表 deprecated 標＝**階段 1 已完成**，不在本清單）。
-- **tacet 端（rotate 批次）**：ring LS 鏡像＋server ring 欄 migration（keyring blob＋kid/stage 明文欄，R6；**PIN 形欄不入 blob**）＋`/auth/rotate` 端點（階段 A/B，含 finish 後 legacy 前綴族×退場 kid 集拒收面 R8(c)）＋recToken 出示動線 UI（依 §4.2 三案的決策結果）／doPush 輪替驅動（held 雙鑰升級＋過渡期雙包裹，§5.1）＋進度 UI（excluded 清單告知面，§5.4）。
+- **core 端（rotate 批次）**：`generateKeyId`／`KeyRing` 原語族／`encryptNote2`/`decryptNote` 路由擴（jr2b./jr2c./jr2d. 族）／`wrapNoteKeyPinLock2`／`unwrapNoteKeyPinLock2`（jr2p. 先試＋jr1p. 回落，讀舊寫新，§7.1）＋KAT 向量段／復原套件重發流程（依 R9 決策）／`storeLocalWrap` JSDoc 補 `@deprecated`（README 界限段＋家族表 deprecated 標＝**階段 1 已完成**，不在本清單）。
+- **tacet 端（rotate 批次）**：ring LS 鏡像＋server ring 欄 migration（keyring blob＋kid/stage 明文欄，R6；**PIN 形欄不入 blob**）＋`/auth/rotate` 端點（階段 A/B，含 finish 後 legacy 前綴族×退場 kid 集拒收面 R8(c)）＋recToken 出示流程 UI（依 §4.2 三案的決策結果）／doPush 輪替驅動（held 雙鑰升級＋過渡期雙包裹，§5.1）＋進度 UI（excluded 清單告知面，§5.4）。
 - **tacet 端（jr2p. 批次）**：lock-store jr2p. 接線（讀舊寫新 unwrap 回落＋同 PIN rewrap 觸發（成功即止，§7.1）＋rotating 期 PIN blob 雙包拒寫守衛，§5.1/§7.1）＋PIN 政策 UI（R4）；threat-model 輪替界線句（三語，含 §12 復原套件管道句）＋trust-gate 斷言（輪替界線句併入 threat-model，隨任一批次完成）。
 - **部署窗**：migration 0019+（ring 欄）＋canary。
 
@@ -304,7 +305,7 @@ RotationProgress = {
 
 - 輪替**能**止：**輪替前外流的舊鑰對輪替後產物無效**（輪替後裝置被爆、輪替後新建分享、輪替後新匯出檔）：全部是新鑰，舊金鑰副本對輪替後新寫無效。
 - 輪替**不能**收：外流者**已持有**的密文/資料副本（分享者已讀的篇、已下載的舊匯出檔）：那些資料他已合法取得，輪替不抹除。
-- **復原套件是特殊管道**：已外流的套件（wrappedRec＋使用者 recToken）是**仍然有效的憑證**，不是資料副本：輪替後它照樣取得新鑰的 wrappedRec（§4.2 階段 B 同一 recToken 重包），解 PIN 後開新鑰→**本設計預設不關閉此管道＝決策點 R9**（輪替同時重發套件＝舊套件失效，或明示接受缺口）。R9 拍板前，threat-model 三語版此句先以「已知管道、待決定」呈現。
+- **復原套件是特殊管道**：已外流的套件（wrappedRec＋使用者 recToken）是**仍然有效的憑證**，不是資料副本：輪替後它照樣取得新鑰的 wrappedRec（§4.2 階段 B 同一 recToken 重包），解 PIN 後開新鑰→**本設計預設不關閉此管道＝決策點 R9**（輪替同時重發套件＝舊套件失效，或明示接受缺口）。R9 決定前，threat-model 三語版此句先以「已知管道、待決定」呈現。
 - 輪替**不保護**：輪替期間的中斷窗。但 §5.2 不變量保證中斷窗內主人（已同步 ring 的裝置）仍可解全篇（ring 雙鑰並存、整體可解），風險只在「外流者恰好在中斷窗內且持有舊密文」＝與未輪替同態（輪替不讓事情變差，只讓它變好）。
 - **明文相容層（`allowPlaintext`，0.7.0 起）**：未配置態下，被入侵的伺服器**不需任何金鑰**即可寫入無前綴字串（`decryptNote` 相容層原樣回傳、`makeInboundCipher` 照收入庫）＝偽造筆記內容／毀本地副本的零鑰管道（外部審查 2026-11-07 第 4 項）。`allowPlaintext:false` 關閉此管道（無前綴明文一律 null，截斷形與 b64 慣例形一併關閉；驗證閘以專屬案例群覆蓋）。**退場條件**：0.7.0 後兩個 minor 週期內遷移完即摘（屆時 fork 需顯式 `allowPlaintext:true` 或接受摘除；詳 README「設計」節＋「界限」節）。
 - **ring 回滾面（`RingMacConfig`＋單調 epoch，0.7.0 起；0.8.0 補上 macKey 跨裝置承載與變換即推進；外部審查 2026-11-07 第 3 項、2026-11-10 追加審查）**：

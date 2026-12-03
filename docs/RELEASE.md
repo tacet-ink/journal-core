@@ -1,7 +1,7 @@
-# Release / 上架動線（RELEASE）
+# Release / 發布流程（RELEASE）
 
 適用範圍：`@tacet-ink/journal-core` monorepo（root＋`packages/cli`＋`packages/mcp`）。
-0.11.0 上架時定稿；自該版起所有 release 走本文動線。
+本文件在 0.11.0 發布時定稿；從該版起，所有 release 都照本文件的流程。
 
 ## 1. 發佈通道：tag → GitHub OIDC CI（唯一）
 
@@ -32,11 +32,9 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 
 - `@tacet-ink/journal-core`：已設（0.7.0 起）。
 - `@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`：**已設（2026-11-29；placeholder 0.0.0
-  建包後即設，Pending validation 已滿足：11-29 首發 run 綠，早於期限）**。動線＝PR merge 後推新 tag（§3 表；
-  cli 先、mcp 後），run 綠＋provenance＝發布完成。11-16 的兩條 publish run 屬舊動線殘留，
-  禁 rerun；OIDC 步驟紅＝停手並回報原始錯誤，不反覆重推。
+  建包後即設，Pending validation 已滿足：11-29 首發 run 綠，早於期限）**。流程：PR merge 後推新 tag（§3 表；cli 先、mcp 後）；run 成功且有 provenance，就算發布完成。11-16 的兩條 publish run 是舊流程留下的，不要重跑；OIDC 步驟失敗時就停下來，回報原始錯誤，不要反覆重推。
 
-## 3. tag 檢對帳（2026-12-01 更新）
+## 3. tag 與 npm 版本對照（2026-12-03 更新）
 
 | 包 | version | tag | npm 狀態 | 備註 |
 | --- | --- | --- | --- | --- |
@@ -48,11 +46,11 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 | `@tacet-ink/journal-mcp` | 0.11.2 | `journal-mcp-v0.11.2` | 已上架 latest 0.11.2（12-01 09:23Z；provenance 在） | 同輪 request 對齊（共用函式）＋server.json/.mcp.json 同步 |
 | `@tacet-ink/journal-cli` | 0.12.3 | `journal-cli-v0.12.3` | 已上架（12-01 13:49Z；provenance 在） | writeRetrieveBundle 乾淨 HOME 首跑順序修正（mkdir 0700 先於 loadWhitelist＝MCP 預設路徑不再於 slot 已建後被白名單拒）；fresh e2e 兩條 |
 | `@tacet-ink/journal-cli` | 0.12.4 | `journal-cli-v0.12.4` | 已上架（12-02 13:19Z；provenance 在） | request 參照面拒讀工具自管金鑰/狀態檔（拒絕優先於白名單）；submit 內容參照同面拒（舊手冊例把內容檔放 `~/.tacet-secret/` 者，升級後 rc4＝遷到一般路徑並入白名單）；annual token 送出前驗形（不合形於任何網路請求前拒）；兩面負向/正向測試補全 |
-| `@tacet-ink/journal-mcp` | 0.11.3 | `journal-mcp-v0.11.3` | 已上架 latest 0.11.3（12-02 13:22Z；provenance 在） | 同輪 request 參照拒讀＋token 驗形（與 cli 共用同構函式）；server.json/.mcp.json/plugin.json 同步。註：已上架 0.11.2 依賴下限 ^0.12.2，新裝即解析至 cli 0.12.4，同一拒讀面自動生效 |
-| `@tacet-ink/journal-cli` | 0.12.5 | `journal-cli-v0.12.5` | 已上架（12-03 01:09Z；provenance 在） | 對外文案面（README EN/zh-TW 重寫＋desc/keywords＋plugin/SKILL）；文案審查通過；Registry 不登記（跳版）＝npm-only |
-| `@tacet-ink/journal-mcp` | 0.11.4 | `journal-mcp-v0.11.4` | 已上架（12-03 01:09Z；provenance 在） | 同輪文案面；SERVER_INFO 版本字串同步為 0.11.4（與 package.json 一致）；Registry 不登記（跳版） |
+| `@tacet-ink/journal-mcp` | 0.11.3 | `journal-mcp-v0.11.3` | 已上架 latest 0.11.3（12-02 13:22Z；provenance 在） | 與 cli 0.12.4 同一輪：request 拒讀工具自己管理的金鑰和狀態檔，送出前先檢查 token 格式（與 cli 共用同一組函式）；server.json/.mcp.json/plugin.json 同步。註：已上架的 0.11.2 依賴 ^0.12.2，新安裝會解析到 cli 0.12.4，所以同樣的拒讀保護會自動生效 |
+| `@tacet-ink/journal-cli` | 0.12.5 | `journal-cli-v0.12.5` | 已上架（12-03 01:09Z；provenance 在） | 對外文案面（README EN/zh-TW 重寫＋desc/keywords＋plugin/SKILL）；文案審查通過；這一版只發 npm，沒有登記到 MCP Registry |
+| `@tacet-ink/journal-mcp` | 0.11.4 | `journal-mcp-v0.11.4` | 已上架（12-03 01:09Z；provenance 在） | 同輪文案面；SERVER_INFO 版本字串同步為 0.11.4（與 package.json 一致）；這一版只發 npm，沒有登記到 MCP Registry |
 | `@tacet-ink/journal-cli` | 0.12.6 | `journal-cli-v0.12.6` | 已上架（12-03 04:03Z；provenance 在） | zh README 移 packages/{cli,mcp}/docs/（npm 頁只留英文頁）＋英文頁 zh 連結改 docs/＋版鎖 bump；文案審查通過 |
-| `@tacet-ink/journal-mcp` | 0.11.5 | `journal-mcp-v0.11.5` | 已上架 latest 0.11.5（12-03 04:03Z；provenance 在；**Registry isLatest=true 04:44Z**） | 同輪 README 釘版 8 行 0.11.5＋SERVER_INFO 版鏡像；Registry publish 一次（跳 0.11.3/0.11.4 條目） |
+| `@tacet-ink/journal-mcp` | 0.11.5 | `journal-mcp-v0.11.5` | 已上架 latest 0.11.5（12-03 04:03Z；provenance 在；**Registry isLatest=true 04:44Z**） | 同一輪：README 的 8 處版本號改為 0.11.5，SERVER_INFO 版本字串同步；Registry 只登記這一版（0.11.3／0.11.4 沒有登記） |
 
 cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-cli，npm 以 E405（has dependent packages）拒 unpublish；0.12.1 起無 `engines`，任何 Node 版本裸裝都解析到 0.12.1，不再落入 placeholder（mcp 兩支 placeholder 已於 11-30 unpublish）。
 
@@ -60,9 +58,7 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
 
 - tag 順序鐵律：tag 先於 PR merge＝紅；tag 一律在 PR merge 後推；禁 rerun 11-16 兩條舊 run。
 
-歷史 0.1.0-0.10.0：`git tag` 與 `npm view @tacet-ink/journal-core versions` 對帳
-（0.1.0-0.1.2 無 tag＝publish-on-tag 慣例 0.1.3 才確立；npm 0.4.1 無對應 tag＝舊手動
-通道殘值，不回填）。
+歷史版本 0.1.0-0.10.0：以 `git tag` 和 `npm view @tacet-ink/journal-core versions` 對照（0.1.0-0.1.2 沒有 tag，因為「推 tag 才發布」的做法從 0.1.3 才開始；npm 上的 0.4.1 沒有對應 tag，是早期手動發布留下的，不補 tag）。
 
 ## 4. 官方 MCP Registry（io.github.tacet-ink/*）
 
@@ -72,7 +68,7 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
   registry 拉 npm 包核 `mcpName`，缺／不符＝publish 拒。
 - 順序：**先 npm（對應 tag 的 run 綠、npm 可查
   `@tacet-ink/journal-mcp@<version>`），再 `mcp-publisher publish`**。
-- 動線（由維護者執行）：`mcp-publisher init`（模板已在 repo 內）→
+- 流程（由維護者執行）：`mcp-publisher init`（模板已在 repo 內）→
   `login`（GitHub OAuth，以 tacet-ink 身分；io.github.tacet-ink 命名空間由 GitHub org 驗證）→
   `publish`（本地先跑 `mcp-publisher validate` 須綠：官方 v1.8.1 於 2026-11-29 驗證通過；官方 CLI 無 `--dry-run`）。
 - 發表後驗證（免憑證讀）：
@@ -86,13 +82,13 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
 - **Claude plugin directory**：bundle＝`packages/mcp`（`.claude-plugin/`＋`skills/`＋
   `.mcp.json`）。提交＝developer portal `claude.ai/directory/manage`（Plugin bundle；
   plugin path＝`packages/mcp`；repo 已公開），由維護者提交；
-  Data handling 答案＝「送往 tacet.ink」（逐題文案同節）。本地驗證＝
+  Data handling 一題回答「送往 tacet.ink」。本地驗證：
   `claude plugin validate --strict packages/mcp`（與 mcp 包 e2e 測試中的檢查同形）。
 - **skills.sh／agentskills**：同一份 `packages/mcp/skills/tacet-secret/SKILL.md`
   （frontmatter `name`＋`description`）。
 - **awesome-mcp-servers**：不收 PR，改以 mcpservers.org/submit 表單提交（依該清單 repo README
-  的說明）；entry 行不點名，採類別描述形。
-- **one-time-secret topics**：清單（10 個、類別描述形、0→10 對帳）；不使用 API 憑證，由維護者在 GitHub 網頁介面手動設定。
+  的說明）；清單上那一行只寫類別，不點名其他產品。
+- **one-time-secret topics**：共 10 個，都用類別名稱；不使用 API 憑證，由維護者在 GitHub 網頁介面手動設定。
 
 ## 6. 驗證基準
 

@@ -67,7 +67,7 @@ const ROOT = path.resolve(proc.argv[2] ?? defaultRoot());
 /** The 14 markdown files used for URL and glyph scans. */
 const MD_FILES: string[] = [
   'README.md',
-  'README.zh-TW.md',
+  'docs/README.zh-TW.md',
   'docs/security-design.md',
   'docs/prefix-reference.md',
   'docs/api-reference.md',
@@ -97,7 +97,7 @@ const EN_SIDE: string[] = [
   'docs/error-codes.md',
   'docs/operations.md',
 ];
-const ZH_README = 'README.zh-TW.md';
+const ZH_README = 'docs/README.zh-TW.md';
 
 const VECTOR_FILES: string[] = ['docs/vectors/families.json', 'docs/vectors/kat.json', 'docs/vectors/bip39.json'];
 
@@ -260,7 +260,7 @@ const SHINJITAI = '\u5bfe\u5fdc\u95a2\u5909\u767a\u4eee\u5358\u8aad\u7d9a\u7d4c\
 const SIMPLIFIED = '\u4eec\u8fd9\u8bf4\u4e3a\u5bf9\u65f6\u4e66\u70b9\u4e1c\u8bb0\u8ba4\u8bc1\u8d44\u8bbe\u8bed\u4e60\u5c14\u89c1\u8d1d\u8f66\u957f\u95e8\u9a6c\u9e1f\u9875\u98ce\u98de\u9c7c\u9f7f\u9f99\u590d';
 
 // Dash faces (em, en, horizontal bar, fullwidth minus). The census contract is zero-dash in the
-// prose this repo controls; the only permitted faces are the parent-approved ledger below, frozen
+// prose this repo controls; the only permitted faces are the per-file ledger below (all inside code comments), frozen
 // as exact per-file counts so any addition or removal trips the check.
 const DASH_FACES: Record<string, string> = {
   em: '\u2014',
@@ -269,7 +269,7 @@ const DASH_FACES: Record<string, string> = {
   'fw-minus': '\uff0d',
 };
 const DASH_LEDGER: Record<string, Record<string, number>> = {
-  'README.zh-TW.md': { em: 8 },
+  'docs/README.zh-TW.md': { em: 8 },
   'docs/api-reference.md': { em: 4 },
 };
 
