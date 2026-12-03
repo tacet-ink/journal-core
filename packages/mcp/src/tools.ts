@@ -13,17 +13,17 @@ const TTL_ENUM: readonly string[] = ['10m', '1h', '3d', '7d', '14d'];
 export const TOOL_REQUEST: Tool = {
   name: 'request',
   description:
-    'Use when you need someone to hand you a password, API key, or token — the value is never pasted into chat. ' +
-    'The tool checks the live request page against the public repo\'s SHA256SUMS before handing out a link; ' +
+    'Use when you need someone to give you a password, API key, or token. Do not ask for the value in the chat. ' +
+    'Before handing out a link, the tool checks the live /sreq page against SHA256SUMS in the public repo; ' +
     'on a mismatch it stops and hands out nothing. ' +
-    'It creates a one-time fill-in slot and returns the fill-in link, which contains no secret — ' +
-    'send it only to the intended person. ' +
-    'The retrieve bundle (private key + token) is written only to a whitelisted local path (mode 600) ' +
-    'and never enters the conversation. ' +
-    'On clients that support MCP URL elicitation the user is asked to open the fill-in page with consent; ' +
-    'if declined it falls back to the plain link. ' +
-    'The tool never sends any content: the person holding the value delivers it through the CLI ' +
-    '(off by default, with TTY confirmation).',
+    'It then opens a one-time fill-in slot and returns the fill-in link, which carries only the slot id ' +
+    'and a public key, nothing that can decrypt. Send it only to the person who should fill it in. ' +
+    'The retrieve link (private key and token) is written to a whitelisted local file (mode 600); ' +
+    'only the file path is returned, never its contents. ' +
+    'On clients that declare MCP URL elicitation support, the client may also offer to open the fill-in page, ' +
+    'with the user\'s consent; either way the fill-in link is returned. ' +
+    'This tool never sends a secret itself: the person holding the value fills it in on the fill-in page, ' +
+    'or sends it with the CLI\'s submit command (off by default, needs confirmation in a terminal).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -54,12 +54,11 @@ export const TOOL_REQUEST: Tool = {
 export const TOOL_VERIFY: Tool = {
   name: 'verify',
   description:
-    'Checks the live site\'s /secret and /sreq pages against the public repo\'s SHA256SUMS — ' +
-    'comparing the live page hashes with the published checksums and reporting a MATCH/MISMATCH verdict ' +
-    'for both pages. ' +
-    'Run it before handing out a fill-in link, to confirm the site has not been swapped. ' +
-    'The verdict is a result, not an error: on MISMATCH, isError stays false ' +
-    '(fail-closed semantics — read the returned text).',
+    'Checks the /secret and /sreq pages on the live site (default https://tacet.ink) against SHA256SUMS ' +
+    'in the public repo github.com/tacet-ink/one-time-secret, and reports MATCH or MISMATCH for each page ' +
+    'with both hashes. Run it before handing out a fill-in link, to confirm those pages have not been replaced. ' +
+    'A MISMATCH is a result, not a tool error: isError stays false, so read the returned text. ' +
+    'Anything other than MATCH for both pages means: do not hand out the link.',
   inputSchema: {
     type: 'object',
     properties: {
