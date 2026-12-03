@@ -1,7 +1,16 @@
 {
   "name": "@tacet-ink/journal-mcp",
-  "version": "0.11.3",
-  "description": "tacet.ink 索取祕密 MCP stdio server（R3c）：request（貼連結主路徑＋2026-07-28 MRTR 增強面）／verify（四方帳）——加密只 import journal-core，零遠端 MCP",
+  "version": "0.11.5",
+  "description": "Ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge, stdio only: MCP server that creates fill-in links (request) and verifies live pages against public SHA256SUMS (verify).",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agent",
+    "secrets",
+    "api-key",
+    "zero-knowledge",
+    "claude"
+  ],
   "license": "MIT",
   "homepage": "https://tacet.ink",
   "repository": {

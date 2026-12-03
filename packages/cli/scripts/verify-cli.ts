@@ -389,12 +389,12 @@ async function main(): Promise<void> {
   // ============ [6] README 帳（6）============
   secOpen(6, 'README 帳');
   const readme = fs.readFileSync(path.join(PKG, 'README.md'), 'utf8');
-  check(/只驗自己抓到/.test(readme), '6a 誠實界線①（工具只驗自己抓到那份）在場');
+  check(/only verifies the copy it fetched/.test(readme), '6a 誠實界線①（工具只驗自己抓到那份）在場');
   check(/SRI/.test(readme), '6b 誠實界線②（頂層頁無 SRI）在場');
-  check(/信任錨/.test(readme), '6c 誠實界線③（信任錨＝GitHub）在場');
+  check(/trust anchor/.test(readme), '6c 誠實界線③（信任錨＝GitHub）在場');
   check(!/agent-secret/.test(readme) && !/Vaulted/.test(readme), '6d 不點名律（README 零競品名）');
   check(/journal-cli-v0\.1\.0/.test(readme), '6e 發佈 tag 規約面（<名>-v<version>）在場');
-  check(/預設關/.test(readme), '6f 送出預設關面在場');
+  check(/off by default/.test(readme), '6f 送出預設關面在場');
 
   // ============ [7] 毒化齒（8，designated-RED；4 齒 × pristine-GREEN＋毒化專用 RED）============
   secOpen(7, '毒化齒');
@@ -710,12 +710,12 @@ process.exit(0);
   );
 
   // README：verify-site 節＋exit 0/1/2 三行＋零競品名
-  const siteSec = (readme.split('## 部署驗證（verify-site）')[1] ?? '').split('\n## ')[0];
+  const siteSec = (readme.split('## Deployment verification (verify-site)')[1] ?? '').split('\n## ')[0];
   check(
     siteSec.length > 0 &&
-      /^\| 0 \| 全符/m.test(siteSec) &&
-      /^\| 1 \| 不符/m.test(siteSec) &&
-      /^\| 2 \| 網路／取得錯/m.test(siteSec) &&
+      /^\| 0 \| All match/m.test(siteSec) &&
+      /^\| 1 \| Mismatch/m.test(siteSec) &&
+      /^\| 2 \| Network/m.test(siteSec) &&
       /tacet-secret verify-site/.test(readme) &&
       !/agent-secret/.test(readme) &&
       !/Vaulted/.test(readme),
@@ -809,9 +809,9 @@ process.exit(0);
     !('engines' in pkg9) && pkg9.bin?.['tacet-secret'] === './dist/bin.js' && fs.existsSync(path.join(PKG, pkg9.bin['tacet-secret'])),
     "9r package 面（engines 不在場＋bin tacet-secret＝./dist/bin.js＋dist 檔在場）",
   );
-  // 9s README 面——錨本段措辭：「24.7.0」＋「執行時版本閘」＋「`engines` 已摘除」＋「dist/bin.js」
+  // 9s README face — anchor words: 「24.7.0」＋「runtime version gate」＋「`engines` removed」＋「dist/bin.js」
   check(
-    /24\.7\.0/.test(readme) && /執行時版本閘/.test(readme) && /`engines` 已摘除/.test(readme) && /dist\/bin\.js/.test(readme),
+    /24\.7\.0/.test(readme) && /runtime version gate/.test(readme) && /`engines` removed/.test(readme) && /dist\/bin\.js/.test(readme),
     '9s README 版本需求面（24.7.0＋執行時版本閘＋engines 已摘除＋dist/bin.js）',
   );
 

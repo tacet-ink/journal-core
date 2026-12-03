@@ -1,7 +1,18 @@
 {
   "name": "@tacet-ink/journal-cli",
-  "version": "0.12.4",
-  "description": "tacet.ink 索取祕密本機 CLI（R3b）：request／verify／submit——加密只 import journal-core，值永不回模型上下文",
+  "version": "0.12.6",
+  "description": "tacet-secret: ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge CLI that checks the live page against public SHA256SUMS before handing out a fill-in link. Commands: request, verify, submit, verify-site.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agent",
+    "secrets",
+    "api-key",
+    "zero-knowledge",
+    "claude",
+    "cli",
+    "stdio"
+  ],
   "license": "MIT",
   "homepage": "https://tacet.ink",
   "repository": {

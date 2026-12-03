@@ -1,130 +1,186 @@
-# @tacet-ink/journal-mcp（R3c）
+# @tacet-ink/journal-mcp (tacet-secret)
 
-tacet.ink 索取祕密的 **MCP stdio server**——`request`／`verify` 兩工具。
-R3b CLI（`packages/cli`）是 core；本包是薄殼：import 同一批原語（N3／refs／state／
-request 語義／verify 四方帳），MCP 只加協議面＋交付決策。
+Ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge, stdio only.
 
-## 定位與裁定
+[繁體中文](https://github.com/tacet-ink/journal-core/blob/main/packages/mcp/docs/README.zh-TW.md)
 
-- **stdio only（零遠端 MCP 裁定）**：遠端 server＝加密只能在 server 端做→破零知識，
-  且身分綁定衝突（R1 設計：身分綁定在 stdio 本機形＝本機使用者，非遠端授權推導）。
-  本包不實作任何遠端 transport。
-- **貼連結是主路徑**：客戶端 URL elicitation 支援仍少（10-28 報告 §四-③），所以
-  交付預設＝回傳填寫連結供貼上（可交對方）；elicitation 開頁是**增強面**，
-  僅在 modern（2026-07-28）客戶端宣稱 `elicitation.url` 能力時啟用，
-  使用者拒絕即自動降級回貼連結。
-- **零自帶加密**：加密原語（P-256 金鑰對、sha256）只 import `journal-core`；
-  本包唯一自算面＝requestState 的 HMAC（在 core sha256 上手寫，HMAC 是完整性
-  原語不是密碼學協議）。
-- **不點名律**（10-28 §四-②）：差異化表述用功能詞（「先驗後交付」——交連結前
-  先對公開 SHA256SUMS 驗站點頁），不點任何競品名。
+An MCP stdio server with two tools:
 
-## 工具
+- `request` creates a one-time fill-in slot on [tacet.ink](https://tacet.ink) and returns a
+  fill-in link. The link carries only a public key. The person types the value into the page,
+  and the browser encrypts it before upload.
+- `verify` checks the live `/secret` and `/sreq` pages against the public `SHA256SUMS`.
+
+It runs on the same building blocks as the CLI
+([`@tacet-ink/journal-cli`](https://www.npmjs.com/package/@tacet-ink/journal-cli)): the page
+check, references and whitelist, the retrieve bundle, and the request logic. All cryptography
+comes from [`@tacet-ink/journal-core`](https://github.com/tacet-ink/journal-core) (MIT, open
+source).
+
+There is no `submit` tool: this server never sends a value. The person who holds the value
+types it into the fill-in page in their browser. They can also use the CLI's `submit` instead
+(off by default; needs confirmation at a terminal).
+
+- How the fill-in page works: https://tacet.ink/sreq/guide/
+- Using tacet.ink with AI agents: https://tacet.ink/agents
+
+## Quick start
+
+1. Add the server to your client (see Client setup below).
+2. Ask your agent to request the secret. It calls `request`, which checks the live page and
+   returns a fill-in link. Send the link to the person who holds the value; they type it in
+   their browser.
+3. When they are done, open the `retrieve_link` from the bundle file (its path is in the tool
+   result) in your own browser. The value is decrypted on your device. The link works once.
+
+## Client setup
+
+Requires Node.js ≥ 24.7.0. The server is started with `npx`; nothing else to install.
+
+### Any MCP client (JSON config)
+
+```json
+{
+  "mcpServers": {
+    "tacet-secret": {
+      "command": "npx",
+      "args": ["-y", "@tacet-ink/journal-mcp@0.11.5"]
+    }
+  }
+}
+```
+
+### Claude Code
+
+```sh
+claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.5
+```
+
+### Cursor
+
+Put the same `mcpServers` block from above in `~/.cursor/mcp.json` (every project) or
+`.cursor/mcp.json` in the project root (this project only). Cursor starts the server with `npx`
+when it launches.
+
+### Claude Code plugin
+
+This package is also a Claude Code plugin:
+
+```
+.claude-plugin/plugin.json    plugin manifest (name, version, description)
+.mcp.json                     MCP server config: npx pinned to this package's exact version (0.11.5)
+skills/tacet-secret/SKILL.md  usage guide for the model
+```
+
+The plugin always starts the published, version-pinned package through `npx`; the repo tree
+has no `dist/`. To check the plugin shape: `claude plugin validate --strict packages/mcp`.
+
+### Run it directly
+
+```sh
+npx -y @tacet-ink/journal-mcp@0.11.5
+# stdin/stdout: newline-delimited JSON-RPC; stderr: logs
+```
+
+## Tools
 
 ### `request`
 
-產生填寫連結＋N3 驗證後交付。流程與 CLI request 一致：
+Creates a fill-in slot and hands back the fill-in link. Same behavior as `tacet-secret request`
+in the CLI.
 
-1. （annual 層）解讀 `annual_token_ref`（`env:`/`file:` 參照＋白名單；自管狀態檔一律拒讀——優先於白名單；值不入對話）；權杖形不符（43 字 b64url）於本步即拒（N3 之前、零網路）
-2. N3 閘：fetch /sreq 頁＋SHA256SUMS，雙比對；不符＝停止（不交連結、不開 slot、零 API）
-3. `out` 白名單預核對（fail-early，零 slot 消耗）
-4. 開 slot（core 金鑰對；canonical 相對 URL 斷言；連結以 N3 實取 origin 組裝）
-5. 取回 bundle 落盤（白名單＋600；帶私鑰＋token，永不進對話）
-6. 交付：
-
-| 條件 | 交付形 |
+| Argument | Description |
 | --- | --- |
-| modern＋client 宣稱 `elicitation.url` | `InputRequiredResult`（MRTR）：`inputRequests.fill`＝`elicitation/create` url mode＋`requestState`；client 帶 `inputResponses.fill`＋`requestState` 重試收口（accept＝開頁＋交連結；decline/cancel＝降級貼連結） |
-| 其餘（legacy／未宣稱／無能力） | `CallToolResult`：fill 連結＋bundle 路徑（貼連結主路徑） |
+| `ttl` | Slot lifetime: `10m`, `1h`, `3d`, `7d` (default), or `14d` (annual only). |
+| `annual` | Annual tier (required for `14d`; needs `annual_token_ref`). |
+| `annual_token_ref` | Reference to the annual token: `env:NAME` or `file:PATH`. |
+| `out` | Where to write the retrieve bundle: `PATH` or `file:PATH` (whitelisted; default is the state directory). |
+| `base` | Site base (default `https://tacet.ink`). |
+| `sums` | `SHA256SUMS` source, URL or local path (default: the public repo's `SHA256SUMS` on `main`). |
 
-MRTR 依 spec 2026-07-28（`basic/patterns/mrtr`）：頂層 `inputResponses`＋
-`requestState`（client MUST NOT 改動、原樣回帶；server 自行判讀）。
-**「完成通知」面已隨 2026-07-28 退場**（R1 問 13 第 3 項移除）——本包零殘字面
-（閘 `verify` [4] census）。
+Steps, in order:
 
-`requestState` 安全面（MUST integrity；本實現＝HMAC-SHA256）：32B 隨機金鑰
-（`~/.tacet-secret/mcp-state.key`，0600）＋TTL 10 分鐘＋principal（本地使用者）＋
-原請求參數規範摘要（跨請求重用＝digest mismatch 拒）。
+1. Annual tier only: resolve `annual_token_ref` (`env:` or `file:` reference, whitelisted; the
+   tool's own state files are always refused, even if whitelisted; the value never enters the
+   conversation). A token that is not 43 characters of base64url is rejected here, before any
+   network call.
+2. Page check: fetch the live `/sreq` page and the public `SHA256SUMS`, and compare. On a
+   mismatch, stop: no link, no slot, zero API calls.
+3. Check the `out` path against the whitelist before creating anything (no slot is used up).
+4. Create the slot.
+5. Write the retrieve bundle (decryption key and retrieval token) to the local path, chmod 600.
+   It never enters the conversation.
+6. Deliver:
+
+| Client | Delivery |
+| --- | --- |
+| Declares MCP URL elicitation (modern protocol) | The client asks the person to consent to opening the fill-in page. Accept: the page opens at the client, and the link is returned too. Decline or cancel: falls back to the fill-in link. |
+| Everything else | The fill-in link and the bundle path are returned. Paste the link to the person. |
+
+The fill-in link is the default path. URL elicitation is an optional enhancement.
 
 ### `verify`
 
-＝CLI verify 子命令語義：/secret＋/sreq 雙頁對 SHA256SUMS 四方帳
-（live sha256／sums sha256／verdict 雙列）。**MISMATCH＝verdict 結果，
-`isError` 恆 false**（fail-closed 語義由文本承載）。
+Same as `tacet-secret verify` in the CLI: checks `/secret` and `/sreq` against `SHA256SUMS` and
+reports, per page, the live sha256, the published sha256, and the verdict. Arguments: `base`,
+`sums`.
 
-### 零 `submit` 工具
+A MISMATCH is a verdict, not a tool error (`isError` is always false).
 
-送出預設關的缺席面：本 server 不送任何內容；投遞＝持祕密者經 CLI
-（預設關＋TTY 確認；非 TTY 直接拒）。tool 呼叫面的 confirmation 語義＝
-elicitation 同意面（客戶端向人問 accept/decline；本 server 不模擬也不繞過）。
+## Why stdio only
 
-## 協議面（雙時代，零 SDK）
+There is no remote transport. A remote server would have to handle keys or values on the server
+side, which breaks zero-knowledge. With stdio, identity stays the local user who started the
+process.
 
-- **modern＝2026-07-28**（spec 源 `schema/2026-07-28/schema.ts` 為形之權威）：
-  `server/discover`（`supportedVersions`＋`capabilities`＋`_meta` serverInfo）；
-  per-request `_meta`（`protocolVersion`＋`clientCapabilities` 皆必填）；
-  結果帶 `resultType`（`"complete"`/`"input_required"`，MUST）＋
-  `_meta['io.modelcontextprotocol/serverInfo']`（SHOULD）；
-  不支持版本→`-32022`（data 帶 `supported`）。
-- **legacy＝2025-11-25**（`initialize` 選定，scoped 到本 stdio 過程）：
-  `initialize`（版本協商，legacy 集外版本回 latest legacy）→`notifications/initialized`
-  →`tools/list`→`tools/call`；結果無 `resultType`（legacy client 把缺席當 complete）。
-- stdio 紀律：newline-delimited JSON；**server MUST NOT 寫 request 到 stdout**
-  （server→client 互動面＝`InputRequiredResult`）；stderr 只 log；stdin EOF 退出。
-- 零 SDK 的原因：`@modelcontextprotocol/sdk` 最新 stable（1.32.2，2026-10-23 測）
-  停在 2025-11-25 線——2026-07-28 MRTR 新流程（頂層 `inputResponses`/
-  `requestState`）registry 無 stable SDK 實作（唯一預發布 1.23.0-beta.0）；
-  故協議面手寫對 spec 源，加密面照舊 import core。
+## Protocol
 
-## 誠實界線（必讀，同 R3b 三條）
+stdio only: newline-delimited JSON-RPC on stdin/stdout; stderr is used for logs only. The
+server supports two protocol eras: the modern flow (spec 2026-07-28) and the legacy
+`initialize` flow (2025-11-25). Details:
+[docs/protocol.md](https://github.com/tacet-ink/journal-core/blob/main/packages/mcp/docs/protocol.md).
 
-1. **工具只驗自己抓到那份**：N3 驗證的是本 server 本機 fetch 拿到的那份內容——
-   若伺服器對特定瀏覽器送不同內容（針對性 MitM／DNS 投毒），本工具察覺不到。
-   N3 擋的是**大規模替換**（整個站／整個 repo 被換），不是針對性攻擊。
-2. **頂層頁無 SRI**：`/sreq`／`/secret` 的頂層 HTML 沒有可用的 SRI 子資源完整性鏈——
-   頁面內載入的 script 不在 N3 的 sha256 覆蓋內（整頁檔案 hash 只覆蓋頂層那一份字節）。
-3. **信任錨＝GitHub**：N3 的比較基準是公開 repo 所在的 GitHub——該 repo 本身被動
-   （改 SHA256SUMS）時，本工具無法察覺。
+## Honest limits
 
-另外（MCP 面）：**elicitation 支援面依客戶端實況**——URL elicitation 的客戶端
-支援仍少；不支援時主路徑＝貼連結（功能不受影響，開頁只是順手面）。
+1. **The tool only verifies the copy it fetched.** The page check covers the bytes this server
+   fetched locally. If a server sends different content to a specific browser (targeted
+   man-in-the-middle, DNS poisoning), this tool cannot detect it. It catches site-wide
+   replacement, not targeted spoofing.
+2. **The top-level pages ship no SRI.** The top-level HTML of `/sreq` and `/secret` has no
+   usable Subresource Integrity chain. Scripts loaded inside the page are not covered by the
+   page hash.
+3. **The trust anchor is the public GitHub repo.** The page check compares against the public
+   repo's `SHA256SUMS`. If that repo itself is changed (for example, a modified `SHA256SUMS`),
+   this tool cannot tell.
+4. **Anyone with the fill-in link can fill the slot.** The link holds no secret, but whoever
+   has it can put a value into the slot, and only the first fill counts. Send it only to the
+   person you mean, and check what you receive.
+5. **The retrieve bundle is a local file.** It is chmod 600 and never printed, but any process
+   running as your user, including the agent itself, can read it.
 
-## 使用
+Also: **URL elicitation support depends on the client.** Few clients support it today. Without
+it, the fill-in link is the default path and nothing is lost; opening the page is a
+convenience.
 
-### 直接 stdio
+## Development
 
-```sh
-# 自 registry（published）：
-npx -y @tacet-ink/journal-mcp@0.11.3
-# 自源碼（repo tree）：
-npm run build
-node packages/mcp/dist/server.js
-# stdin/stdout：newline-delimited JSON-RPC；stderr：日誌
-```
-
-### MCP 客戶端（plugin 形）
-
-```
-.claude-plugin/plugin.json   plugin manifest（name/version/description）
-.mcp.json                    mcpServers：npx -y @tacet-ink/journal-mcp@0.11.3（與 package.json version 對位）
-skills/tacet-secret/SKILL.md 使用指引
-```
-
-repo 樹無 dist（`.gitignore`）——plugin 形一律走 npx 已發布釘版。舊 `node ${CLAUDE_PLUGIN_ROOT}/dist/server.js` 形＝安裝必啟動失敗，已退場（JCM1）。
-
-驗證：`claude plugin validate --strict packages/mcp`（e2e [C1]）。
-
-### 開發
+From the repo root:
 
 ```sh
-npm run typecheck -w @tacet-ink/journal-mcp   # tsc 零錯
+npm ci
+npm run build                                 # core dist
+npm run build -w @tacet-ink/journal-cli       # the server imports the CLI's building blocks
+npm run typecheck -w @tacet-ink/journal-mcp   # tsc, zero errors
 npm run build -w @tacet-ink/journal-mcp
-npm run verify -w @tacet-ink/journal-mcp      # 單測閘（含 3 牙毒化）
-npm run e2e -w @tacet-ink/journal-mcp         # stdio probe（in-process 網路面＋child 離線面＋shell 面）
+npm run verify -w @tacet-ink/journal-mcp      # unit gate
+npm run e2e -w @tacet-ink/journal-mcp         # stdio end-to-end
+node packages/mcp/dist/server.js              # run from source
 ```
 
-## 發布 tag 慣例（2026-10-24 裁定，承佔位 README）
+Release tags for packages in this repo use the form `<name>-v<version>` (for example
+`journal-mcp-v0.1.0`). Package names must not start with `v`, to avoid tag collisions. The root
+package (journal-core) keeps the single-package `v*` form.
 
-多包 tag 形 `<名>-v<version>`（如 `journal-mcp-v0.1.0`）；包名禁 `v` 開頭
-（防 tag 撞名）。root 包（journal-core）維持 `v*` 單包形。
-本包已上 npm（首發 0.11.1）：files 白名單帶 dist／.claude-plugin／.mcp.json／skills。
+## License
+
+MIT

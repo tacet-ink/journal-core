@@ -2,7 +2,7 @@
   "mcpServers": {
     "tacet-secret": {
       "command": "npx",
-      "args": ["-y", "@tacet-ink/journal-mcp@0.11.3"]
+      "args": ["-y", "@tacet-ink/journal-mcp@0.11.5"]
     }
   }
 }
