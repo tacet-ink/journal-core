@@ -262,7 +262,7 @@ npm run verify   # 完整斷言套件（撰寫當下 743 條），全綠，直�
 
 ### 線上示範
 
-[https://tacet.ink/secret](https://tacet.ink/secret) 是 Tacet 的一次性分享站，也是本函式庫元件的線上示範：讀一次就失效、不用帳號、不用安裝。伺服器從不存明文；加密和解密都在瀏覽器裡完成（端對端）。密文是 AES-GCM-256，連結 id 是截斷的 SHA-256，兩者都用和本函式庫相同的 WebCrypto 元件與呼叫方式。它是單一頁面、沒有框架；原始碼不在本 repo 公開（由 Tacet 另行維護），頁尾有[驗證頁](https://tacet.ink/verify)的入口。正式產品：[https://tacet.ink](https://tacet.ink)。
+[https://tacet.ink/secret](https://tacet.ink/secret) 是 Tacet 的一次性分享站，也是本函式庫元件的線上示範：讀一次就失效、不用帳號、不用安裝。伺服器從不存明文；加密和解密都在瀏覽器裡完成（端對端）。密文是 AES-GCM-256，連結 id 是截斷的 SHA-256，兩者都用和本函式庫相同的 WebCrypto 元件與呼叫方式。它是單一頁面、沒有框架；原始碼目前未公開（由 Tacet 另行維護），頁尾有[驗證頁](https://tacet.ink/verify)的入口。正式產品：[https://tacet.ink](https://tacet.ink)。
 
 ### 安裝與執行環境
 

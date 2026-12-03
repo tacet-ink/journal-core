@@ -4,7 +4,7 @@ This is the full walkthrough: install and runtime, the module map, the high-leve
 
 ## Live demo
 
-[https://tacet.ink/secret](https://tacet.ink/secret) is Tacet's one-time sharing site and a live demo of this library's primitives: read-once (the link stops working after one read), zero-account, nothing to install. The server never stores plaintext; encryption and decryption both happen in the browser (end-to-end). The ciphertext is AES-GCM-256 and the link id is a truncated SHA-256, both using the same WebCrypto primitives and call shapes as this library. It is a single page with no framework; its source is not published in this repo (Tacet maintains it separately), and the footer links to a [verification page](https://tacet.ink/verify). Live product: [https://tacet.ink](https://tacet.ink).
+[https://tacet.ink/secret](https://tacet.ink/secret) is Tacet's one-time sharing site and a live demo of this library's primitives: read-once (the link stops working after one read), zero-account, nothing to install. The server never stores plaintext; encryption and decryption both happen in the browser (end-to-end). The ciphertext is AES-GCM-256 and the link id is a truncated SHA-256, both using the same WebCrypto primitives and call shapes as this library. It is a single page with no framework; its source is not currently public (Tacet maintains it separately), and the footer links to a [verification page](https://tacet.ink/verify). Live product: [https://tacet.ink](https://tacet.ink).
 
 ## Install and runtime
 

@@ -14,7 +14,7 @@ How the package ships, how the monorepo is laid out, how releases are tagged, an
 npm workspaces `packages/*`:
 
 - **`packages/cli`** is a local CLI for requesting secrets: `tacet-secret request / verify / submit`. The CLI verifies before it delivers; references go through a whitelist; submitting is off by default; values never return to the model's context.
-- **`packages/mcp`** is a stdio MCP server: `request` posts a link as the main path, with URL elicitation as an enhancement; `verify` cross-checks four sides; no remote MCP. Its `mcpName` is `io.github.tacet-ink/tacet-secret`, the official MCP Registry name (the `name` in `server.json` is always the same). It also carries a Claude plugin bundle (`.claude-plugin/` + `skills/`).
+- **`packages/mcp`** is a stdio MCP server: `request` posts a link as the main path, with URL elicitation as an enhancement; `verify` checks the live `/secret` and `/sreq` pages against the public `SHA256SUMS`; no remote MCP. Its `mcpName` is `io.github.tacet-ink/tacet-secret`, the official MCP Registry name (the `name` in `server.json` is always the same). It also carries a Claude plugin bundle (`.claude-plugin/` + `skills/`).
 - **Both packages are on public npm** (first releases: cli 0.12.0 / mcp 0.11.1; they were `private: true` during the scaffold phase). The publish flow, tag reconciliation and maintainer steps are in [docs/RELEASE.md](https://github.com/tacet-ink/journal-core/blob/main/docs/RELEASE.md).
 - **Encryption always imports this package**; the CLI and MCP packages never ship their own crypto implementation.
 
