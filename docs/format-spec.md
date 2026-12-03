@@ -4,7 +4,7 @@
 > 規格源＝`src/client/note-crypto.ts`／`src/client/argon2.ts`／`src/client/pinlock.ts`／`src/client/bip39.ts`
 > 檔頭契約註解與函式本體，以及 README 前綴家族表；本文只錄源碼現行行為，不新增契約。
 > 規格與源碼若有出入，以源碼行為為準，並視為本文缺陷回報。
-> 測試向量：[`docs/vectors/`](./vectors/)（由 `scripts/generate-vectors.ts` 呼叫真原語一次性產生、凍結入 repo；
+> 測試向量：[`docs/vectors/`](https://github.com/tacet-ink/journal-core/tree/main/docs/vectors)（由 `scripts/generate-vectors.ts` 呼叫真原語一次性產生、凍結入 repo；
 > 向量檔格式見文末「向量檔格式」節）。
 
 ## 0. 通則
@@ -33,12 +33,12 @@
 - **包裹明文不是 raw 32 位元組，而是 `UTF8(hex(noteKey))`＝64 個 ASCII 小寫 hex 字元＝64 位元組。**
   因此所有金鑰包裹的密文段固定 `64 + 16 = 80` 位元組。
 - 解包成功的判準：GCM 驗證通過 **且** 明文恰 64 字元 **且** 全為 `[0-9a-f]`；否則視同失敗。
-- 解包輸出的 noteKey 一律 `extractable=true`（extractable 鐵律：要能再包裹）；KEK 一律 nonextractable。
+- 解包輸出的 noteKey 一律 `extractable=true`（extractable 規則：要能再包裹）；KEK 一律 nonextractable。
 
 ### 0.4 共通失敗契約
 
 - 所有 unwrap／decrypt 函式：前綴不符、Base64 非法、payload 長度不符、鹽欄形不符、GCM 驗證失敗、
-  明文形不符——**一律回 `null`，不拋例外、不降級成他家族解讀**（跨前綴呼叫恆 `null`）。
+  明文形不符：**一律回 `null`，不拋例外、不降級成他家族解讀**（跨前綴呼叫恆 `null`）。
 - 外置鹽欄（`salt`／`salt1`）形檢：恰 32 個小寫 hex 字元（`/^[0-9a-f]{32}$/`）＝16 位元組。
 - 未配置（opt-in 前綴缺席）：寫面拋 `ERR_*_NOT_CONFIGURED`、讀面回 `null`（詳 README 例外契約表）。
 
@@ -59,7 +59,7 @@ payload 三種布局：
 | `content` | `iv[12] ‖ ct[n] ‖ tag[16]` | `28 + n`（n＝明文 UTF-8 位元組數） |
 | `salt-external` | `iv[12] ‖ ct[64] ‖ tag[16]` | 恰 92 |
 | `salt-embedded` | `pinSalt[16] ‖ iv[12] ‖ ct[64] ‖ tag[16]` | 恰 108 |
-| `content-stamp` | `iv[12] ‖ ct[n] ‖ tag[16]`（GCM 明文＝`0x73 ‖ UTF8(明文)`——解碼首字面錯＝拒） | `28 + n`（n≥1；明文含 1B 標記） |
+| `content-stamp` | `iv[12] ‖ ct[n] ‖ tag[16]`（GCM 明文＝`0x73 ‖ UTF8(明文)`；解密後首位元組不符＝拒） | `28 + n`（n≥1；明文含 1B 標記） |
 | `ecdh-envelope` | `eph_pub[65] ‖ iv[12] ‖ ct[n] ‖ tag[16]` | `93 + n`（n＝明文 UTF-8 位元組數） |
 
 `salt-external`：鹽（若有）不在 payload 內，由呼叫端另存（如 `users.salt`／`shares.salt`）或由 config 承載。
@@ -85,13 +85,13 @@ payload 三種布局：
 | `jr3d.` | PIN 第二因子合鑰（Argon2id） | salt-embedded | 108 | Argon2id×2 → HKDF-SHA256 | `notekey2` |
 | `jr4d.` | PIN 第二因子合鑰（密語正規化 v3） | salt-embedded | 108 | Argon2id×2（pass 段 NFKC） → HKDF-SHA256 | `notekey2` |
 | `jr1p.` | 本機 PIN 鎖定 | salt-embedded | 108 | PBKDF2-SHA256 600000 | 呼叫端 config（Tacet＝`notekey-pinlock`） |
-| `jr2p.` | 本機 PIN 鎖定（Argon2id fast 檔） | salt-embedded | 108 | Argon2id m=262144 KiB t=1 p=1（參數凍結 KAT `pinlock2_kat`） | 呼叫端 config（同 `jr1p.`——AAD 零動） |
+| `jr2p.` | 本機 PIN 鎖定（Argon2id fast 檔） | salt-embedded | 108 | Argon2id m=262144 KiB t=1 p=1（參數凍結 KAT `pinlock2_kat`） | 呼叫端 config（同 `jr1p.`，AAD 不變） |
 | `jr5s.` | 一次性密語密文（/secret 方案 B） | content-stamp | 29+n | 無（key＝S raw 32B 外部；n≥1，29B tag-only 拒） | `jr5s:<id>`（id＝sha256Hex(b64url(S)) 前 32 hex） |
 | `jr5e.` | ECDH 單向封裝（request-secret） | ecdh-envelope | 93+n | ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) | 呼叫端傳入（部署形 `jr5e:<slot_id>`） |
 
 驗證閘另以 `jr1g.` 當 guest 前綴對照組（驗證品牌參數化本身）；與 `jr1u.` 同一家族、同布局。
 
-**編碼例外（secret 家族）**：`jr5s.`／`jr5e.` 線上形＝`prefix + b64url(payload)`——RFC 4648 §5
+**編碼例外（secret 家族）**：`jr5s.`／`jr5e.` 線上形＝`prefix + b64url(payload)`：RFC 4648 §5
 URL-safe 字母表（`-_`）、**無補位**（零 `=`；/secret 單檔頁契約正形，b64url 字面與標準 base64
 字面可互辨）；其餘家族恆 §0.1 標準 b64。
 
@@ -126,7 +126,7 @@ KEK = Argon2id(password = UTF8(input), salt = 16B, m = 65536 KiB (64 MiB), t = 3
 
 - `jr3w.`／`jr3s.`：`input`＝raw 密語。`jr4w.`：`input`＝`normalizePassphrase(密語)`。
 - 無 secret、無 associated data。實作正確性錨＝RFC 9106 §5.3 向量（`docs/vectors/kat.json` 之 `rfc9106`）。
-- 無 Argon2id 載體即拋 `ERR_ARGON2_UNAVAILABLE`——禁降級 PBKDF2 或零值兜底。
+- 無 Argon2id 載體即拋 `ERR_ARGON2_UNAVAILABLE`；禁止降級為 PBKDF2 或以零值兜底。
 
 ### 3.3 雙因子 KEK2（`jr2w.`／`jr3d.`／`jr4d.`）
 
@@ -145,7 +145,7 @@ KEK2     = HKDF-SHA256(ikm, salt = pinSalt (16B raw), info = UTF8('journal-kek2-
 
 - `salt1`：16 隨機位元組，外置（hex 存 `users.salt`，由 login 回應帶回）。
 - `pinSalt`：16 隨機位元組，內嵌 payload 頭，同時當 HKDF salt。
-- HKDF info 的尾綴是 config 的前綴字面本身——`jr3d.` 與 `jr4d.` 即使 bits 段同值（NFKC 不變的密語），
+- HKDF info 的尾綴是 config 的前綴字面本身：`jr3d.` 與 `jr4d.` 即使 bits 段同值（NFKC 不變的密語），
   KEK2 也因 info 域不同而互斥。
 
 ### 3.4 復原套件 HKDF 世代 KEK_rec（`jr1r.`）
@@ -191,7 +191,7 @@ payload = iv[12] ‖ GCM(K, UTF8(plaintext), UTF8(aad))      // = iv[12] ‖ ct[
 | `jr1c.` | noteKey 或 `K_u`（呼叫端） | `encryptAttach`／`decryptAttach` | `cipherAttach` 選配 |
 | `jr1d.` | 呼叫端注入（bound＝noteKey、Era 0＝`K_u`） | `encryptLocal`／`decryptLocal` | `cipherLocal` 選配；明文是呼叫端 JSON，自帶 `{v:1,...}` 版本欄 |
 
-- 解密面相容層（`decryptNote`）：字串既非 guest 前綴也非 bound 前綴時——`cipherGuest` 有配置＝視為舊版明文原樣回傳；
+- 解密面相容層（`decryptNote`）：字串既非 guest 前綴也非 bound 前綴時，`cipherGuest` 有配置＝視為舊版明文原樣回傳；
   未配置＝回 `null`。
 - 世代契約：content 家族的 AEAD 形（iv 12／tag 16／AAD 由呼叫端）凍結；改金鑰派生或布局＝新前綴。
 
@@ -235,7 +235,7 @@ wire = 'jr1l.' + b64(iv[12] ‖ GCM(K_u, UTF8(hex(noteKey)), 'notekey-local'))  
 ```
 
 - 儲存：瀏覽器 localStorage，key＝`<brand>_notekey:<identity>`（`makeKeyStore`）。不上伺服器。
-- 讀面自癒：命中借用期舊形（同 payload 但前綴為 `cfg.wrap`＝`jr1w.`、AAD 同為 `notekey-local`）解出後，以 `jr1l.` 重寫一次。
+- 讀面自癒：命中舊版形式（同 payload 但前綴沿用 `cfg.wrap`＝`jr1w.`、AAD 同為 `notekey-local`）解出後，以 `jr1l.` 重寫一次。
 - `wrapLocal` 未配置＝寫面退場（不寫入），讀面照走舊形回落。
 
 ### 4.6 `jrsw.` 分享包裹 V1（建立面退役註記）
@@ -248,7 +248,7 @@ wire = 'jrsw.' + b64(iv[12] ‖ GCM(KEK, UTF8(hex(noteKey)), 'notekey-share'))  
 
 - 入口：`wrapNoteKeyShare`／`unwrapNoteKeyShare`（`wrapShare` 選配）。
 - **退役註記**：分享 KDF 已升級為 `jr3s.`（Argon2id）；部署端建立面只收 `jr3s.`（關閉弱 KDF 建立面），
-  `jrsw.` 讀取面與兩代並行永久保留（舊連結可解）。core 仍匯出 `wrapNoteKeyShare`（opt-in 原語不移除）——
+  `jrsw.` 讀取面與兩代並行永久保留（舊連結可解）。core 仍匯出 `wrapNoteKeyShare`（opt-in 原語不移除）；
   新部署不應配置 `wrapShare` 寫入。
 
 ### 4.7 `jr3w.` passphrase 包裹（Argon2id）
@@ -324,7 +324,7 @@ wire    = 'jr2p.' + b64(pinSalt[16] ‖ iv[12] ‖ GCM(KEK, UTF8(hex(noteKey)), 
 ```
 
 - 入口：`wrapNoteKeyPinLock2(cfg, noteKey, pin)`；解鎖路由 `unwrapNoteKeyPinLock2`（§4.13 同 cfg）。
-- **讀舊寫新**：解鎖路由依前綴分派（非 KDF 失敗重試）——`jr2p.` → jr2p. 路徑（GCM 失敗回 null
+- **讀舊寫新**：解鎖路由依前綴分派（非 KDF 失敗重試）：`jr2p.` → jr2p. 路徑（GCM 失敗回 null
   不試 `jr1p.`）；`jr1p.` → 回落路徑（舊 blob 恆可解，jr1p. 讀契約保留）；命中 `jr1p.` 回
   `upgraded=true`（且 `pinLock2` 已配置）＝呼叫端同 PIN 重包 `jr2p.` 回寫一次的觸發面
   （重包成功即止；接線點＝Tacet lock-store enableLock 解鎖成功路徑）。
@@ -333,7 +333,7 @@ wire    = 'jr2p.' + b64(pinSalt[16] ‖ iv[12] ‖ GCM(KEK, UTF8(hex(noteKey)), 
 - 與 `jr1p.` 的分工：`jr1p.` 刻意 PBKDF2（解鎖即時性）；`jr2p.` 是強度升檔面（離線爆破
   成本乘數），兩前綴並存期以讀舊寫新收斂。
 
-### 4.15 `jr5s.` 一次性密語密文（/secret 方案 B；R3a core 收編）
+### 4.15 `jr5s.` 一次性密語密文（/secret 方案 B）
 
 ```
 S    = 呼叫端產生／持有的密語（≤512 UTF-16 units；UTF-8 ≤1536B）
@@ -343,15 +343,15 @@ wire = 'jr5s.' + b64url(iv[12] ‖ GCM(raw(S 32B), 0x73 ‖ UTF8(明文), 'jr5s:
 
 - 金鑰＝S raw 32B 外部（非 KDF；S 即密鑰）；`0x73`＝`'s'` 標記首字（解碼首字面錯＝fail-closed null）。
 - 失敗契約：`jr5sDecrypt` 對 prefix 錯／b64url 形錯（含 `=` 任意位置、len%4==1、非字母表字元）／
-  payload <29B／標記首字錯／GCM 認證失敗／AAD locator 錯位——恆回 `null`；`jr5sEncrypt` 壞輸入
+  payload <29B／標記首字錯／GCM 認證失敗／AAD locator 錯位，一律回 `null`；`jr5sEncrypt` 壞輸入
   fail-loud（不靜默）。
 - 上限：明文 ≤512 UTF-16 units → UTF-8 ≤1536B → payload ∈ [30, 1565]B ↔ wire ≤2092 字元。
-- 一致性：/secret 頁（`public/secret.html`＋`backend/src/lib/secrets.ts`）為同契約單檔實作；
-  本卡零動該頁——一致性靠向量對拍（`jr5s_kat`）守門。
+- 一致性：/secret 頁（`public/secret.html`＋`backend/src/lib/secrets.ts`）為同契約的獨立實作；
+  兩邊的一致性由向量對拍（`jr5s_kat`）把關。
 - 入口：`jr5sEncrypt(plaintext, secretRaw, id, iv)`／`jr5sDecrypt(wire, secretRaw, id)`／
   `secretIdOfKey(secretB64url)`（`src/secret/jr5s.ts`；子路徑 `@tacet-ink/journal-core/secret/jr5s`）。
 
-### 4.16 `jr5e.` ECDH 單向封裝（request-secret；R1 design-final 問 2）
+### 4.16 `jr5e.` ECDH 單向封裝（request-secret）
 
 ```
 ikm  = ECDH P-256(a_priv, eph_pub) 共享點 x 座標（32B）
@@ -360,12 +360,12 @@ wire = 'jr5e.' + b64url(eph_pub[65] ‖ iv[12] ‖ GCM(key, UTF8(明文), AAD)) 
 ```
 
 - 單向語意：封裝端 ephemeral P-256 金鑰對**用畢即棄**（不上線、不入帳）；解封端 A 之私鑰只在
-  領取連結 fragment（JWK `d`）——A 公鑰可公開。
+  領取連結 fragment（JWK `d`）；A 公鑰可公開。
 - 金鑰派生正形：WebCrypto 兩步（`deriveKey(ECDH→HKDF non-extractable)`→`deriveKey(HKDF→AES-GCM,
   length 256)`）；`deriveBits` 對位形輸出必同值（KAT 三腿對拍）。
 - AAD 參數化：呼叫端傳入；部署形 `jr5e:<slot_id>`。
-- 失敗契約：`openEnvelope` 對 prefix 錯／b64url 形錯／AAD 錯位／GCM 認證失敗／eph_pub 損毀——
-  恆回 `null`；`sealEnvelope` 壞輸入 fail-loud。
+- 失敗契約：`openEnvelope` 對 prefix 錯／b64url 形錯／AAD 錯位／GCM 認證失敗／eph_pub 損毀，
+  一律回 `null`；`sealEnvelope` 壞輸入 fail-loud。
 - JWK 規矩：P-256 EC JWK（x/y/d b64url 32B）；公鑰 import `usages: []`、私鑰必含 `deriveKey`。
 - 入口：`sealEnvelope(plaintext, aPubJwk, ephPrivJwk, iv, aad)`／`openEnvelope(wire, aPrivJwk, aad)`／
   `newEphemeralJwk()`／`jwkPubRaw(jwk)`（`src/secret/jr5e.ts`；子路徑 `@tacet-ink/journal-core/secret/jr5e`）。
@@ -387,7 +387,7 @@ PH1 鹽是 per-product 固定域鹽（PH2 UNIQUE 約束）；v2／v3 鹽域值�
 - recToken（64 hex）⇄ entropy 32 位元組 ⇄ 24 個英文詞（BIP39 英文詞表 2048 詞）。
 - checksum＝`SHA-256(entropy)[0]` 全 8 bits；`entropy ‖ checksum` 共 264 bits，切 24 段 11-bit 索引（大端位序）。
 - 只收 24 詞；輸入正規化 NFKC→trim→lowercase、空白收斂；任何不符（字數／詞表外／checksum）回 `null`。
-- 轉寫層非 KDF：線上契約仍是 recToken 本身（§3.1／§3.4）。與 @scure/bip39 `entropyToMnemonic`／`mnemonicToEntropy` 逐詞一致（驗證閘 [9] 200 組；本 repo 向量檔抽樣 34 組）。
+- 轉寫層非 KDF：線上契約仍是 recToken 本身（§3.1／§3.4）。與 @scure/bip39 `entropyToMnemonic`／`mnemonicToEntropy` 逐詞一致（驗證閘逐詞比對 200 組；本 repo 向量檔抽樣 34 組）。
 
 ## 7. 向量檔格式（`docs/vectors/`）
 
@@ -401,7 +401,7 @@ PH1 鹽是 per-product 固定域鹽（PH2 UNIQUE 約束）；v2／v3 鹽域值�
 | `generator` | 產生器路徑（`scripts/generate-vectors.ts`） |
 | `note` | 說明（凍結證據：不隨 CI 重算） |
 
-### 7.1 `families.json`——各前綴家族 wrap／encrypt 一組
+### 7.1 `families.json`：各前綴家族 wrap／encrypt 一組
 
 `vectors`（陣列）每筆：
 
@@ -417,23 +417,23 @@ PH1 鹽是 per-product 固定域鹽（PH2 UNIQUE 約束）；v2／v3 鹽域值�
 | `payload_len` | Base64 解碼後位元組數 |
 | `fields` | payload 欄位切分陣列，每項 `fields[].name`（`pinSalt`／`eph_pub`／`iv`／`ct`／`tag`）、`fields[].offset`、`fields[].len`、`fields[].hex`；`fields[].len` 總和＝`payload_len` |
 
-金鑰包裹家族的 `inputs.note_key_hex` 固定 `c3`×32（驗證閘 KAT 母型），以此 wire 依本規格解包須得回之；
+金鑰包裹家族的 `inputs.note_key_hex` 固定 `c3`×32（與驗證閘 KAT 同一測試值），以此 wire 依本規格解包須得回之；
 content 家族以 `inputs.plaintext`／`inputs.aad` 解密須得回原文。
 
-### 7.2 `kat.json`——已知答案向量
+### 7.2 `kat.json`：已知答案向量
 
 | 欄位 | 意義 |
 | --- | --- |
 | `rfc9106` | Argon2id RFC 9106 §5.3 參數：`rfc9106.algorithm`、`rfc9106.version`、`rfc9106.memory_kib`、`rfc9106.iterations`、`rfc9106.parallelism`、`rfc9106.tag_len`、`rfc9106.password_hex`、`rfc9106.salt_hex`、`rfc9106.secret`／`rfc9106.associated_data`（恆 null），與 `rfc9106.expected_tag_hex` |
-| `argon_prod` | 正式參數 KAT（J14a：prod 參數 m=64MiB t=3 p=1，僅 node 閘面跑——載入延遲契約下瀏覽器 KAT 維持 `rfc9106` 小參數）：`argon_prod.algorithm`、`argon_prod.version`、`argon_prod.memory_kib`、`argon_prod.iterations`、`argon_prod.parallelism`、`argon_prod.tag_len`、`argon_prod.password`（確定性測試輸入，非生產密語）、`argon_prod.salt_hex`（恆 16B 0x00）、與 `argon_prod.expected_tag_hex` |
-| `pinlock2_kat` | jr2p. fast 檔參數凍結 KAT（rotation-design §7.1；J14 母型；僅 node 閘面跑）：`pinlock2_kat.algorithm`、`pinlock2_kat.version`、`pinlock2_kat.memory_kib`（262144＝256MiB）、`pinlock2_kat.iterations`（t=1）、`pinlock2_kat.parallelism`（p=1）、`pinlock2_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlock2_kat.salt`（pinLockSaltPrefix ‖ 16B 0x00 hex）、`pinlock2_kat.expected_kek_hex`（KEK 32B）與 `pinlock2_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
-| `pinlockprf_kat` | jr2q. HKDF 合成凍結 KAT（rotation-design §7.3 定稿；R7a 併案；僅 node 閘面跑）：`pinlockprf_kat.algorithm`（HKDF-SHA256(ikm=prfOutput‖Argon2id)）、`pinlockprf_kat.memory_kib`（262144＝Argon2id 腿承襲 pinlock2 檔位 256MiB）、`pinlockprf_kat.iterations`（t=1）、`pinlockprf_kat.parallelism`（p=1）、`pinlockprf_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlockprf_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprf_kat.pin_salt_prefix`（Argon 腿 salt 前綴）、`pinlockprf_kat.pin_salt_hex`（16B 0x00——HKDF salt＝裸 hex 串）、`pinlockprf_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprf_kat.prefix`（`jr2q.`）、`pinlockprf_kat.expected_kek_hex`（KEK 32B）與 `pinlockprf_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
-| `pinlockprfsolo_kat` | jr2r. 單因子純 PRF 凍結 KAT（2026-11-11 用戶裁定 (a)：PIN 恆可跳過；僅 node 閘面跑）：`pinlockprfsolo_kat.algorithm`（HKDF-SHA256(ikm=prfOutput)——純 PRF 兩 32B 腿、Argon2id 腿移除）、`pinlockprfsolo_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprfsolo_kat.pin_salt_hex`（16B 0x00——HKDF salt＝裸 hex 串，同合成面鹽形）、`pinlockprfsolo_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprfsolo_kat.prefix`（`jr2r.`）、`pinlockprfsolo_kat.expected_kek_hex`（KEK 32B）與 `pinlockprfsolo_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
-| `jr5s_kat` | jr5s. 凍結 KAT（R3a core 收編；參照腿＝node:crypto 直算＋/secret 頁向量對拍；僅 node 閘面跑）：`jr5s_kat.algorithm`（AES-256-GCM；key＝S raw 32B 外部；plain＝0x73 ‖ UTF8(明文)；AAD 綁 locator）、`jr5s_kat.prefix`（`jr5s.`）、`jr5s_kat.aad_domain`（`jr5s:`）、`jr5s_kat.tag_byte_hex`（`73`）、`jr5s_kat.key_hex`（S 32B 合成定值）、`jr5s_kat.key_b64url`、`jr5s_kat.id`（locator 32 hex）、`jr5s_kat.aad`（`jr5s:<id>`）、`jr5s_kat.iv_hex`（12B）、`jr5s_kat.plaintext`（含多字元＋emoji 樣本）、`jr5s_kat.wire`（凍結線上形）、`jr5s_kat.wire_chars`、`jr5s_kat.blob_bytes`（b64url 解碼後位元組數）、`jr5s_kat.ct_hex`（ct 25B；對應 GCM 明文 `0x73 ‖ UTF8(明文)`）、`jr5s_kat.gcm_tag_hex` 與 `jr5s_kat.negatives`（竄改負向量 `n1_tag_flip`／`n2_ct_flip`／`n3_cross_id_aad`／`n4_wrong_key`／`n5_stamp_mismatch`／`n6_padding`／`n7_below_min`，皆須 open→null） |
-| `jr5e_kat` | jr5e. 凍結 KAT（R1 design-final 問 2 凍結；三腿＝設計凍結＋node:crypto 複算＋WebCrypto 兩步；僅 node 閘面跑）：`jr5e_kat.algorithm`（ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) → AES-256-GCM；無 tag-stamp）、`jr5e_kat.prefix`（`jr5e.`）、`jr5e_kat.curve`（`P-256`）、`jr5e_kat.slot_id`、`jr5e_kat.aad`、`jr5e_kat.a_priv_jwk`／`jr5e_kat.a_pub_jwk`／`jr5e_kat.eph_priv_jwk`（合成 JWK，d 為領取面載體形）、`jr5e_kat.eph_pub_raw_hex`（04‖x‖y 65B）、`jr5e_kat.iv_hex`、`jr5e_kat.plaintext`、`jr5e_kat.ikm_hex`（凍結共享點 32B）、`jr5e_kat.aes_key_hex`（凍結 HKDF 輸出 32B）、`jr5e_kat.blob`（凍結線上形）、`jr5e_kat.blob_bytes`、`jr5e_kat.wire_chars`、`jr5e_kat.ct_hex`、`jr5e_kat.gcm_tag_hex` 與 `jr5e_kat.negatives`（`n1_tag_byte_flip`／`n2_cross_slot_aad`／`n3_sealed_to_other_pub`／`n4_corrupt_eph_pub`，皆須 open→null） |
-| `frozen_blobs` | 驗證閘凍結 blob（[14] `jr2w.`、[17] `jr3w.`／`jr3d.`／`jr4w.`／`jr4d.`、[20] `jr1r.`／`jr1w.` 復原舊契約）：`frozen_blobs[].prefix`、`frozen_blobs[].wire`、`frozen_blobs[].payload_len`、`frozen_blobs[].inputs`（解包輸入）、`frozen_blobs[].expected_note_key_hex`、`frozen_blobs[].source`（閘段號） |
+| `argon_prod` | 正式參數 KAT（prod 參數 m=64MiB t=3 p=1，只在 node 驗證閘執行；瀏覽器端受載入延遲限制，KAT 維持 `rfc9106` 小參數）：`argon_prod.algorithm`、`argon_prod.version`、`argon_prod.memory_kib`、`argon_prod.iterations`、`argon_prod.parallelism`、`argon_prod.tag_len`、`argon_prod.password`（確定性測試輸入，非生產密語）、`argon_prod.salt_hex`（恆 16B 0x00）、與 `argon_prod.expected_tag_hex` |
+| `pinlock2_kat` | jr2p. fast 檔參數凍結 KAT（rotation-design §7.1；與 `argon_prod` 同一形式；只在 node 驗證閘執行）：`pinlock2_kat.algorithm`、`pinlock2_kat.version`、`pinlock2_kat.memory_kib`（262144＝256MiB）、`pinlock2_kat.iterations`（t=1）、`pinlock2_kat.parallelism`（p=1）、`pinlock2_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlock2_kat.salt`（pinLockSaltPrefix ‖ 16B 0x00 hex）、`pinlock2_kat.expected_kek_hex`（KEK 32B）與 `pinlock2_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
+| `pinlockprf_kat` | jr2q. HKDF 合成凍結 KAT（rotation-design §7.3；只在 node 驗證閘執行）：`pinlockprf_kat.algorithm`（HKDF-SHA256(ikm=prfOutput‖Argon2id)）、`pinlockprf_kat.memory_kib`（262144＝Argon2id 腿承襲 pinlock2 檔位 256MiB）、`pinlockprf_kat.iterations`（t=1）、`pinlockprf_kat.parallelism`（p=1）、`pinlockprf_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlockprf_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprf_kat.pin_salt_prefix`（Argon 腿 salt 前綴）、`pinlockprf_kat.pin_salt_hex`（16B 0x00；HKDF salt＝裸 hex 串）、`pinlockprf_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprf_kat.prefix`（`jr2q.`）、`pinlockprf_kat.expected_kek_hex`（KEK 32B）與 `pinlockprf_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
+| `pinlockprfsolo_kat` | jr2r. 單因子純 PRF 凍結 KAT（單因子模式：PIN 恆可跳過；只在 node 驗證閘執行）：`pinlockprfsolo_kat.algorithm`（HKDF-SHA256(ikm=prfOutput)；純 PRF 兩 32B 腿、Argon2id 腿移除）、`pinlockprfsolo_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprfsolo_kat.pin_salt_hex`（16B 0x00；HKDF salt＝裸 hex 串，同合成形的鹽形）、`pinlockprfsolo_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprfsolo_kat.prefix`（`jr2r.`）、`pinlockprfsolo_kat.expected_kek_hex`（KEK 32B）與 `pinlockprfsolo_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
+| `jr5s_kat` | jr5s. 凍結 KAT（參照實作＝node:crypto 直接計算＋/secret 頁向量對拍；只在 node 驗證閘執行）：`jr5s_kat.algorithm`（AES-256-GCM；key＝S raw 32B 外部；plain＝0x73 ‖ UTF8(明文)；AAD 綁 locator）、`jr5s_kat.prefix`（`jr5s.`）、`jr5s_kat.aad_domain`（`jr5s:`）、`jr5s_kat.tag_byte_hex`（`73`）、`jr5s_kat.key_hex`（S 32B 合成定值）、`jr5s_kat.key_b64url`、`jr5s_kat.id`（locator 32 hex）、`jr5s_kat.aad`（`jr5s:<id>`）、`jr5s_kat.iv_hex`（12B）、`jr5s_kat.plaintext`（含多字元＋emoji 樣本）、`jr5s_kat.wire`（凍結線上形）、`jr5s_kat.wire_chars`、`jr5s_kat.blob_bytes`（b64url 解碼後位元組數）、`jr5s_kat.ct_hex`（ct 25B；對應 GCM 明文 `0x73 ‖ UTF8(明文)`）、`jr5s_kat.gcm_tag_hex` 與 `jr5s_kat.negatives`（竄改負向量 `n1_tag_flip`／`n2_ct_flip`／`n3_cross_id_aad`／`n4_wrong_key`／`n5_stamp_mismatch`／`n6_padding`／`n7_below_min`，皆須 open→null） |
+| `jr5e_kat` | jr5e. 凍結 KAT（三方對照＝設計凍結值＋node:crypto 複算＋WebCrypto 兩步；只在 node 驗證閘執行）：`jr5e_kat.algorithm`（ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) → AES-256-GCM；無 tag-stamp）、`jr5e_kat.prefix`（`jr5e.`）、`jr5e_kat.curve`（`P-256`）、`jr5e_kat.slot_id`、`jr5e_kat.aad`、`jr5e_kat.a_priv_jwk`／`jr5e_kat.a_pub_jwk`／`jr5e_kat.eph_priv_jwk`（合成 JWK，d 為領取面載體形）、`jr5e_kat.eph_pub_raw_hex`（04‖x‖y 65B）、`jr5e_kat.iv_hex`、`jr5e_kat.plaintext`、`jr5e_kat.ikm_hex`（凍結共享點 32B）、`jr5e_kat.aes_key_hex`（凍結 HKDF 輸出 32B）、`jr5e_kat.blob`（凍結線上形）、`jr5e_kat.blob_bytes`、`jr5e_kat.wire_chars`、`jr5e_kat.ct_hex`、`jr5e_kat.gcm_tag_hex` 與 `jr5e_kat.negatives`（`n1_tag_byte_flip`／`n2_cross_slot_aad`／`n3_sealed_to_other_pub`／`n4_corrupt_eph_pub`，皆須 open→null） |
+| `frozen_blobs` | 驗證閘凍結 blob（`jr2w.`；`jr3w.`／`jr3d.`／`jr4w.`／`jr4d.`；`jr1r.`／`jr1w.` 復原舊契約）：`frozen_blobs[].prefix`、`frozen_blobs[].wire`、`frozen_blobs[].payload_len`、`frozen_blobs[].inputs`（解包輸入）、`frozen_blobs[].expected_note_key_hex`、`frozen_blobs[].source`（產生該 blob 的驗證閘段落） |
 | `credentials` | §5 憑證派生樣本：`credentials[].kind`、`credentials[].input`、`credentials[].input_nfkc`（僅 `ph1_v3`：`input` 經 `normalizePassphrase` 後的值）、`credentials[].salt`、`credentials[].expected_hex` |
 
-### 7.3 `bip39.json`——BIP39 抽樣
+### 7.3 `bip39.json`：BIP39 抽樣
 
 `samples`（陣列）每筆：`samples[].entropy_hex`、`samples[].checksum_hex`、`samples[].words`（24 詞陣列）、`samples[].source`（`seeded:<n>`／`edge`）。
