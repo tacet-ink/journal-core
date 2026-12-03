@@ -179,7 +179,7 @@ npm workspaces `packages/*`：
 
 前綴就是版本契約：payload 的佈局和 KDF 由前綴決定，升級就是換新前綴。所有前綴都可以設定（透過 config 傳入）；舊前綴永遠解得開，既有前綴的意義絕不在原地改變。
 
-下表列出 Tacet 部署實例的 17 列前綴。權威的完整清單是[格式規格](https://github.com/tacet-ink/journal-core/blob/main/docs/format-spec.md)裡的家族表：19 列，涵蓋 18 個不同的資料前綴——`jr1w.` 密語包裹佔兩個世代列——另外加上只在驗證閘使用的對照前綴 `jr1g.`（驗證閘會檢查它，但它不算部署列）。家族表比下表多出的兩列是 `jr2p.`（Argon2id 快速 PIN 鎖，0.5.0 起以選用的函式庫元件提供，附凍結的 KAT 向量），以及 `jr1w.` 的第二個世代列（復原套件未設定時的形式，已併入下表 `jr1r.` 列的註記）。算式是：本表 17 列＝家族表 19 列 − `jr2p.` 一列 − `jr1w.` 第二世代一列。設計中的金鑰輪替家族（`jr2b.<kid>.`／`jr2c.<kid>.`／`jr2d.<kid>.`）規格在[金鑰輪替設計](https://github.com/tacet-ink/journal-core/blob/main/docs/rotation-design.md)，目前還不屬於任何已出貨的世代表；測試向量在 [docs/vectors/](https://github.com/tacet-ink/journal-core/tree/main/docs/vectors)。
+下表列出 Tacet 部署實例的 17 列前綴。權威的已出貨清單是[格式規格](https://github.com/tacet-ink/journal-core/blob/main/docs/format-spec.md)裡的家族表：19 列表格列，涵蓋 18 個不同的資料前綴（`jr1w.` 密語包裹佔兩個世代列——第二列是復原套件未設定時的形式，已併入下表 `jr1r.` 列的註記）。部署算式：17＝19 − `jr2p.` 一列（Argon2id 快速 PIN 鎖，0.5.0 起以選用函式庫元件提供，附凍結 KAT 向量）− `jr1w.` 第二世代一列。閘對照前綴 `jr1g.` 不佔任何一張表的列（閘自造的前綴，用來驗證品牌參數化本身）；設計中的金鑰輪替家族（`jr2b.<kid>.`／`jr2c.<kid>.`／`jr2d.<kid>.`，三個前綴）規格在[金鑰輪替設計](https://github.com/tacet-ink/journal-core/blob/main/docs/rotation-design.md)、不屬於任何已出貨的世代表。測試向量在 [docs/vectors/](https://github.com/tacet-ink/journal-core/tree/main/docs/vectors)（真原語產生的凍結證據；驗證閘檢查其存在性與字形）。
 
 ### 前綴家族（Tacet 部署實例）
 
@@ -453,7 +453,7 @@ const shareKey = await unwrapNoteKeyShare3(argon, env.wrapped, 'share-pass', env
 
 低階元件維持原樣（丟出 `'ERR_*'` 字串錯誤，unwrap 類呼叫一律傳回 `null`——這種混合行為照舊）。轉譯只發生在 `vault.ts`／`argon-auto.ts` 的邊界：高階 API 一律丟出 `VaultError`，呼叫端依 `code` 分流，絕不比對錯誤訊息。
 
-失敗時刻意不區分「密語錯」和「密文被竄改」（兩者是同一種 GCM 失敗）。同一個碼不細分＝防側信道：分開回報，就等於給攻擊者一個 oracle。
+失敗時刻意不區分「密語錯」和「密文被竄改」（兩者是同一種 GCM 失敗）。同一個碼不細分＝防側頻道（side-channel）：分開回報，就等於給攻擊者一個 oracle。
 
 `VaultError`（`e.code`）加上型別守衛 `isVaultError(e, code?)`：14 個會丟出的碼＋1 個查詢別名。
 
@@ -518,7 +518,7 @@ const shareKey = await unwrapNoteKeyShare3(argon, env.wrapped, 'share-pass', env
 
 ## 文件索引
 
-深入主題（安全設計、前綴規格、API、錯誤碼、發佈與驗證）已在本文收錄完整中文版；下方同時指路英文原文與既有規格文件。
+深入主題（安全設計、前綴規格、API、錯誤碼、發佈與驗證）已在本文收錄完整中文版；下方同時指路英文原文與既有規格文件。個別細節如有出入，以對應英文文件為準。
 
 | 主題 | 文件 |
 | --- | --- |
