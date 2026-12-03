@@ -105,7 +105,7 @@ KeyEntry = {
 動機：ring blob 與逐篇重寫之間存在時間窗。若 ring 先更新而篇未輪完，**新裝置**登入（拉到新 ring）遇到殘留 `jr1b.` 篇→ring 已無 legacy→不可解。故：
 
 - **recToken 來源（補上契約缺口）**：recToken＝24 詞 BIP39 復原套件，使用者抄錄後**裝置零持久化**（已核對 kit-words 實作：Onboarding 抄錄動線不留 recToken）；client 端在輪替時**無法自行取得**，來源必須由使用者提供。三案：
-  1. **輪替時要求使用者出示套件**（建議案；與 R5「非強制引導」同向：出示＝使用者在場的確認動線，非強制變更）；
+  1. **輪替時要求使用者出示套件**（建議案；出發點同 §9「存量 PIN 殘面」列＝非強制引導：出示＝使用者在場的確認動線，非強制變更）；
   2. 輪替時強制重發新套件（新 recToken；舊套件失效＝R9 重發案內含）；
   3. 明示 finish 後舊套件失效（不重包 wrappedRec；忘密語者鎖死面＝與 R9 方向相反，不建議）。
   **本文列出三案與建議案，交由外部決定者併入 R9 決策點拍板（已拍板採建議案）**；階段 2 以此為準。**實作者注意（明文）**：不要求出示，就做不出階段 A 新 entry 的 `wrappedRec` 與階段 B 重包；漏問套件＝finish 後復原路徑靜默失效（忘密語者鎖死），與 R9「不重發＝舊套件永久有效」方向相反。
@@ -283,7 +283,7 @@ RotationProgress = {
 | R6 | ring server 欄形（migration） | `users.keyring`（opaque blob：client 序列化 ring JSON 的 base64，server 不解析金鑰/密文）＋**kid/stage 明文欄**（kid 非秘密 §3.1，server 讀它只為完成 finish 校驗 §4.2，不違零知識）＋階段 A/B 兩階段語句；**PIN 形欄不入 server blob（KeyEntry 無 PIN 形，§3.3／§7.3）** | 欄名/端點形（/auth/rotate vs rekey 擴欄）階段 2 定 |
 | R7 | WebAuthn PRF 排程 | 本設計一併收錄；實作待真機探針結果回收後另排 | 可選「PRF 移出本設計」 |
 | R8 | finish 收斂面 | **判據＝ring active 鑰解得**（§5.4 單一判據，三個面：篇/附件/IDB）；server 面：(a) kid/stage 匹配校驗（R6 明文欄，零知識相容）；(b) 前綴 COUNT `SELECT COUNT WHERE ciphertext LIKE 'jr1b.%'`＝**輔助告警，不是門檻**（§4.2 場景舊裝置可合法寫 jr1b.-newKey，COUNT>0≠未收斂；門檻的職責＝client active 鑰雙重掃描）；(c) finish 後 server 拒收 legacy 前綴族×退場 kid 集寫入（零知識可做：只驗前綴形不碰密文，關閉 finish 後舊鑰寫入窗，與 R1 強制升級面連動；多輪 ring 參數化，§4.2） | 可選「COUNT 當門檻」（更嚴，但 §4.2 場景會永遠過不了）或 (c) 採/不採 |
-| R9 | 復原套件（wrappedRec）管道關閉（**recToken 來源一併決定**） | **recToken 來源三案**（§4.2 明定；建議＝輪替時要求出示套件，非強制重發；與 R5 同向）＋**輪替同時重發復原套件**＝舊套件失效（新 recToken 重包 wrappedRec，舊套件之 wrappedRec＋recTokenHash 退場；比照 §7.2「順手換」強點形，非強制＝使用者不重發則舊套件永久有效，UI 明示） | 可選「不重發（明示缺口）」或「強制重發」；來源三案擇一（§4.2） |
+| R9 | 復原套件（wrappedRec）管道關閉（**recToken 來源一併決定**） | **recToken 來源三案**（§4.2 明定；建議＝輪替時要求出示套件，非強制重發；出發點同「存量 PIN 殘面」列）＋**輪替同時重發復原套件**＝舊套件失效（新 recToken 重包 wrappedRec，舊套件之 wrappedRec＋recTokenHash 退場；比照 §7.2「順手換」強點形，非強制＝使用者不重發則舊套件永久有效，UI 明示） | 可選「不重發（明示缺口）」或「強制重發」；來源三案擇一（§4.2） |
 
 ## 10. J9：jr1l. deprecated 導向（README 側）
 
