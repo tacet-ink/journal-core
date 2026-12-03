@@ -13,12 +13,17 @@ const TTL_ENUM: readonly string[] = ['10m', '1h', '3d', '7d', '14d'];
 export const TOOL_REQUEST: Tool = {
   name: 'request',
   description:
-    '需要某人提供密碼／API 金鑰／token 時使用——不要把值貼進對話。' +
-    '工具先對公開 repo SHA256SUMS 驗 /sreq 頁（N3），通過後開一個填寫 slot 並產生填寫連結' +
-    '（只帶公鑰，可安全貼給對方）；取回連結（帶私鑰＋token）只寫本地白名單路徑（600），永不進對話。' +
-    '在宣稱 MCP URL elicitation 支援的客戶端上，客戶端會代為向使用者開填充頁（增強面，需使用者同意；' +
-    '拒絕即自動降級為交連結）；其餘客戶端直接回傳連結供貼上（主路徑）。' +
-    '本工具不送任何內容——投遞由 CLI 完成（預設關、TTY 確認）。',
+    'Use when you need someone to hand you a password, API key, or token — the value is never pasted into chat. ' +
+    'The tool checks the live request page against the public repo\'s SHA256SUMS before handing out a link; ' +
+    'on a mismatch it stops and hands out nothing. ' +
+    'It creates a one-time fill-in slot and returns the fill-in link, which contains no secret — ' +
+    'send it only to the intended person. ' +
+    'The retrieve bundle (private key + token) is written only to a whitelisted local path (mode 600) ' +
+    'and never enters the conversation. ' +
+    'On clients that support MCP URL elicitation the user is asked to open the fill-in page with consent; ' +
+    'if declined it falls back to the plain link. ' +
+    'The tool never sends any content: the person holding the value delivers it through the CLI ' +
+    '(off by default, with TTY confirmation).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -49,9 +54,12 @@ export const TOOL_REQUEST: Tool = {
 export const TOOL_VERIFY: Tool = {
   name: 'verify',
   description:
-    '驗站點（預設 https://tacet.ink）的 /secret 與 /sreq 兩頁對公開 repo SHA256SUMS 四方帳' +
-    '（live sha256／sums sha256／verdict 雙列）。在把填寫連結交給對方前用它確認站點未被換頁。' +
-    'verdict 是結果而非錯誤：MISMATCH 時 isError 恆 false（fail-closed 語義，見返回文本）。',
+    'Checks the live site\'s /secret and /sreq pages against the public repo\'s SHA256SUMS — ' +
+    'comparing the live page hashes with the published checksums and reporting a MATCH/MISMATCH verdict ' +
+    'for both pages. ' +
+    'Run it before handing out a fill-in link, to confirm the site has not been swapped. ' +
+    'The verdict is a result, not an error: on MISMATCH, isError stays false ' +
+    '(fail-closed semantics — read the returned text).',
   inputSchema: {
     type: 'object',
     properties: {
