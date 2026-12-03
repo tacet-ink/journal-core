@@ -6,11 +6,11 @@ Three layers throw codes: the low-level client primitives (`client/`), the high-
 
 | Code | Thrown when |
 | --- | --- |
-| `ERR_NO_IDENTITY` | Empty identity on the guest encrypt face (the decrypt face returns `null` in the same case) |
+| `ERR_NO_IDENTITY` | Empty identity on the guest encrypt path (the decrypt path returns `null` in the same case) |
 | `ERR_GUEST_NOT_CONFIGURED` | `encryptNote` without `cipherGuest` configured |
 | `ERR_BAD_HEX` | `hexToBytes` given invalid hex (odd length / non-hex characters / empty string) |
 | `ERR_WRAP_NOT_CONFIGURED` | Wrap not configured (checked both in the `sealNoteKey` body and at the `wrapNoteKey` entry) |
-| `ERR_WRAPTAMPER_LEN32` | `sealNoteKey` given a noteKey that is not 32 bytes (internal contract face) |
+| `ERR_WRAPTAMPER_LEN32` | `sealNoteKey` given a noteKey that is not 32 bytes (internal contract) |
 | `ERR_DUAL_NOT_CONFIGURED` | `wrapNoteKeyDual` without `wrapDual` / `pinSaltPrefix` configured |
 | `ERR_SHARE_NOT_CONFIGURED` | `wrapNoteKeyShare` without `wrapShare` configured |
 | `ERR_LOCAL_NOT_CONFIGURED` | `encryptLocal` without `cipherLocal` configured |
@@ -20,11 +20,11 @@ Three layers throw codes: the low-level client primitives (`client/`), the high-
 | `ERR_PINLOCK_EMPTY` | pinlock given an empty PIN |
 | `ERR_REC_CFG_PARTIAL` | `wrapRec` / `recKekHkdf` partially configured (the pairing gate refuses to write) |
 | `ERR_REC_KEK_SALT` | `recKekSalt` is not 16-byte hex (the HKDF-generation salt domain fails closed) |
-| `ERR_JR3W_NOT_CONFIGURED` | `wrapNoteKey3` / `wrapNoteKeyDual3` (and the share face) not configured |
+| `ERR_JR3W_NOT_CONFIGURED` | `wrapNoteKey3` / `wrapNoteKeyDual3` (and the share path) not configured |
 | `ERR_JR3S_NOT_CONFIGURED` | `wrapNoteKeyShare3` without `wrapShare3` configured |
 | `ERR_JR4W_NOT_CONFIGURED` | `wrapNoteKey4` without `wrap4` configured |
 | `ERR_JR4D_NOT_CONFIGURED` | `wrapNoteKeyDual4` without `wrapDual4` configured |
-| `ERR_ARGON2_TAGLEN` | Argon2id carrier returned a tag that is not 32 bytes (carrier contract face) |
+| `ERR_ARGON2_TAGLEN` | Argon2id carrier returned a tag that is not 32 bytes (carrier contract) |
 | `ERR_ARGON2_UNAVAILABLE` | No Argon2id carrier (Node < 24.7 and no hash-wasm injected — no fallback) |
 
 ## High-level Vault API (`client/vault`)
@@ -59,7 +59,7 @@ Failures deliberately do not distinguish "wrong passphrase" from "tampered ciphe
 | --- | --- |
 | `ERR_BAD_REQUEST` | Auth flow missing a required field such as PH1 (400 response) |
 | `ERR_RATE_LIMITED` | Rate limit hit (429 response) |
-| `ERR_RATE_TABLE_NAME` | Rate-limit table name contains illegal characters (SQL face fails closed) |
+| `ERR_RATE_TABLE_NAME` | Rate-limit table name contains illegal characters (the SQL layer fails closed) |
 | `ERR_SQLITE_UNAVAILABLE` | `node:sqlite` missing in the verify-gate environment |
 | `ERR_FS_UNAVAILABLE` | `node:fs` missing in the verify-gate environment |
 

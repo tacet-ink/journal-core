@@ -18,32 +18,30 @@ npm workspaces `packages/*`:
 - **Both packages are on public npm** (first releases: cli 0.12.0 / mcp 0.11.1; they were `private: true` during the scaffold phase). The publish flow, tag reconciliation and maintainer steps are in [docs/RELEASE.md](https://github.com/tacet-ink/journal-core/blob/main/docs/RELEASE.md).
 - **Encryption always imports this package**; the CLI and MCP packages never ship their own crypto implementation.
 
-## Publish tag rules (decided 2026-10-24)
+## Publish tag rules
 
-- Multi-package tags take the form `<name>-v<version>` (e.g. `journal-mcp-v0.11.1`).
-- Package names must not start with `v` (prevents tag collisions).
-- The root package keeps the single-package `v*` form.
+The tag scheme for multi-package releases — `<name>-v<version>`, package names must not start with `v`, and the root package keeps the plain single-package `v*` form — is specified in [docs/RELEASE.md](https://github.com/tacet-ink/journal-core/blob/main/docs/RELEASE.md), the source of record; this document does not repeat it.
 
 ## Running from a source clone
 
 ```sh
 git clone https://github.com/tacet-ink/journal-core.git && cd journal-core
 npm ci --ignore-scripts
-npm run verify   # 743 assertions, all green, run against the real modules (no mocks)
+npm run verify   # full assertion suite (743 at the time of writing), all green, against the real modules (no mocks)
 ```
 
 The verify gate needs this repo checkout — since 0.3.4 the published package is dist-only (no gate, no `src/`, no `scripts/`). A source checkout can also run `src/` directly with `node --experimental-strip-types`.
 
 ## Verification
 
-`npm run verify` runs 743 assertions against the real modules — no mirrors or mocks; the rate limiter's single `UPSERT…RETURNING` statement runs on real SQLite. What it covers:
+`npm run verify` runs the full assertion suite (743 assertions at the time of writing) against the real modules — no mirrors or mocks; the rate limiter's single `UPSERT…RETURNING` statement runs on real SQLite. What it covers:
 
 - **Core crypto:** roundtrips, AAD anti-shuffle, extractability, era isolation, cross-prefix family isolation, payload tampering, RFC 9106 KAT, a 200-vector BIP39 cross-check against @scure/bip39.
 - **Server side:** `inboundCipher` / `validWrappedKey` / `pickKeyPackage` / `checkRate` / `timingSafeEq`, plus every pinlock function.
 - **Prefix generations:** passphrase-normalization v3 (`normalizePassphrase` / `jr4w.` / `jr4d.` / PH1 v3 salt-domain separation + old-contract vectors); the local-wrap prefix (`wrapLocal` = `jr1l.` opt-in + read-old-write-new self-heal); the recovery-kit prefix and HKDF generation (`wrapRec` = `jr1r.` + `recKekHkdf` opt-in + read-old-write-new dual try + KAT).
 - **Login:** the `loginRouteCore` ladder guard (external review item #8, ghost accounts: current miss → ladder → a ghost only when both miss; seven scenarios driven on real `node:sqlite` + a copied-tree poisoning case that removes the wiring); the ladder table and salt re-fetch (`ph2_ladder` primitives / authoritative-upsert behavior / `unwrapNoteKeyDual4WithSalt`).
 - **Poisoning and frozen evidence:** the resident poisoning matrix (mutated copies of the tree under `/tmp` are re-run, so the poisoning evidence is rebuilt on every run); frozen KAT vectors (HKDF info-domain generation separation + four v3/raw entry-contract blobs); the wrap-prefix fast check (wrong-prefix probes skip the KDF: five entry points + a timing cap + a count anchor).
-- **Supply chain and packaging:** the CI supply-chain face (`npm ci --ignore-scripts` + a dependabot runner split via `fromJSON` + script stripping + review-finding anchors + direct URL passing; the workflow anchors live in `.github`, which is always present in the repo tree, so all four checks run — the in-package SKIP control section retired with the 0.3.4 dist-only slim-down, since the published package carries no gate); release-tarball governance (the pack whitelist ships no internal helper scripts).
+- **Supply chain and packaging:** the CI supply-chain controls (`npm ci --ignore-scripts` + a dependabot runner split via `fromJSON` + script stripping + review-finding anchors + direct URL passing; the workflow anchors live in `.github`, which is always present in the repo tree, so all four checks run — the in-package SKIP control section retired with the 0.3.4 dist-only slim-down, since the published package carries no gate); release-tarball governance (the pack whitelist ships no internal helper scripts).
 - **Docs and high-level APIs:** format spec + test vectors (presence / byte shape / field names against the spec / frozen KAT verbatim against the gate); the high-level Vault API (three roundtrip forms / unlocking with new and old prefixes / upgrade / passphrase change / recovery / `VaultError` poisoning / carrier override + Worker fallback chain / vendored twin); the share envelope API (`createShareEnvelope`: one-time `shareKey` isolated from the master key + the `jr3s.` wrap triple + a stateless pure-function poisoning anchor).
 
 ## Notes

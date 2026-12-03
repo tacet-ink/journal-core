@@ -74,7 +74,7 @@ console.log(ph1.length);                               // 64
 
 ### Zero-config prefix derivation (`resolveVaultConfig`, 0.3.4)
 
-- **Minimal config.** With `createVault(pass, { app })` every prefix is derived deterministically from `app`: record ciphertext `<app>1v.`, write face `<app>4w.` / PIN `<app>4d.`, salt domain `<app>3s:`, older-generation read faces `<app>3w.`/`<app>3d.`/`<app>1w.`/`<app>2w.`/`<app>1s.`.
+- **Minimal config.** With `createVault(pass, { app })` every prefix is derived deterministically from `app`: record ciphertext `<app>1v.`, write prefix `<app>4w.` / PIN `<app>4d.`, salt domain `<app>3s:`, older-generation read prefixes `<app>3w.`/`<app>3d.`/`<app>1w.`/`<app>2w.`/`<app>1s.`.
 - **Recovery is opt-in.** `recovery: true` adds the recovery kit `<app>1r.` + HKDF info domain `<app>kek1`. With `recKekSalt` unspecified the zero-salt contract applies as before — **`recKekSalt` is never derived when unspecified** (a salt choice is never made silently).
 - **App contract `^[A-Za-z0-9_-]+$`** (the prefix literal is an on-wire ASCII contract) applies to the **zero-config path only**: a non-conforming `app` on the zero-config path fails closed with `ERR_VAULT_CONFIG` instead of guessing. **On the explicit full-configuration path the `app` literal keeps the 0.3.3 contract with no shape check** (non-ASCII or dotted app names keep using explicit full configuration — the contract check is not widened across paths, and the explicit-path regression diff stays 0).
 - **Explicit-path discrimination.** If either `argon` or `cipher` is present, it is the explicit full-configuration path: the resolver derives nothing, and the existing five hand-filled values work as before (explicit-config regression diff stays 0). In the semi-explicit state (argon group derived + explicit fields in the `legacy` object slot), derived and explicit values go through the same prefix mutual-exclusion check — e.g. `legacy: { wrap: '<app>4w.bait' }` and the derived `<app>4w.` are prefixes of each other and are rejected; ambiguous configurations are never guessed.
@@ -145,11 +145,11 @@ const cfg = {
   cipherGuest: 'jr1g.',      // replace with your own brand prefix family
   cipherBound: 'jr1b.',
   wrap: 'jr1w.',
-  wrapLocal: 'jr1l.',       // opt-in: dedicated local-wrap prefix (unconfigured = old-form read fallback, write face retired)
+  wrapLocal: 'jr1l.',       // opt-in: dedicated local-wrap prefix (unconfigured = old-form read fallback, write path retired)
   // Recovery kit, v0.2.0 generation (opt-in): dedicated wrapRec prefix jr1r. + recKekHkdf HKDF derivation
   // (info='journal-kek-rec-v1:'+recKekHkdf; recKekSalt = 16-byte hex salt domain). The two fields are one unit:
   // turn them on together (a partial configuration is refused on write with ERR_REC_CFG_PARTIAL). With both absent
-  // behavior is unchanged (the legacy jr1w. + PBKDF2 + AAD 'notekey' face stays; old blobs always decrypt).
+  // behavior is unchanged (the legacy jr1w. + PBKDF2 + AAD 'notekey' form stays; old blobs always decrypt).
   store: makeKeyStore({ brand: 'myapp' }),
   // cipherGuest / wrapDual / wrapShare / pinLock / cipherAttach / cipherLocal: opt-in, refused when unconfigured
 };
