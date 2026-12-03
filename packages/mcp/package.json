@@ -44,10 +44,10 @@
     "e2e": "node scripts/e2e-mcp.cjs"
   },
   "dependencies": {
-    "@tacet-ink/journal-core": "^0.11.0",
-    "@tacet-ink/journal-cli": "^0.12.4"
+    "@tacet-ink/journal-cli": "^0.12.4",
+    "@tacet-ink/journal-core": "^0.11.0"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0"
+    "@types/node": "^26.6.11"
   }
 }
