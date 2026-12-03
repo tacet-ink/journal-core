@@ -20,7 +20,8 @@
  *   entity-parity        frozen technical entities: present in the doc set, and anything the
  *                        English docs mention is also in README.zh-TW.md (or an accepted face)
  *   glyph-scan           no Japanese kana, no Japanese-only simplified forms, no Simplified
- *                        Chinese-only forms in the 14 markdown files
+ *                        Chinese-only forms, and no dash faces outside the frozen per-file ledger
+ *                        (em/en/horizontal/fullwidth minus) in the 14 markdown files
  *   family-table         format-spec family table row arithmetic (19 rows, 18 prefixes, 17
  *                        deployed rows) and the matching sentences in the prefix reference docs
  *   format-spec-anchors  self path, vector file headers, section headings used for slicing
@@ -258,6 +259,20 @@ const SHINJITAI = '\u5bfe\u5fdc\u95a2\u5909\u767a\u4eee\u5358\u8aad\u7d9a\u7d4c\
 // Simplified Chinese-only forms.
 const SIMPLIFIED = '\u4eec\u8fd9\u8bf4\u4e3a\u5bf9\u65f6\u4e66\u70b9\u4e1c\u8bb0\u8ba4\u8bc1\u8d44\u8bbe\u8bed\u4e60\u5c14\u89c1\u8d1d\u8f66\u957f\u95e8\u9a6c\u9e1f\u9875\u98ce\u98de\u9c7c\u9f7f\u9f99\u590d';
 
+// Dash faces (em, en, horizontal bar, fullwidth minus). The census contract is zero-dash in the
+// prose this repo controls; the only permitted faces are the parent-approved ledger below, frozen
+// as exact per-file counts so any addition or removal trips the check.
+const DASH_FACES: Record<string, string> = {
+  em: '\u2014',
+  en: '\u2013',
+  horizontal: '\u2015',
+  'fw-minus': '\uff0d',
+};
+const DASH_LEDGER: Record<string, Record<string, number>> = {
+  'README.zh-TW.md': { em: 8 },
+  'docs/api-reference.md': { em: 4 },
+};
+
 function scanSet(text: string, set: string): { line: number; ch: string }[] {
   const out: { line: number; ch: string }[] = [];
   const lines = text.split('\n');
@@ -272,6 +287,7 @@ function scanSet(text: string, set: string): { line: number; ch: string }[] {
   let kana = 0;
   let shin = 0;
   let simp = 0;
+  let dash = 0;
   const hex = (ch: string): string => 'U+' + (ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0');
   for (const rel of MD_FILES) {
     const t = textOf(rel);
@@ -289,11 +305,19 @@ function scanSet(text: string, set: string): { line: number; ch: string }[] {
       simp++;
       details.push(`simplified-form ${rel}:${h.line} ${hex(h.ch)}`);
     }
+    for (const [fam, ch] of Object.entries(DASH_FACES)) {
+      const found = t.split(ch).length - 1;
+      const expected = DASH_LEDGER[rel]?.[fam] ?? 0;
+      if (found !== expected) {
+        dash++;
+        details.push(`dash ${fam} ${rel}: found ${found}, expected (ledgered) ${expected}`);
+      }
+    }
   }
   report(
     'glyph-scan',
-    kana + shin + simp === 0,
-    `kana=${kana} japanese-form=${shin} simplified-form=${simp} over ${MD_FILES.length} files`,
+    kana + shin + simp + dash === 0,
+    `kana=${kana} japanese-form=${shin} simplified-form=${simp} dash-out-of-ledger=${dash} over ${MD_FILES.length} files`,
     details,
   );
 }
