@@ -10,6 +10,14 @@
 
 > **English**: Zero-knowledge journaling core — E2E-encrypted notes, passphrase-as-identity auth, transport & rate-limiting primitives. The server never sees a single word: the passphrase never crosses the wire, and all key wrapping and encryption happen client-side. See the [English summary](#english-summary) below.
 
+## Packages
+
+| Package | What it is | npm |
+| --- | --- | --- |
+| `@tacet-ink/journal-core` | The zero-knowledge journaling core itself: E2E encryption, passphrase-as-identity auth, transport and rate-limiting primitives. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-core) |
+| `@tacet-ink/journal-cli` | The `tacet-secret` CLI: ask AI agents for secrets without pasting values into chat (request, verify, submit). | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
+| `@tacet-ink/journal-mcp` | The `tacet-mcp` stdio MCP server (MCP name `tacet-secret`) for the same zero-knowledge flow. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-mcp) |
+
 高階 Vault API（`client/vault`）：`createVault(pass, { app })` 零設定建 vault → 記錄包裹加解密 → 解鎖／24 詞復原 → PH1 登入憑證，一個子路徑走完。
 
 這是 [默·Tacet（tacet.ink）](https://tacet.ink) 的客戶端/伺服端核心原語層，
@@ -127,7 +135,7 @@ monorepo（0.11.0 起）：npm workspaces `packages/*`——`packages/cli`（R3b
 URL elicitation 增強面、verify 四方帳、零遠端 MCP；`mcpName`＝`io.github.tacet-ink/tacet-secret`
 ＝官方 MCP Registry 名（`server.json` 的 `name` 恆同），另帶 Claude plugin bundle
 （`.claude-plugin/`＋`skills/`））。兩包 R5/JCM1 上架公開 npm（首發 cli 0.12.0／mcp 0.11.1；骨架期曾
-`private: true`）；發佈動線、tag 檢對帳與 chris 親行節見 [docs/RELEASE.md](./docs/RELEASE.md)。
+`private: true`）；發佈動線、tag 檢對帳與 tacet 親行節見 [docs/RELEASE.md](./docs/RELEASE.md)。
 加密一律 `import` 本包，自帶加密實作禁。
 **發佈 tag 規約**（2026-10-24 裁定）：多包 tag 形 `<名>-v<version>`（如 `journal-mcp-v0.11.1`）；
 包名禁 `v` 開頭（防 tag 撞名）；root 包維持 `v*` 單包形。

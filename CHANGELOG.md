@@ -80,7 +80,7 @@ R5 上架：5g 重錨上架面＋5g2 依賴面零 file: spec）＋
 **誠實界線（README 必載）** — 工具只驗自己抓到那份（不擋針對性攻擊）；頂層頁無 SRI；信任錨＝
 公開 repo 所在的 GitHub。差異化＝類別描述形（不點名競品）；I3 投遞工具排除（I 線停車）。
 
-**上架（R5）** — 0.11.0 上架執行（AI 曝光研究裁定 2(a)；chris 11-15 14:08「跑」）：
+**上架（R5）** — 0.11.0 上架執行（AI 曝光研究裁定 2(a)；tacet 11-15 14:08「跑」）：
 `packages/cli`／`packages/mcp` 摘 `private: true` 上 npm；兩包終檢 `license`/`homepage`/`repository`/
 `bugs` 欄＋`files` 帶 LICENSE；依賴 spec `file:../..`→`^0.11.0`（workspace 本地連結行為不變、
 registry 安裝形可解析）。`packages/mcp` `mcpName` 改為官方 MCP Registry 名
@@ -91,9 +91,9 @@ registry 安裝形可解析）。`packages/mcp` `mcpName` 改為官方 MCP Regis
 root `v*` arm 行為零變）。`SKILL.md` frontmatter＋`name`（skills.sh 分佈形要求；Claude 面照綠）。
 `verify-cli.ts` 5g 重錨上架面（private 不在場＋license MIT＋files 含 LICENSE）＋
 5g2 新增依賴面（零 `file:` spec——registry 安裝形可解析）；斷言 47→48。
-RELEASE 動線＋tag 檢對帳＝[docs/RELEASE.md](./docs/RELEASE.md)；chris 親行節（mcp-publisher
+RELEASE 動線＋tag 檢對帳＝[docs/RELEASE.md](./docs/RELEASE.md)；tacet 親行節（mcp-publisher
 login/publish、Claude directory 提交、三方帳號、npmjs 建包＋trusted publisher、awesome-mcp-servers
-PR、one-time-secret topics）＝[R5-HANDOFF.md](./R5-HANDOFF.md)。
+PR、one-time-secret topics）詳該版交接文件（已移出公開 repo）。
 
 ## [0.10.0] — 2026-11-12
 
