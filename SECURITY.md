@@ -4,8 +4,7 @@
 
 本政策適用於本 repo 的加密核心原語（`@tacet-ink/journal-core` npm 套件與其源碼）。
 
-tacet.ink 產品面（部署實例）的漏洞屬產品 fork 的職責範圍——請循 tacet.ink 網站公布的
-安全聯絡管道回報；本 repo 只收核心原語面（加解密、包裹、auth 原語、限流）的回報。
+tacet.ink 網站本身（部署實例）的漏洞由產品端負責，請透過 tacet.ink 網站公布的安全聯絡管道回報；本 repo 只收核心原語（加解密、包裹、auth 原語、限流）的回報。
 
 ## 回報管道
 
@@ -19,39 +18,31 @@ tacet.ink 產品面（部署實例）的漏洞屬產品 fork 的職責範圍—�
 
 | 版本 | 支援狀態 |
 | --- | --- |
-| 0.8.x | 支援中 |
-| 0.7.x | 支援中 |
-| 0.5.x | EOL（0.7.0 起，2026-11-08；0.6.0 未發行——npm 序列 0.5.2→0.7.0） |
-| 0.4.x | EOL（0.5.0 起，2026-10-25）；≤ 0.4.x 舊版皆不支援 |
+| 0.11.x 的最新版 | 支援中 |
+| 更早的版本 | 不再支援，請升級到最新版 |
 
 ## 誠實界線
 
 - 本 repo 未經第三方正式稽核。
-- 密語遺失設計上無救援（伺服器零知識的代價：伺服器存不了你不知道的鑰匙）；
-  隨套件附帶的復原套件（24 詞轉寫層）是唯一的復原途徑，請離線妥善保存。
+- 沒有復原套件時，密語遺失就救不回來：伺服器零知識，手上沒有你的鑰匙，也就無從幫你找回。復原套件（24 個詞，需自行開啟）是唯一的復原途徑，請離線妥善保存。
 - guest 時代（未綁定帳戶）的加密是混淆級，不是端對端加密；
   綁定時代（隨機 noteKey）起即為可對外公開宣稱的端對端加密。
-- PH2 pepper（0.4.0，`AuthStore.ph2Of?` 注入點）：PH2 落庫形由 fork 注入
-  `HMAC-SHA256(PH2_PEPPER, sha256(PH1))`，收口「D1 外洩＝PH2 離線爆破」面
-  （pepper 與 DB 分離存儲）。pepper 遺失＝整平台鎖死（非可復原面）——
-  屬產品 fork 的備份責任；未注入 fork 維持 0.3.x 的 sha256 落庫面
-  （本 repo 不強制、不代管 pepper 值）。
+- PH2 pepper（0.4.0 起，注入點 `AuthStore.ph2Of?`）：整合的產品可以把存進資料庫的 PH2 改成 `HMAC-SHA256(PH2_PEPPER, sha256(PH1))`，並把 pepper 和資料庫分開存放；這樣資料庫外洩時，攻擊者也無法離線暴力破解 PH2。pepper 一旦遺失，整個平台的帳號都無法登入，而且無法復原，所以備份 pepper 是產品端的責任。沒有注入 pepper 的產品，資料庫存的仍是 0.3.x 起的 `sha256(PH1)`。本 repo 不強制使用 pepper，也不代管 pepper 的值。
 
 ## 我們不承諾的東西
 
 - 沒有賞金（bounty）計畫。
-- 沒有 PGP key，因此不提供 PGP 加密回報管道——請透過上述信箱回報。
+- 沒有 PGP key，因此不提供 PGP 加密回報管道；請透過上述信箱回報。
 
 ## English Summary
 
 This policy covers the cryptographic core primitives of this repository
 (`@tacet-ink/journal-core`); vulnerabilities in the tacet.ink product instance belong to the
-product fork — report via the security contact published on tacet.ink. Reports go to
+product fork; report those via the security contact published on tacet.ink. Reports go to
 [security@tacet.ink](mailto:security@tacet.ink) with a subject prefixed `[security]`;
-we acknowledge within 72 hours and agree on fix timelines case-by-case. Supported: 0.8.x/0.7.x
-(0.5.x EOL since 0.7.0, 2026-11-08 — 0.6.0 was never published; 0.4.x EOL since 0.5.0, 2026-10-25;
-0.3.x EOL since 0.4.0, 2026-10-20). Honest limits: no third-party audit yet; a lost passphrase is
-unrecoverable by design — the offline recovery package (24-word transcription layer) is the
-only recovery path, keep it safe; guest-era encryption is obfuscation-grade, not E2E;
+we acknowledge within 72 hours and agree on fix timelines case-by-case. Supported: the latest
+0.11.x release. Honest limits: no third-party audit yet; without the recovery kit (24 words,
+opt-in), a lost passphrase cannot be recovered, so keep the kit safe; guest-era encryption is
+obfuscation-grade, not E2E;
 end-to-end encryption holds from the bound era (random noteKey). No bug-bounty program and no PGP
-reporting channel — please use the email above.
+reporting channel; please use the email above.
