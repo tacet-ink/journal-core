@@ -2,7 +2,7 @@
 
 Ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge, stdio only.
 
-[繁體中文](https://github.com/tacet-ink/journal-core/blob/main/packages/mcp/README.zh-TW.md)
+[繁體中文](https://github.com/tacet-ink/journal-core/blob/main/packages/mcp/docs/README.zh-TW.md)
 
 An MCP stdio server with two tools:
 

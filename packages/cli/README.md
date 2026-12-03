@@ -2,7 +2,7 @@
 
 Ask someone for a password, API key, or token without the value being pasted into chat.
 
-[繁體中文](https://github.com/tacet-ink/journal-core/blob/main/packages/cli/README.zh-TW.md)
+[繁體中文](https://github.com/tacet-ink/journal-core/blob/main/packages/cli/docs/README.zh-TW.md)
 
 `tacet-secret request` creates a one-time fill-in slot on [tacet.ink](https://tacet.ink).
 The fill-in link carries only a public key. The person opens it in a browser and types
