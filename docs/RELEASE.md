@@ -31,10 +31,10 @@ R5 上架（0.11.0）定稿；自本版起所有 release 走本文動線。
 Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、environment `npm`。
 
 - `@tacet-ink/journal-core`：已設（0.7.0 起）。
-- `@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`：**已設（2026-11-29 chris；placeholder 0.0.0
+- `@tacet-ink/journal-cli`／`@tacet-ink/journal-mcp`：**已設（2026-11-29 tacet；placeholder 0.0.0
   建包後即設——Pending validation ✓ 已滿足：11-29 首發 run 綠，早於期限）**。動線＝PR merge 後推新 tag（§3 表；
   cli 先、mcp 後），run 綠＋provenance＝發布完成。11-16 兩條 publish run（43823740044／
-  43823740006）＝舊動線殘值禁 rerun；OIDC 步紅＝停手回報原文不反覆重推（R5-HANDOFF.md §0）。
+  43823740006）＝舊動線殘值禁 rerun；OIDC 步紅＝停手回報原文不反覆重推。
 
 ## 3. tag 檢對帳（2026-12-01 更新）
 
@@ -54,6 +54,8 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
 
 0.11.0 時點（R5 11-16）兩新包 tag 已推但 run OIDC 紅＝**舊 run 禁 rerun**，首發走本表新 tag。
 
+- tag 順序鐵律：tag 先於 PR merge＝紅；tag 一律在 PR merge 後推；禁 rerun 11-16 兩條舊 run（43823740044／43823740006）。
+
 歷史 0.1.0–0.10.0：`git tag` 與 `npm view @tacet-ink/journal-core versions` 對帳
 （0.1.0–0.1.2 無 tag＝publish-on-tag 慣例 0.1.3 才確立；npm 0.4.1 無對應 tag＝舊手動
 通道殘值，不回填）。
@@ -66,28 +68,27 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
   registry 拉 npm 包核 `mcpName`，缺／不符＝publish 拒。
 - 順序鐵律：**先 npm（`journal-mcp-v0.11.1` tag run 綠、npm 可查
   `@tacet-ink/journal-mcp@0.11.1`），再 `mcp-publisher publish`**。
-- 動線（chris 親行；R5-HANDOFF.md §1）：`mcp-publisher init`（模板已落＝本卡）→
+- 動線（tacet 親行）：`mcp-publisher init`（模板已落＝本卡）→
   `login`（GitHub OAuth，tacet-ink 身分——io.github.tacet-ink 命名空間經 GitHub org 核）→
   `publish`（本地驗證閘＝`mcp-publisher validate` 綠：JCM1 卡 official v1.8.1 2026-11-29 驗綠；官方 CLI 無 `--dry-run`）。
 - 發表後驗證（免憑證讀）：
   `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tacet-ink/tacet-secret"`
 - **狀態：已登記（2026-11-30T16:17:01Z）**——`io.github.tacet-ink/tacet-secret` v0.11.1（status active、
-  isLatest）。login＝chris device-code（tacet-ink org）；publish＝官方 mcp-publisher CLI（server.json 取自 main、
+  isLatest）。login＝tacet device-code（tacet-ink org）；publish＝官方 mcp-publisher CLI（server.json 取自 main、
   `mcp-publisher validate` 先綠）。
 
 ## 5. 其他上架面（材料皆在本 repo）
 
 - **Claude plugin directory**：bundle＝`packages/mcp`（`.claude-plugin/`＋`skills/`＋
   `.mcp.json`）。提交＝developer portal `claude.ai/directory/manage`（Plugin bundle；
-  plugin path＝`packages/mcp`；repo 已公開）——chris 親行（R5-HANDOFF.md §2）；
+  plugin path＝`packages/mcp`；repo 已公開）——tacet 親行；
   Data handling 答案＝「送往 tacet.ink」（逐題文案同節）。本地驗證＝
   `claude plugin validate --strict packages/mcp`（e2e [C1] 同形）。
 - **skills.sh／agentskills**：同一份 `packages/mcp/skills/tacet-secret/SKILL.md`
-  （frontmatter `name`＋`description`）；投遞清單＝R5-HANDOFF.md §3。
+  （frontmatter `name`＋`description`）。
 - **awesome-mcp-servers**：不收 PR——以 mcpservers.org/submit 表單提交（wong2 repo README
-  第 4 行）；entry 行＝R5-HANDOFF.md §4 附錄 A（不點名律；類別描述形）。
-- **one-time-secret topics**：清單（10 個、類別描述形、0→10 對帳）＝R5-HANDOFF.md §5
-  ＋ R5 卡 comment（定稿）；本卡無 API 憑證車道＝chris dashboard 手動。
+  第 4 行）；entry 行採不點名律、類別描述形。
+- **one-time-secret topics**：清單（10 個、類別描述形、0→10 對帳）；本卡無 API 憑證車道＝tacet dashboard 手動。
 
 ## 6. 驗證基準（本卡執行面）
 
@@ -96,7 +97,6 @@ cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-
 - `claude plugin validate --strict packages/mcp` 綠（R3c 3bis 閘 [C1]）。
 - 全閘（root typecheck/verify/build＋dts-fixture＋subpath probe＋cli/mcp typecheck/
   build/verify/e2e）於 commit tip 綠——pass 數記入 handoff。
-- 交接清單齊＝R5-HANDOFF.md 逐項（§0–§5）。
 - `.mcp.json` 安裝面（0.11.1 起 npx 釘版形）：乾淨目錄 `npx -y @tacet-ink/journal-mcp@<published>`
   stdio initialize 握手綠（publish 後驗證；閘 verify-mcp [8]＋e2e [C1] 承靜態面）。
 

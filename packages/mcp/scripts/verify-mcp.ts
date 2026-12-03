@@ -594,7 +594,7 @@ process.exit(1);
       '8f plugin 安裝面 npx 釘版 lockstep（command npx｜args=[-y, name@version]）',
       entry,
     );
-    const docRels = ['docs/RELEASE.md', 'R5-HANDOFF.md', 'packages/mcp/README.md'];
+    const docRels = ['docs/RELEASE.md', 'packages/mcp/README.md'];
     const docs = docRels.map((rel) => ({ rel, text: fs.readFileSync(path.join(PKG, '..', '..', rel), 'utf8') }));
     const banned = [
       'gh run rerun',
@@ -612,7 +612,7 @@ process.exit(1);
         break;
       }
     }
-    check(firstHit === undefined, '8g docs 版本殘舊句 census=0（RELEASE/R5-HANDOFF/mcp README；6 字面）', firstHit);
+    check(firstHit === undefined, '8g docs 版本殘舊句 census=0（RELEASE/mcp README；6 字面）', firstHit);
     const releaseText = docs[0].text;
     check(
       releaseText.includes('journal-cli-v0.12.0') && releaseText.includes('journal-mcp-v0.11.1'),
@@ -622,17 +622,16 @@ process.exit(1);
         mcp: releaseText.includes('journal-mcp-v0.11.1'),
       },
     );
-    const handoffText = docs[1].text;
     check(
       releaseText.includes('PR merge 後推新 tag') &&
-        handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') &&
-        handoffText.includes('tag 一律在 PR merge 後推') &&
-        handoffText.includes('禁 rerun 11-16 兩條舊 run'),
-      '8i 發行順序鐵律在場（RELEASE 動線句＋R5-HANDOFF 順序鐵律兩句＋禁 rerun）',
+        releaseText.includes('順序鐵律：tag 先於 PR merge＝紅') &&
+        releaseText.includes('tag 一律在 PR merge 後推') &&
+        releaseText.includes('禁 rerun 11-16 兩條舊 run'),
+      '8i 發行順序鐵律在場（RELEASE 動線句＋tag 順序鐵律三句；內部交接檔移出公開 repo 後全錨 RELEASE.md）',
       {
         release: releaseText.includes('PR merge 後推新 tag'),
-        handoffClause: handoffText.includes('順序鐵律：tag 先於 PR merge＝紅') && handoffText.includes('tag 一律在 PR merge 後推'),
-        noRerun: handoffText.includes('禁 rerun 11-16 兩條舊 run'),
+        orderRule: releaseText.includes('順序鐵律：tag 先於 PR merge＝紅') && releaseText.includes('tag 一律在 PR merge 後推'),
+        noRerun: releaseText.includes('禁 rerun 11-16 兩條舊 run'),
       },
     );
     check(
