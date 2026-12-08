@@ -46,6 +46,18 @@
  *       （存在／不存在／固定名缺席＝同 code 同訊息，零存在性映射）／submit 內容參照同面拒／
  *       isAnnualTokenShape 單元／不合形 rc4 wire 零／正向回歸（白名單內非金鑰檔 43 字合成→rc0 POST 恰一）／
  *       env: 年卡 token 驗形（不合形 rc4＋wire 零＋值與變數名零回顯）
+ *   [12] send 一次性祕密（23）：jr5s 本機加密同構（decrypt==原文／id 推導 32hex）／512·513
+ *       邊界（513＝rc2 附字數零 POST）／三輸入皆通（stdin 尾換行剔＋--file＋--env；全程
+ *       fragment 金鑰→stub 取回→decrypt==原文）／argv 明文一律拒／--copy 無工具＝rc1 零
+ *       退回印出零 POST／--copy 樁工具（stdout 只摘要零連結＋連結落剪貼簿）／--out（600＋
+ *       內容＝連結＋stdout 零連結；已存在／越界＝rc4）／確認閘（無 tty rc3 零 POST／錯答
+ *       rc5／yes rc0＋prompt 顯示字數效期零內容）／429 限流說明零明文回顯／金鑰進請求面
+ *       零（queryKeys 恰 s／bodyKeys 恰 ciphertext+ttl_days／url 零 #k=）／tryShortLink 形檢
+ *       與失敗面全 null／canonical 連結形／空輸入 rc2／ttl 形檢 rc2 零網路
+ *   [13] send 毒化齒（8，designated-RED；4 齒 × pristine-GREEN＋毒化專用 RED）：
+ *       上限報錯回顯原文摘除→明文現身 stdout/stderr（16）／canonical #k=→&k=（金鑰進
+ *       query）（17）／argv 位置參數守衛摘除→明文被接受（18）／--copy 零連結交付面摘除
+ *       →連結照印 stdout（19）。
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -81,7 +93,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 15 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 15, 12: 23, 13: 8 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -124,6 +136,8 @@ async function main(): Promise<void> {
   const { resolveOutPath, writeRetrieveBundle } = await import('../src/state.ts');
   const { runRequest, verifySreqSlotLinks, isAnnualTokenShape } = await import('../src/request.ts');
   const { runSubmit, confirmGateState, parseFillLink } = await import('../src/submit.ts');
+  const { runSend, prepareSecret, checkSendInvocation, tryShortLink, findClipboardTool } = await import('../src/send.ts');
+  const { jr5sDecrypt, secretIdOfKey } = await import('@tacet-ink/journal-core/secret/jr5s');
 
   // ============ [1] N3 fail-closed（9）============
   secOpen(1, 'N3 fail-closed');
@@ -1153,6 +1167,354 @@ process.exit(0);
       `11o env: 年卡 token 不合形→rc4＋權杖形＋wire 零＋值零回顯（rc=${rr11o?.exit}；REQ ${d11o}）`,
     );
   }
+
+  // ============ [12] send 一次性祕密（23）============
+  secOpen(12, 'send 一次性祕密');
+  {
+    const sd12 = path.join(TMP_HOME, '.tacet-secret');
+    const secretsPosts = () => stub.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/secrets').length;
+    const b64ToKey = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'));
+
+    // 12a jr5s 本機加密同構：decrypt(wire,key,id)==原文（wire 前綴 jr5s.）
+    const text12a = 'TACET-SEND-12A-one-time-fake';
+    const p12a = await prepareSecret(text12a);
+    check(
+      p12a.wire.startsWith('jr5s.') && (await jr5sDecrypt(p12a.wire, p12a.key, p12a.id)) === text12a,
+      '12a prepareSecret：jr5sDecrypt(wire,key,id)==原文（與網頁同構）',
+    );
+
+    // 12b id 推導：id==sha256(b64url(S)) 前 32 hex＋S b64url 43 字
+    check(
+      p12a.id === (await secretIdOfKey(p12a.keyB64url)) && /^[0-9a-f]{32}$/.test(p12a.id) && p12a.keyB64url.length === 43,
+      '12b id==sha256(S)[:32]（32 hex）＋S b64url 43 字',
+    );
+
+    // 12c 512/513 邊界（513＝rc2 附字數＋零 POST）
+    const r12c512 = await runSend({ base, ttlDays: 1, stdinText: 'x'.repeat(512), copy: false, out: null, yes: true });
+    check(r12c512.exit === 0 && stub.secrets.size >= 1, `12c1 512 字元（帽上）＝rc0 建立（rc=${r12c512.exit}）`);
+    const post12c = secretsPosts();
+    const r12c513 = await runSend({ base, ttlDays: 1, stdinText: 'x'.repeat(513), copy: false, out: null, yes: true });
+    const allc513 = r12c513.lines.join('\n') + (r12c513.stderr ?? []).join('\n');
+    check(
+      r12c513.exit === 2 && allc513.includes('513') && secretsPosts() === post12c,
+      `12c2 513 字元＝rc2 報錯附字數＋零 POST（rc=${r12c513.exit}；POST 增量 ${secretsPosts() - post12c}）`,
+    );
+
+    // 12d 三輸入皆通＋客戶端全程（fragment 金鑰→stub 取回→decrypt==原文；12d1 兼尾換行剔）
+    const rt12 = async (link: string, expect: string): Promise<boolean> => {
+      const q = /\/secret\/\?s=([0-9a-f]{32})#k=([A-Za-z0-9_-]{43})$/.exec(link);
+      if (!q) return false;
+      const res = await fetch(`${base}/api/secrets/${q[1]}`);
+      if (res.status !== 200) return false;
+      const j = (await res.json()) as { ciphertext?: string };
+      if (typeof j.ciphertext !== 'string') return false;
+      return (await jr5sDecrypt(j.ciphertext, b64ToKey(q[2]), q[1])) === expect;
+    };
+    const t12stdin = 'TACET-12D-stdin-fake';
+    const r12stdin = await runSend({ base, ttlDays: 1, stdinText: t12stdin + '\n', copy: false, out: null, yes: true });
+    check(
+      r12stdin.exit === 0 && r12stdin.lines.length === 1 && (await rt12(r12stdin.lines[0], t12stdin)),
+      `12d1 stdin 輸入＝rc0＋尾換行剔＋全程 decrypt==原文（rc=${r12stdin.exit}）`,
+    );
+    const wl12 = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gate-wl12-'));
+    const f12 = path.join(wl12, 'send-12d-file.txt');
+    fs.writeFileSync(f12, 'TACET-12D-file-fake', { mode: 0o600 });
+    let r12file: { exit: number; lines: string[] } | null = null;
+    try {
+      process.env.TACET_SECRET_WHITELIST = wl12; // stateDir 子樹＝ reserved（不供參照讀取）——白名單另關目錄
+      r12file = await runSend({ base, ttlDays: 3, fileArg: f12, copy: false, out: null, yes: true });
+    } finally {
+      delete process.env.TACET_SECRET_WHITELIST;
+    }
+    check(
+      r12file !== null && r12file.exit === 0 && (await rt12(r12file.lines[0], 'TACET-12D-file-fake')),
+      `12d2 --file 白名單輸入＝rc0＋全程 decrypt==原文（ttl 3；rc=${r12file?.exit}）`,
+    );
+    process.env['TACET_SECRET_PROBE_12D'] = 'TACET-12D-env-fake';
+    let r12env: { exit: number; lines: string[] } | null = null;
+    try {
+      r12env = await runSend({ base, ttlDays: 7, envArg: 'TACET_SECRET_PROBE_12D', copy: false, out: null, yes: true });
+    } finally {
+      delete process.env['TACET_SECRET_PROBE_12D'];
+    }
+    check(
+      r12env !== null && r12env.exit === 0 && (await rt12(r12env.lines[0], 'TACET-12D-env-fake')),
+      `12d3 --env 白名單輸入＝rc0＋全程 decrypt==原文（ttl 7；rc=${r12env?.exit}）`,
+    );
+
+    // 12e argv 明文一律拒（位置參數≠null＝拒；空＝放行）
+    check(
+      checkSendInvocation(['TACET-12E-argv-plaintext']) !== null && checkSendInvocation([]) === null,
+      '12e argv 位置參數＝拒（明文永不進 argv）；空位置參數＝放行',
+    );
+
+    // 12f --copy 無剪貼簿工具＝rc1 報錯＋stdout 零連結＋不退回印出＋零 POST
+    const origPath12 = process.env.PATH;
+    const post12f = secretsPosts();
+    let r12f: { exit: number; lines: string[]; stderr?: string[] } | null = null;
+    try {
+      process.env.PATH = '';
+      r12f = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12F', copy: true, out: null, yes: true });
+    } finally {
+      process.env.PATH = origPath12;
+    }
+    const allf = (r12f?.lines ?? []).join('\n') + (r12f?.stderr ?? []).join('\n');
+    check(
+      r12f !== null && r12f.exit === 1 && allf.includes('剪貼簿') && r12f.lines.length === 0 && !allf.includes('#k=') && secretsPosts() === post12f,
+      `12f --copy 無工具＝rc1＋stdout 零連結零退回印出＋零 POST（rc=${r12f?.exit}；POST 增量 ${secretsPosts() - post12f}）`,
+    );
+
+    // 12g --copy 成功面（PATH 樁 pbcopy：連結落剪貼簿、stdout 只摘要零連結）
+    const bin12 = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gate-bin12-'));
+    const clipTarget = path.join(bin12, 'clip-target.txt');
+    fs.writeFileSync(path.join(bin12, 'pbcopy'), '#!/bin/sh\ncat > ' + clipTarget + '\n', { mode: 0o755 });
+    let r12g: { exit: number; lines: string[]; stderr?: string[] } | null = null;
+    let toolFound12 = false;
+    try {
+      process.env.PATH = bin12 + path.delimiter + origPath12;
+      toolFound12 = findClipboardTool() !== null;
+      r12g = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12G-copy', copy: true, out: null, yes: true });
+    } finally {
+      process.env.PATH = origPath12;
+    }
+    const allg = (r12g?.lines ?? []).join('\n');
+    check(
+      r12g !== null && r12g.exit === 0 && toolFound12 && !allg.includes('#k=') && allg.includes('已建立'),
+      `12g1 --copy 樁工具＝rc0＋stdout 只摘要零連結（rc=${r12g?.exit}；tool=${toolFound12}）`,
+    );
+    let clip12 = '';
+    try {
+      clip12 = fs.readFileSync(clipTarget, 'utf8');
+    } catch {
+      clip12 = '';
+    }
+    check(/^http\S*\/secret\/\?s=[0-9a-f]{32}#k=[A-Za-z0-9_-]{43}$/.test(clip12), '12g2 --copy 連結落剪貼簿面（樁 pbcopy 收完整連結）');
+
+    // 12h --out 面：600＋內容＝連結＋stdout 零連結；已存在／越界＝rc4
+    const o12 = path.join(sd12, 'send-12h.txt');
+    const r12h = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12H-out', copy: false, out: o12, yes: true });
+    const allh = (r12h.lines ?? []).join('\n');
+    let mode12 = 0;
+    let content12 = '';
+    try {
+      mode12 = fs.statSync(o12).mode & 0o777;
+      content12 = fs.readFileSync(o12, 'utf8');
+    } catch {
+      /* 缺席面 */
+    }
+    check(
+      r12h.exit === 0 && mode12 === 0o600 && content12.startsWith('http') && content12.includes('#k=') && !allh.includes('#k=') && allh.includes('已建立'),
+      `12h1 --out＝rc0＋檔 600 內容＝連結＋stdout 只摘要零連結（rc=${r12h.exit}；mode=${mode12.toString(8)}）`,
+    );
+    fs.writeFileSync(path.join(sd12, 'send-12h2.txt'), 'x');
+    const r12h2 = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12H2', copy: false, out: path.join(sd12, 'send-12h2.txt'), yes: true });
+    check(r12h2.exit === 4, `12h2 --out 已存在＝rc4 不覆蓋（rc=${r12h2.exit}）`);
+    const r12h3 = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12H3', copy: false, out: path.join(TMP_HOME, 'send-12h3-outside.txt'), yes: true });
+    check(
+      r12h3.exit === 4 && (r12h3.stderr ?? []).join('').includes('白名單'),
+      `12h3 --out 越界＝rc4（rc=${r12h3.exit}）`,
+    );
+
+    // 12i 確認閘：無 tty＝rc3 零 POST／錯答＝rc5 零 POST／yes＝rc0＋prompt 零內容
+    const post12i = secretsPosts();
+    const r12i3 = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12I', copy: false, out: null, yes: false, ttyIO: null });
+    check(r12i3.exit === 3 && secretsPosts() === post12i, `12i1 無 /dev/tty 且無 --yes＝rc3＋零 POST（rc=${r12i3.exit}）`);
+    const r12i5 = await runSend({
+      base, ttlDays: 1, stdinText: 'TACET-12I', copy: false, out: null, yes: false,
+      ttyIO: { write() {}, readLine: () => 'nope', close() {} },
+    });
+    check(r12i5.exit === 5 && secretsPosts() === post12i, `12i2 錯答＝rc5 中止＋零 POST（rc=${r12i5.exit}）`);
+    const prompts12: string[] = [];
+    const r12i0 = await runSend({
+      base, ttlDays: 1, stdinText: 'TACET-12I-yes', copy: false, out: null, yes: false,
+      ttyIO: { write: (s: string) => prompts12.push(s), readLine: () => 'yes', close: () => {} },
+    });
+    check(
+      r12i0.exit === 0 && prompts12.length === 1 && prompts12[0].includes('13 字元') && prompts12[0].includes('1 天') && !prompts12[0].includes('TACET-12I-yes'),
+      `12i3 yes＝rc0＋prompt 顯示字數/效期＋零內容（rc=${r12i0.exit}）`,
+    );
+
+    // 12j 429 限流面（rc1＋說明＋零明文回顯）
+    stub.secretsMode = 'limit429';
+    let r12j: { exit: number; lines: string[]; stderr?: string[] } | null = null;
+    try {
+      r12j = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12J', copy: false, out: null, yes: true });
+    } finally {
+      stub.secretsMode = 'ok';
+    }
+    const allj = (r12j?.stderr ?? []).join('');
+    check(
+      r12j !== null && r12j.exit === 1 && allj.includes('429') && allj.includes('每分鐘 2') && allj.includes('每日 20') && !allj.includes('TACET-12J'),
+      `12j 429＝rc1＋限流說明＋零明文回顯（rc=${r12j?.exit}）`,
+    );
+
+    // 12k 金鑰 never 進請求面：queryKeys 恰 s、bodyKeys 恰 ciphertext+ttl_days、url 零 #k=
+    const logOk12 =
+      stub.secretsLog.length >= 3 &&
+      stub.secretsLog.every(
+        (e: any) => e.queryKeys.join() === 's' && e.bodyKeys.slice().sort().join() === 'ciphertext,ttl_days' && !e.url.includes('#k='),
+      );
+    check(
+      logOk12,
+      `12k 金鑰 never 進請求（secretsLog ${stub.secretsLog.length} 筆：queryKeys 恰 s／bodyKeys 恰二鍵／url 零 #k=）`,
+    );
+
+    // 12l tryShortLink：正形收；邪形／HTTP 錯／網路例外全 null（靜默退回面）
+    const fakeFetch = (body: unknown, fail = false): typeof fetch =>
+      (async () => {
+        if (fail) throw new Error('net-down');
+        return { ok: true, json: async () => body } as Response;
+      }) as unknown as typeof fetch;
+    const okShort = await tryShortLink('a'.repeat(32), 1, fakeFetch({ short: 'https://s.tacet.ink/ab3de' }));
+    const evilShort = await tryShortLink('a'.repeat(32), 1, fakeFetch({ short: 'https://evil.example/xxxxx' }));
+    const httpErr = await tryShortLink(
+      'a'.repeat(32),
+      1,
+      (async () => ({ ok: false, json: async () => ({}) })) as unknown as typeof fetch,
+    );
+    const netErr = await tryShortLink('a'.repeat(32), 1, fakeFetch(null, true));
+    check(
+      okShort === 'https://s.tacet.ink/ab3de' && evilShort === null && httpErr === null && netErr === null,
+      '12l tryShortLink：正形收／邪形／HTTP 錯／網路例外全 null',
+    );
+
+    // 12m canonical 連結形（stub base：正典恆在、無短連結嘗試）
+    const escBase12 = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    check(
+      new RegExp('^' + escBase12 + '/secret/\\?s=[0-9a-f]{32}#k=[A-Za-z0-9_-]{43}$').test(r12stdin.lines[0]),
+      '12m 連結＝canonical 形（/secret/?s=<32hex>#k=<43 字>）',
+    );
+
+    // 12n 空輸入＝rc2＋零 POST
+    const post12n = secretsPosts();
+    const r12n = await runSend({ base, ttlDays: 1, stdinText: '', copy: false, out: null, yes: true });
+    check(
+      r12n.exit === 2 && (r12n.stderr ?? []).join('').includes('空') && secretsPosts() === post12n,
+      `12n 空輸入＝rc2＋零 POST（rc=${r12n.exit}）`,
+    );
+
+    // 12o ttl 形檢：2 不在白名單＝rc2 零網路
+    const post12o = secretsPosts();
+    const r12o = await runSend({ base, ttlDays: 2, stdinText: 'TACET-12O', copy: false, out: null, yes: true });
+    check(r12o.exit === 2 && secretsPosts() === post12o, `12o --ttl 2＝rc2（白名單 1/3/7）＋零網路（rc=${r12o.exit}）`);
+  }
+
+  // ============ [13] send 毒化齒（8，designated-RED；4 齒 × pristine-GREEN＋毒化專用 RED）============
+  secOpen(13, 'send 毒化齒');
+  // ①明文現身 stdout/stderr：上限報錯回顯原文（字數→原文前 40 字）
+  await tooth(
+    '6',
+    SRC('send.ts'),
+    '輸入超過伺服器上限：${content.length} 字元',
+    '輸入超過伺服器上限：${content.slice(0, 40)} 字元',
+    `import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth6-home-'));
+process.env.HOME = home;
+fs.mkdirSync(path.join(home, '.tacet-secret'), { recursive: true, mode: 0o700 });
+const { SreqStub } = createRequire(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))})(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))});
+const pages = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth6-pages-'));
+const stub = await new SreqStub(pages).listen();
+const { runSend } = await import(${JSON.stringify(pathToFileURL(SRC('send.ts')).href)});
+const CANARY = 'TOOTH6-PLAINTEXT-CANARY';
+const r = await runSend({ base: stub.base, ttlDays: 1, stdinText: CANARY + 'x'.repeat(520), copy: false, out: null, yes: true });
+const all = r.lines.join(' | ') + ' | ' + (r.stderr ?? []).join(' | ');
+await stub.close();
+if (r.exit !== 2 || all.includes(CANARY)) { console.error('TOOTH6-RED 不變式破（明文現身輸出面：rc=' + r.exit + '）'); process.exit(16); }
+console.log('TOOTH6-OK（上限報錯＝僅字數、零明文）');
+process.exit(0);
+`,
+    'TOOTH6-RED',
+    16,
+    13,
+  );
+  // ②金鑰進 query 而非 fragment：canonical #k=→&k=
+  await tooth(
+    '7',
+    SRC('send.ts'),
+    'const canonical = `${base0}/secret/?s=${sealed.id}#k=${sealed.keyB64url}`;',
+    'const canonical = `${base0}/secret/?s=${sealed.id}&k=${sealed.keyB64url}`;',
+    `import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth7-home-'));
+process.env.HOME = home;
+fs.mkdirSync(path.join(home, '.tacet-secret'), { recursive: true, mode: 0o700 });
+const { SreqStub } = createRequire(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))})(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))});
+const pages = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth7-pages-'));
+const stub = await new SreqStub(pages).listen();
+const { runSend } = await import(${JSON.stringify(pathToFileURL(SRC('send.ts')).href)});
+const r = await runSend({ base: stub.base, ttlDays: 1, stdinText: 'TOOTH7-fake-text', copy: false, out: null, yes: true });
+if (r.exit !== 0) { console.error('TOOTH7-CRASH 非預期（rc=' + r.exit + '）' + (r.stderr ?? []).join(' ').slice(-200)); process.exit(6); }
+const link = r.lines[0] ?? '';
+const km = /#k=([A-Za-z0-9_-]{43})$/.exec(link);
+const last = stub.secretsLog[stub.secretsLog.length - 1];
+const wireOk = km !== null && !link.includes('&k=') && last !== undefined && last.queryKeys.join() === 's' && !last.url.includes(km[1]);
+await stub.close();
+if (!wireOk) { console.error('TOOTH7-RED 不變式破（金鑰現身 query 面）'); process.exit(17); }
+console.log('TOOTH7-OK（金鑰只在 fragment；請求 query 恰 s）');
+process.exit(0);
+`,
+    'TOOTH7-RED',
+    17,
+    13,
+  );
+  // ③接受 argv 明文：位置參數守衛摘除
+  await tooth(
+    '8',
+    SRC('send.ts'),
+    'if (positional.length > 0) {',
+    'if (false && positional.length > 0) {',
+    `const { checkSendInvocation } = await import(${JSON.stringify(pathToFileURL(SRC('send.ts')).href)});
+const msg = checkSendInvocation(['TOOTH8-argv-plaintext']);
+if (msg === null) { console.error('TOOTH8-RED 不變式破（argv 明文被接受）'); process.exit(18); }
+if (checkSendInvocation([]) !== null) { console.error('TOOTH8-CRASH 空位置參數誤拒'); process.exit(6); }
+console.log('TOOTH8-OK（argv 位置參數拒）');
+process.exit(0);
+`,
+    'TOOTH8-RED',
+    18,
+    13,
+  );
+  // ④--copy 模式連結照印 stdout：零連結交付面摘除
+  await tooth(
+    '9',
+    SRC('send.ts'),
+    'if (o.copy || o.out) {',
+    'if (false && (o.copy || o.out)) {',
+    `import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth9-home-'));
+process.env.HOME = home;
+fs.mkdirSync(path.join(home, '.tacet-secret'), { recursive: true, mode: 0o700 });
+const { SreqStub } = createRequire(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))})(${JSON.stringify(path.join(PKG, 'scripts', 'lib', 'devstack-stub.cjs'))});
+const pages = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth9-pages-'));
+const stub = await new SreqStub(pages).listen();
+const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'tooth9-bin-'));
+const target = path.join(bin, 'clip.txt');
+fs.writeFileSync(path.join(bin, 'pbcopy'), '#!/bin/sh\\ncat > ' + target + '\\n', { mode: 0o755 });
+process.env.PATH = bin + path.delimiter + process.env.PATH;
+const { runSend } = await import(${JSON.stringify(pathToFileURL(SRC('send.ts')).href)});
+const r = await runSend({ base: stub.base, ttlDays: 1, stdinText: 'TOOTH9-fake-text', copy: true, out: null, yes: true });
+if (r.exit !== 0) { console.error('TOOTH9-CRASH 非預期（rc=' + r.exit + '）' + (r.stderr ?? []).join(' ').slice(-200)); process.exit(6); }
+const out = r.lines.join(' | ');
+let clip = '';
+try { clip = fs.readFileSync(target, 'utf8'); } catch { clip = ''; }
+await stub.close();
+if (out.includes('#k=')) { console.error('TOOTH9-RED 不變式破（--copy 模式 stdout 照印連結）'); process.exit(19); }
+if (!clip.includes('#k=')) { console.error('TOOTH9-CRASH 剪貼簿面未落（pristine 臂應綠）'); process.exit(6); }
+console.log('TOOTH9-OK（--copy stdout 零連結；連結落剪貼簿）');
+process.exit(0);
+`,
+    'TOOTH9-RED',
+    19,
+    13,
+  );
 
   // ============ 帳面收口 ============
   await stub.close();

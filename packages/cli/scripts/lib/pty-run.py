@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""pty-run.py — 在真 PTY 下跑子程序（submit 人確認閘的 e2e 載具）。
+"""pty-run.py — 在真 PTY 下跑子程序（submit/send 人確認閘的 e2e 載具）。
 
-用法: pty-run.py <marker> <answers_file|-> <timeout_s> -- <cmd> [args...]
-每次子程序輸出出現 <marker>：從 answers_file 讀第 <已觸發次數> 行（0-based）寫入；
+用法: pty-run.py <marker[|marker2|...]> <answers_file|-> <timeout_s> -- <cmd> [args...]
+marker＝prompt 子字串（多 marker 以 '|' 分隔：任一出現＝觸發）；每次子程序輸出
+出現任一 marker：從 answers_file 讀第 <已觸發總次數> 行（0-based）寫入；
 answers_file＝'-'＝從不寫（純捕獲）。答列未就緒＝輪詢 2s 再試（mail-box 形——
 內層 e2e 在觸發 prompt 前依序補答）。rc＝子程序 exit code；124＝timeout。
 讀取紀律：EIO＝slave 側已關——收 waitpid 狀態再收尾，不丟已讀字元。
@@ -30,7 +31,7 @@ def read_answer(path: str, idx: int, wait_ms: int = 2000):
 
 
 def main() -> None:
-    marker = sys.argv[1].encode("utf-8")
+    markers = [m.encode("utf-8") for m in sys.argv[1].split("|") if m]
     answers_path = sys.argv[2]
     timeout = float(sys.argv[3])
     rest = sys.argv[4:]
@@ -76,9 +77,9 @@ def main() -> None:
                 continue
             out += chunk
             if answers_path != "-":
-                # 出現次數語意：out 內 marker 總數 > 已觸發數＝有新 prompt——
+                # 出現次數語意：out 內任一 marker 總數 > 已觸發數＝有新 prompt——
                 # 不可用「marker in out」（首次出現後恆真，會重覆補答吞後續 prompt）
-                cnt = out.count(marker)
+                cnt = sum(out.count(mk) for mk in markers)
                 while cnt > fired:
                     ans = read_answer(answers_path, fired)
                     if ans is not None:

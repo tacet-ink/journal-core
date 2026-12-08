@@ -17,7 +17,7 @@ English：[README.md](https://github.com/tacet-ink/journal-core/blob/main/README
 | 套件 | 用途 | npm |
 | --- | --- | --- |
 | `@tacet-ink/journal-core` | 零知識日記核心本身：端對端加密、用密語當身分的登入、傳輸與限流的基本元件。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-core) |
-| `@tacet-ink/journal-cli` | `tacet-secret` CLI：讓 agent 透過一次性連結向人索取密碼、API 金鑰或 token，不必在對話裡要（request、verify、verify-site、submit）。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
+| `@tacet-ink/journal-cli` | `tacet-secret` CLI：讓 agent 透過一次性連結向人索取密碼、API 金鑰或 token，不必在對話裡要（request、verify、verify-site、submit、send）。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
 | `@tacet-ink/journal-mcp` | `tacet-mcp` stdio MCP 伺服器（MCP 名稱 `tacet-secret`），走同一套零知識流程。 | [npm](https://www.npmjs.com/package/@tacet-ink/journal-mcp) |
 
 ## 快速開始

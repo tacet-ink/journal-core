@@ -66,6 +66,7 @@ of the state directory, not a reference you should type.
 | `request` | Main path. Checks the live page, creates a slot, prints the fill-in link (it contains no secret; send it only to the person who holds the value). The retrieve bundle goes to a local file only. | The agent |
 | `verify` | Checks the live `/secret` and `/sreq` pages against `SHA256SUMS` in the public repo. Prints, per page, the live sha256, the published sha256, and the verdict. | Anyone |
 | `submit` | Delivers the contents of a file into a slot. Off by default: a person must confirm the slot id at a terminal (TTY). | A person (or CI, explicitly) |
+| `send` | The reverse direction: turns local text into a one-time /secret link. The text comes from stdin, a whitelisted file, or a whitelisted env var; never from the command line. The link **is the key** (`#k=` fragment): hand it over like a password. | A person (agents: see [send: the link is the key](#send-the-link-is-the-key)) |
 | `verify-site` | Compares every file the live site serves against the latest entry of the public deployment log. | Anyone |
 
 Values never return to the model's context:
@@ -94,6 +95,20 @@ tacet-secret verify
 # The content file must be whitelisted and must not be under ~/.tacet-secret.
 tacet-secret submit '<fill-in link>' file:$HOME/secrets/payload.txt
 
+# One-time secret (reverse direction). The value never goes on the command line:
+# stdin, --file PATH (whitelisted), or --env NAME (whitelisted; default prefix TACET_SECRET_).
+pbpaste | tacet-secret send                     # default TTL: 1 day (--ttl 1|3|7)
+tacet-secret send --file "$HOME/secrets/payload.txt"
+tacet-secret send --env TACET_SECRET_TOKEN
+
+# The link is the key. By default it goes to stdout; pipe it somewhere only you see.
+# --copy puts it on the system clipboard and prints only a summary (no link on stdout).
+# --out writes it to a whitelisted file (600) and prints only a summary.
+# Scripts (no TTY): add --yes. Without a TTY and without --yes, send refuses (exit 3).
+pbpaste | tacet-secret send | pbcopy
+pbpaste | tacet-secret send --copy
+tacet-secret send --env TACET_SECRET_TOKEN --yes
+
 # Deployment check: live site vs. the latest public deployment log entry (exit codes below)
 tacet-secret verify-site
 
@@ -109,13 +124,19 @@ tacet-secret --self-test
 | `--annual` | request | Annual tier (unlocks 14d; needs `--annual-token`). |
 | `--annual-token env:NAME\|file:PATH` | request | Reference to the annual token (whitelisted). 43-character base64url; the shape is checked before any network call. `file:` references are read with zero trimming. |
 | `--out file:PATH\|PATH` | request | Retrieve bundle path (whitelisted). Default `~/.tacet-secret/<slot_id>.retrieve.json`. Never overwrites an existing file. |
-| `--base URL` | request, verify, submit | Site base. Default `https://tacet.ink`. Can point at a local stub. |
+| `--base URL` | request, verify, submit, send | Site base. Default `https://tacet.ink`. Can point at a local stub. |
 | `--sums URL\|PATH` | request, verify | Source of truth for `SHA256SUMS`. Default: the raw `SHA256SUMS` on `main` in the public [one-time-secret](https://github.com/tacet-ink/one-time-secret) repo. Also accepts a local path. |
 | `--json` | request, verify, verify-site | Adds machine-readable JSON to stdout (metadata only; never a secret value). |
 | `--url URL` | verify-site | Live site base. Default `https://tacet.ink`. |
 | `--log URL` | verify-site | Raw URL of the deployment log. Default: `deploy-log.jsonl` on `main` in the public deploy-log repo. |
 | `--confirm-input <slot_id>` | submit | For CI/tests: gives the confirmation as an argument. Requires `--allow-non-tty`. |
 | `--allow-non-tty` | submit | Skips the TTY requirement. Still requires an explicit `--confirm-input`. |
+| `--file PATH` | send | Read the secret from a whitelisted file (see [References and whitelist](#references-and-whitelist)). The value never appears in argv. |
+| `--env NAME` | send | Read the secret from a whitelisted env var. Default whitelist: names prefixed `TACET_SECRET_`; `TACET_SECRET_ENV_WHITELIST` (colon-separated) replaces it. |
+| `--ttl 1\|3\|7` | send | Link lifetime in days. Default 1 (the web page at tacet.ink/secret defaults to 7). Anything else is refused before any network call. |
+| `--copy` | send | Write the link to the system clipboard (pbcopy / wl-copy / xclip / clip.exe) and print only a summary; the link never reaches stdout. If no clipboard tool exists, send errors out; it never falls back to printing. |
+| `--out PATH` | send | Write the link to a whitelisted file (chmod 600, never overwrites) and print only a summary. |
+| `--yes` | send | Skip the TTY confirmation (for scripts). Without a TTY, `send` refuses (exit 3) unless `--yes` is given. |
 
 ### Exit codes
 
@@ -124,9 +145,9 @@ tacet-secret --self-test
 | 0 | OK |
 | 1 | Execution failure (page check failed / API error / verify MISMATCH / 404 not fillable / timeout) |
 | 2 | Usage error (argument shape / unknown flag / invalid TTL) |
-| 3 | `submit` refused because stdin is not a TTY (nothing was sent) |
+| 3 | `submit` refused (stdin is not a TTY) or `send` refused (no TTY to confirm at, and no `--yes`); nothing was sent |
 | 4 | Reference or whitelist refusal (the value never leaks; includes `--out` outside the whitelist or already existing) |
-| 5 | `submit` confirmation mismatch (input was not the slot id) |
+| 5 | Confirmation declined: `submit` (input was not the slot id) or `send` (answer was not `yes`) |
 
 `verify-site` uses its own 0/1/2 codes (see [Deployment verification](#deployment-verification-verify-site)).
 Usage errors there are also 2.
@@ -183,6 +204,33 @@ and the value is never shown.
 - Delivery is write-once. A slot that is already filled, expired, or missing returns 404, and
   the three cases cannot be told apart. There are zero retries; under write-once semantics a
   retry only causes confusion.
+
+### send: the link is the key
+
+`send` is the reverse direction of `request`: you hold the value, someone else needs it. It
+creates a one-time [tacet.ink/secret](https://tacet.ink/secret) link. Three properties matter:
+
+- **The link is the key.** The `#k=` fragment holds the decryption key; the server stores only
+  ciphertext and never sees the key or the plaintext. Treat the full link like a password:
+  whoever holds it holds the secret until it is opened or expires.
+- **The value never touches argv.** Input comes from stdin (`pbpaste | tacet-secret send`), a
+  whitelisted file (`--file`), or a whitelisted env var (`--env`). Positional arguments are
+  refused (exit 2); `ps` and shell history are not places for secrets.
+- **stdout discipline.** The TTY confirmation shows only the character count and the TTL, never
+  the content. `--copy` and `--out` print a summary with no link at all; that is the mode an
+  agent running `send` on your behalf should use, so the key never enters its context. The
+  default mode prints the link to stdout; that is for a person at a terminal.
+
+Limits, stated plainly: the server caps the plaintext at 512 characters (longer input is
+refused before upload, with the character count); creation is rate-limited per IP (2/min,
+20/day; a 429 explains itself and is never retried); shared daily caps per network and for the whole site can also refuse creation;
+the link dies on first open (read-once) and at the TTL, whichever comes first.
+
+Version note: the MCP server (`@tacet-ink/journal-mcp`) intentionally pins
+`@tacet-ink/journal-cli` to `^0.12.x`. The MCP surface does not expose `send`, so CLI 0.13.0+
+is not (and should not be) a dependency of it. To use `send`, run
+`npx -y @tacet-ink/journal-cli@0.13.0 send`, or install the CLI globally with
+`npm i -g @tacet-ink/journal-cli@0.13.0`.
 
 ### Retrieve bundle
 
