@@ -37,10 +37,12 @@ export const SERVER_INFO = Object.freeze({ name: 'tacet-secret', version: '0.11.
 export const SERVER_CAPABILITIES = Object.freeze({ tools: { listChanged: false } });
 
 export const INSTRUCTIONS =
-  'tacet-secret — 向某人索取祕密（密碼／API 金鑰／token）而不讓值進入對話：' +
-  'request 開填寫 slot（先 N3 驗 /sreq 頁對公開 repo SHA256SUMS；填寫連結只帶公鑰）；' +
-  'verify 驗站點兩頁（/secret、/sreq）對公開 SHA256SUMS 四方帳。' +
-  '本 server 不送任何內容：投遞由持祕密者經 CLI 完成（預設關、TTY 確認）。';
+  'tacet-secret: ask someone for a secret (password, API key or token) without the value entering the chat. ' +
+  'request opens a one-time fill-in slot. It first checks the live /sreq page against SHA256SUMS in the public repo, ' +
+  'and the fill-in link carries only the slot id and a public key. ' +
+  'verify checks the live /secret and /sreq pages against the public SHA256SUMS. ' +
+  'This server never sends the requested secret itself: the person holding the value fills it in on the fill-in page, ' +
+  'or sends it with the CLI submit command (off by default, needs confirmation in a terminal).';
 
 /** JSON-RPC 錯誤碼（-32022＝MCP UnsupportedProtocolVersionError） */
 export const ERR_PARSE = -32700;

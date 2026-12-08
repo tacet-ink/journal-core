@@ -39,7 +39,7 @@ export const TOOL_REQUEST: Tool = {
       },
       out: {
         type: 'string',
-        description: 'Retrieve bundle written to PATH or file:PATH (whitelisted; default = the tool state directory)',
+        description: 'Where to write the retrieve bundle: PATH or file:PATH (whitelisted; default: the tool state directory)',
       },
       base: { type: 'string', description: 'Site base (default https://tacet.ink)' },
       sums: {

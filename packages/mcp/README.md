@@ -1,6 +1,6 @@
 # @tacet-ink/journal-mcp (tacet-secret)
 
-Ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge, stdio only.
+Ask for passwords, API keys and tokens without pasting values into chat. Zero-knowledge, stdio only.
 
 [繁體中文](https://github.com/tacet-ink/journal-core/blob/main/packages/mcp/docs/README.zh-TW.md)
 

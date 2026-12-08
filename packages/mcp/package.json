@@ -1,7 +1,7 @@
 {
   "name": "@tacet-ink/journal-mcp",
   "version": "0.11.6",
-  "description": "Ask for passwords/API keys/tokens without pasting values into chat. Zero-knowledge, stdio only: MCP server that creates fill-in links (request) and verifies live pages against public SHA256SUMS (verify).",
+  "description": "Ask for passwords, API keys and tokens without pasting values into chat. Zero-knowledge, stdio only: MCP server that creates fill-in links (request) and verifies live pages against public SHA256SUMS (verify).",
   "keywords": [
     "mcp",
     "model-context-protocol",
