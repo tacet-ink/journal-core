@@ -51,6 +51,7 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 | `@tacet-ink/journal-mcp` | 0.11.4 | `journal-mcp-v0.11.4` | 已上架（12-03 01:09Z；provenance 在） | 同輪文案面；SERVER_INFO 版本字串同步為 0.11.4（與 package.json 一致）；這一版只發 npm，沒有登記到 MCP Registry |
 | `@tacet-ink/journal-cli` | 0.12.6 | `journal-cli-v0.12.6` | 已上架（12-03 04:03Z；provenance 在） | zh README 移 packages/{cli,mcp}/docs/（npm 頁只留英文頁）＋英文頁 zh 連結改 docs/＋版鎖 bump；文案審查通過 |
 | `@tacet-ink/journal-mcp` | 0.11.5 | `journal-mcp-v0.11.5` | 已上架 latest 0.11.5（12-03 04:03Z；provenance 在；**Registry isLatest=true 04:44Z**） | 同一輪：README 的 8 處版本號改為 0.11.5，SERVER_INFO 版本字串同步；Registry 只登記這一版（0.11.3／0.11.4 沒有登記） |
+| `@tacet-ink/journal-mcp` | 0.11.6 | `journal-mcp-v0.11.6` | 待發布（merge 後推 tag；CI OIDC provenance） | 描述英文化：inputSchema 各欄改英文（頂層描述已於 main 英文化，隨本版首次發布）；SKILL.md 補一行中日觸發詞；server.json 描述對齊 plugin.json 首句；零行為改動；版號 lockstep 全點同步 |
 
 cli 的 placeholder 0.0.0-stage／0.0.0 仍在 npm：journal-mcp 依賴 journal-cli，npm 以 E405（has dependent packages）拒 unpublish；0.12.1 起無 `engines`，任何 Node 版本裸裝都解析到 0.12.1，不再落入 placeholder（mcp 兩支 placeholder 已於 11-30 unpublish）。
 

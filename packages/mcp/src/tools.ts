@@ -30,21 +30,21 @@ export const TOOL_REQUEST: Tool = {
       ttl: {
         type: 'string',
         enum: TTL_ENUM,
-        description: 'slot 時效（免費：10m/1h/3d/7d，預設 7d；14d 需 annual）',
+        description: 'Slot lifetime (free: 10m/1h/3d/7d, default 7d; 14d requires the annual tier)',
       },
-      annual: { type: 'boolean', description: 'annual 層（14d 必填；需 annual_token_ref）' },
+      annual: { type: 'boolean', description: 'Annual tier (required for 14d; needs annual_token_ref)' },
       annual_token_ref: {
         type: 'string',
-        description: 'annual token 參照 env:NAME 或 file:PATH（白名單；自管狀態檔拒讀；權杖形不符先拒；值不入本對話）',
+        description: 'Annual token reference: env:NAME or file:PATH (whitelisted; refuses to read key/state files the tool manages itself; a wrong-shaped token is rejected up front; the value never enters this chat)',
       },
       out: {
         type: 'string',
-        description: '取回 bundle 寫入 PATH 或 file:PATH（白名單；預設＝工具狀態目錄）',
+        description: 'Retrieve bundle written to PATH or file:PATH (whitelisted; default = the tool state directory)',
       },
-      base: { type: 'string', description: '站點 base（預設 https://tacet.ink）' },
+      base: { type: 'string', description: 'Site base (default https://tacet.ink)' },
       sums: {
         type: 'string',
-        description: 'SHA256SUMS 來源（URL 或本地路徑；預設＝公開 repo main/SHA256SUMS）',
+        description: 'SHA256SUMS source (URL or local path; default = public repo main/SHA256SUMS)',
       },
     },
     additionalProperties: false,
@@ -62,10 +62,10 @@ export const TOOL_VERIFY: Tool = {
   inputSchema: {
     type: 'object',
     properties: {
-      base: { type: 'string', description: '站點 base（預設 https://tacet.ink）' },
+      base: { type: 'string', description: 'Site base (default https://tacet.ink)' },
       sums: {
         type: 'string',
-        description: 'SHA256SUMS 來源（URL 或本地路徑；預設＝公開 repo main/SHA256SUMS）',
+        description: 'SHA256SUMS source (URL or local path; default = public repo main/SHA256SUMS)',
       },
     },
     additionalProperties: false,

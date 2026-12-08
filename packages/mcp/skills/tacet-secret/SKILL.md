@@ -1,6 +1,6 @@
 ---
 name: tacet-secret
-description: Use when someone needs to hand you a password, API key, or token. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link contains no secret, only a public key; send it only to the person who holds the value. The live /sreq page is checked against the public SHA256SUMS first.)
+description: Use when someone needs to hand you a password, API key, or token. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link contains no secret, only a public key; send it only to the person who holds the value. The live /sreq page is checked against the public SHA256SUMS first.) 觸發詞：索取密碼／API 金鑰／權杖；パスワード・APIキー・トークンを受け取る。
 ---
 
 # tacet-secret

@@ -1,7 +1,7 @@
 {
   "name": "tacet-secret",
   "displayName": "tacet-secret",
-  "version": "0.11.5",
+  "version": "0.11.6",
   "description": "Ask for passwords, API keys and tokens without pasting values into chat. request checks the live page against public SHA256SUMS, then creates a zero-knowledge fill-in link for the person who holds the value. verify compares the live /secret and /sreq pages with those checksums. This server never sends values. stdio only.",
   "author": {
     "name": "tacet-ink"
