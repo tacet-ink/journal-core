@@ -113,30 +113,30 @@ export async function sha256OfBytes(b: Uint8Array): Promise<string> {
 
 /** 帳本全帳形檢（部署端 readLedger 同規；不抓歷史 manifest——只驗最新一筆的帳鏈）。 */
 export function parseLedger(text: string): Row[] {
-  if (text.length === 0) throw new ShapeError('空帳（零行）');
-  if (!text.endsWith('\n')) throw new ShapeError('末行未以換行收尾（疑截斷）');
+  if (text.length === 0) throw new ShapeError('The log is empty (zero rows)');
+  if (!text.endsWith('\n')) throw new ShapeError('The last line does not end with a newline (possible truncation)');
   const rows = text
     .slice(0, -1)
     .split('\n')
     .map((s, i): Row => {
       const n = i + 1;
-      if (!s.trim()) throw new ShapeError(`第 ${n} 行為空行`);
+      if (!s.trim()) throw new ShapeError(`Row ${n} is empty`);
       let o: unknown;
       try {
         o = JSON.parse(s);
       } catch {
-        throw new ShapeError(`第 ${n} 行非 JSON`);
+        throw new ShapeError(`Row ${n} is not JSON`);
       }
-      if (!isObj(o)) throw new ShapeError(`第 ${n} 行非物件`);
-      if (o.seq !== n) throw new ShapeError(`seq 非 1..n 連續：第 ${n} 行 seq=${JSON.stringify(o.seq)}`);
-      if (o.schema !== SCHEMA) throw new ShapeError(`第 ${n} 行 schema 非 ${SCHEMA}`);
+      if (!isObj(o)) throw new ShapeError(`Row ${n} is not an object`);
+      if (o.seq !== n) throw new ShapeError(`seq is not continuous 1..n: row ${n} has seq=${JSON.stringify(o.seq)}`);
+      if (o.schema !== SCHEMA) throw new ShapeError(`row ${n} schema is not ${SCHEMA}`);
       if (o.type === 'correction') {
-        if (!isHex64(o.references_manifest_sha256)) throw new ShapeError(`第 ${n} 行（correction）references_manifest_sha256 無效`);
+        if (!isHex64(o.references_manifest_sha256)) throw new ShapeError(`row ${n} (correction) has an invalid references_manifest_sha256`);
       } else if (o.type === 'deploy' || o.type === 'baseline') {
-        if (!isHex64(o.manifest_sha256)) throw new ShapeError(`第 ${n} 行 manifest_sha256 無效`);
-        if (typeof o.manifest !== 'string' || !MANIFEST_PATH.test(o.manifest)) throw new ShapeError(`第 ${n} 行 manifest 路徑無效`);
+        if (!isHex64(o.manifest_sha256)) throw new ShapeError(`row ${n} has an invalid manifest_sha256`);
+        if (typeof o.manifest !== 'string' || !MANIFEST_PATH.test(o.manifest)) throw new ShapeError(`row ${n} has an invalid manifest path`);
       } else {
-        throw new ShapeError(`第 ${n} 行 type 無效：${JSON.stringify(o.type)}`);
+        throw new ShapeError(`row ${n} has an invalid type: ${JSON.stringify(o.type)}`);
       }
       return o;
     });
@@ -144,8 +144,8 @@ export function parseLedger(text: string): Row[] {
   const seenPath = new Set<unknown>();
   for (const o of rows) {
     if (o.type === 'correction') continue;
-    if (seenSha.has(o.manifest_sha256)) throw new ShapeError(`manifest_sha256 重複（seq=${o.seq}；append-only 去重破）`);
-    if (seenPath.has(o.manifest)) throw new ShapeError(`manifest 路徑重複（seq=${o.seq}）`);
+    if (seenSha.has(o.manifest_sha256)) throw new ShapeError(`duplicate manifest_sha256 (seq=${o.seq}; the append-only dedup rule is broken)`);
+    if (seenPath.has(o.manifest)) throw new ShapeError(`duplicate manifest path (seq=${o.seq})`);
     seenSha.add(o.manifest_sha256);
     seenPath.add(o.manifest);
   }
@@ -155,22 +155,22 @@ export function parseLedger(text: string): Row[] {
 /** manifest 形檢（比對所需欄位；部署端 validateManifest 的比對面子集）。 */
 function validateManifest(m: unknown): Manifest {
   const bad = (w: string): never => {
-    throw new ShapeError(`manifest 無效：${w}`);
+    throw new ShapeError(`invalid manifest: ${w}`);
   };
-  if (!isObj(m)) return bad('非物件');
+  if (!isObj(m)) return bad('not an object');
   if (m.schema !== SCHEMA) bad(`schema≠${SCHEMA}`);
   if (m.type !== 'deploy' && m.type !== 'baseline') bad(`type=${JSON.stringify(m.type)}`);
-  if (!Array.isArray(m.files) || m.files.length === 0) bad('files 空');
+  if (!Array.isArray(m.files) || m.files.length === 0) bad('files is empty');
   const seen = new Set<string>();
   for (const f of m.files as unknown[]) {
     if (!isObj(f) || typeof f.path !== 'string' || !f.path || f.path.startsWith('/') || f.path.split('/').some((s) => s === '' || s === '.' || s === '..')) {
-      bad(`files 路徑：${isObj(f) ? String(f.path) : String(f)}`);
+      bad(`files path: ${isObj(f) ? String(f.path) : String(f)}`);
     }
     const ff = f as Record<string, unknown>;
-    if (seen.has(ff.path as string)) bad(`files 路徑重複：${String(ff.path)}`);
+    if (seen.has(ff.path as string)) bad(`duplicate files path: ${String(ff.path)}`);
     seen.add(ff.path as string);
-    if (!isHex64(ff.sha256)) bad(`files sha256：${String(ff.path)}`);
-    if (!Number.isInteger(ff.bytes) || (ff.bytes as number) < 0) bad(`files bytes：${String(ff.path)}`);
+    if (!isHex64(ff.sha256)) bad(`files sha256: ${String(ff.path)}`);
+    if (!Number.isInteger(ff.bytes) || (ff.bytes as number) < 0) bad(`files bytes: ${String(ff.path)}`);
   }
   const ih = m.index_html;
   if (!isObj(ih) || typeof ih.path !== 'string' || !isHex64(ih.sha256)) bad('index_html');
@@ -187,12 +187,12 @@ function chainErrors(row: Row, m: Manifest): string[] {
   const errs: string[] = [];
   const fmap = new Map(m.files.map((f) => [f.path, f]));
   const idx = fmap.get('index.html');
-  if (!idx || m.index_html.path !== 'index.html' || m.index_html.sha256 !== idx.sha256) errs.push('manifest 自洽：index_html 與 files 條目 index.html 不符');
+  if (!idx || m.index_html.path !== 'index.html' || m.index_html.sha256 !== idx.sha256) errs.push('manifest self-consistency: index_html does not match the files entry index.html');
   const rbf = fmap.get(m.rb_bundle.path);
   const base = m.rb_bundle.path.slice(m.rb_bundle.path.lastIndexOf('/') + 1);
-  if (!rbf || m.rb_bundle.sha256 !== rbf.sha256 || m.rb_bundle.file !== base) errs.push('manifest 自洽：rb_bundle 與 files 條目不符');
-  if (m.csp_header_absent !== (m.csp_header === null)) errs.push('manifest 自洽：csp_header_absent 與 csp_header 不一致');
-  if (m.file_count !== m.files.length) errs.push(`manifest 自洽：file_count（${String(m.file_count)}）≠ files.length（${m.files.length}）`);
+  if (!rbf || m.rb_bundle.sha256 !== rbf.sha256 || m.rb_bundle.file !== base) errs.push('manifest self-consistency: rb_bundle does not match the files entry');
+  if (m.csp_header_absent !== (m.csp_header === null)) errs.push('manifest self-consistency: csp_header_absent and csp_header disagree');
+  if (m.file_count !== m.files.length) errs.push(`manifest self-consistency: file_count (${String(m.file_count)}) does not equal files.length (${m.files.length})`);
   const pairs: [string, unknown, unknown][] = [
     ['rb_hash', row.rb_hash, m.rb_bundle.sha256],
     ['index_html', row.index_html, m.index_html.sha256],
@@ -204,7 +204,7 @@ function chainErrors(row: Row, m: Manifest): string[] {
     ['deployed_at', row.deployed_at, m.deployed_at],
   ];
   for (const [k, a, b] of pairs) {
-    if (a !== b) errs.push(`帳行 ${k}=${JSON.stringify(a)} ≠ manifest ${JSON.stringify(b)}`);
+    if (a !== b) errs.push(`ledger row ${k}=${JSON.stringify(a)} does not match manifest ${JSON.stringify(b)}`);
   }
   return errs;
 }
@@ -233,13 +233,13 @@ function toFetchError(url: string, e: unknown): FetchError {
   return new FetchError(
     url,
     isAbort ? 'timeout' : 'network',
-    isAbort ? `timeout（>${PROBE_TIMEOUT_MS}ms）` : `fetch 失敗（${e instanceof Error && e.cause ? String(e.cause) : String(e)}）`,
+    isAbort ? `timeout (> ${PROBE_TIMEOUT_MS} ms)` : `fetch failed (${e instanceof Error && e.cause ? String(e.cause) : String(e)})`,
   );
 }
 
 function describe(e: unknown): string {
   if (e instanceof HttpError) return `HTTP ${e.status}`;
-  if (e instanceof FetchError) return `${e.reason}：${e.message}`;
+  if (e instanceof FetchError) return `${e.reason}: ${e.message}`;
   return String(e);
 }
 
@@ -269,7 +269,7 @@ async function probe(url: string, wantBody: boolean): Promise<Probe> {
     const cl = Number(res.headers.get('content-length') ?? '');
     if (Number.isFinite(cl) && cl > PROBE_MAX_BYTES) {
       await res.body?.cancel().catch(() => undefined);
-      throw new FetchError(url, 'too-large', `回應過大（content-length ${cl} > cap ${PROBE_MAX_BYTES}）`);
+      throw new FetchError(url, 'too-large', `Response too large (content-length ${cl} > cap ${PROBE_MAX_BYTES})`);
     }
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -281,7 +281,7 @@ async function probe(url: string, wantBody: boolean): Promise<Probe> {
         total += value.length;
         if (total > PROBE_MAX_BYTES) {
           await reader.cancel().catch(() => undefined);
-          throw new FetchError(url, 'too-large', `回應過大（>cap ${PROBE_MAX_BYTES}）`);
+          throw new FetchError(url, 'too-large', `Response too large (> cap ${PROBE_MAX_BYTES})`);
         }
         chunks.push(value);
       }
@@ -370,7 +370,7 @@ async function checkCsp(base: string, m: Manifest): Promise<CspResult> {
   // fetch 把同名標頭以「, 」合併；CSP 單條 policy 的指令值語法不含逗號，故末段＝最後一筆
   const last = r.csp === null ? null : (r.csp.split(',').pop() ?? '').trim();
   const live = last === null ? null : await sha256Hex(last);
-  return { kind: live === expected ? 'ok' : 'mismatch', url, expected, live, detail: live === null ? '標頭缺席' : '' };
+  return { kind: live === expected ? 'ok' : 'mismatch', url, expected, live, detail: live === null ? 'header absent' : '' };
 }
 
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
@@ -423,8 +423,8 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
   try {
     logBytes = await fetchBytes(o.log, { headers: UA_HEADERS, maxBytes: LEDGER_MAX_BYTES });
   } catch (e) {
-    lines.push(`帳本：${o.log}——取得失敗（${describe(e)}）`);
-    return done('network', 'ledger-fetch', `VERIFY-SITE-NETWORK (帳本取得失敗：${e instanceof HttpError ? `HTTP ${e.status}` : e instanceof FetchError ? e.reason : 'error'})`);
+    lines.push(`Ledger: ${o.log} fetch failed (${describe(e)})`);
+    return done('network', 'ledger-fetch', `VERIFY-SITE-NETWORK (ledger fetch failed: ${e instanceof HttpError ? `HTTP ${e.status}` : e instanceof FetchError ? e.reason : 'error'})`);
   }
   let rows: Row[];
   try {
@@ -432,13 +432,13 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
     try {
       text = UTF8_EXACT.decode(logBytes);
     } catch {
-      throw new ShapeError('帳本非 UTF-8');
+      throw new ShapeError('the ledger is not valid UTF-8');
     }
     rows = parseLedger(text);
   } catch (e) {
     if (!(e instanceof ShapeError)) throw e;
-    lines.push(`帳本：${o.log}——帳面形不合法（${e.message}）`);
-    return done('mismatch', 'ledger-shape', `VERIFY-SITE-MISMATCH (帳面形不合法：${e.message})`);
+    lines.push(`Ledger: ${o.log} is malformed (${e.message})`);
+    return done('mismatch', 'ledger-shape', `VERIFY-SITE-MISMATCH (malformed ledger: ${e.message})`);
   }
   const row = rows[rows.length - 1];
   j.ledger = {
@@ -450,7 +450,7 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
     manifest: row.manifest ?? null,
     manifest_sha256: row.manifest_sha256 ?? null,
   };
-  lines.push(`帳本：${o.log}（${rows.length} 行；最新 seq=${String(row.seq)} type=${String(row.type)} version=${String(row.version)}）`);
+  lines.push(`Ledger: ${o.log} (${rows.length} rows; latest seq=${String(row.seq)} type=${String(row.type)} version=${String(row.version)})`);
 
   // —— 2. 最新一筆＝更正紀錄：營運者已記錄現場不符 ——
   if (row.type === 'correction') {
@@ -463,16 +463,16 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
       mismatches: mm,
     };
     lines.push(
-      `更正紀錄：observed_at=${String(row.observed_at)} references_seq=${String(row.references_seq)} references_manifest_sha256=${String(row.references_manifest_sha256)}`,
+      `Correction record: observed_at=${String(row.observed_at)} references_seq=${String(row.references_seq)} references_manifest_sha256=${String(row.references_manifest_sha256)}`,
     );
-    if (!Array.isArray(row.mismatches)) lines.push('  （mismatches 欄缺席）');
+    if (!Array.isArray(row.mismatches)) lines.push('  (the mismatches field is absent)');
     for (const x of mm) {
       const r = isObj(x) ? x : {};
       const tail = 'live_sha256' in r ? `live=${fmtSha(r.live_sha256)}` : `http=${String(r.http_status)}`;
-      lines.push(`  ✗ ${String(r.path)}（${String(r.url)}）expected=${fmtSha(r.expected_sha256)} ${tail}`);
+      lines.push(`  ✗ ${String(r.path)} (${String(r.url)}) expected=${fmtSha(r.expected_sha256)} ${tail}`);
     }
-    lines.push('結論：營運者已在公開帳本記錄「現場不符」——最新已知狀態＝不符（零 live 探測）。');
-    return done('correction', 'correction', `VERIFY-SITE-CORRECTION (seq=${String(row.seq)} references_seq=${String(row.references_seq)}；${mm.length} 項不符)`);
+    lines.push('Verdict: the operator already recorded a mismatch in the public log. The latest known state is a mismatch (no live checks were run).');
+    return done('correction', 'correction', `VERIFY-SITE-CORRECTION (seq=${String(row.seq)} references_seq=${String(row.references_seq)}; ${mm.length} mismatches)`);
   }
 
   // —— 3. manifest＋帳鏈 ——
@@ -482,40 +482,40 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
   try {
     mBytes = await fetchBytes(manifestUrl, { headers: UA_HEADERS });
   } catch (e) {
-    lines.push(`manifest：${manifestUrl}——取得失敗（${describe(e)}）`);
-    return done('network', 'manifest-fetch', `VERIFY-SITE-NETWORK (manifest 取得失敗：${e instanceof HttpError ? `HTTP ${e.status}` : e instanceof FetchError ? e.reason : 'error'})`);
+    lines.push(`Manifest: ${manifestUrl} fetch failed (${describe(e)})`);
+    return done('network', 'manifest-fetch', `VERIFY-SITE-NETWORK (manifest fetch failed: ${e instanceof HttpError ? `HTTP ${e.status}` : e instanceof FetchError ? e.reason : 'error'})`);
   }
   const mSha = await sha256OfBytes(mBytes);
   if (mSha !== row.manifest_sha256) {
-    chainErrs.push(`manifest 位元組 sha256 ${mSha} ≠ 帳行 manifest_sha256 ${String(row.manifest_sha256)}`);
-    lines.push(`manifest：${manifestUrl}`);
-    lines.push(`  ✗ 帳鏈破：${chainErrs[0]}`);
-    return done('mismatch', 'chain-broken', 'VERIFY-SITE-MISMATCH (帳鏈破：manifest sha256 ≠ 帳行)');
+    chainErrs.push(`manifest byte sha256 ${mSha} does not match the ledger row manifest_sha256 ${String(row.manifest_sha256)}`);
+    lines.push(`Manifest: ${manifestUrl}`);
+    lines.push(`  ✗ broken chain: ${chainErrs[0]}`);
+    return done('mismatch', 'chain-broken', 'VERIFY-SITE-MISMATCH (broken chain: manifest sha256 does not match the ledger row)');
   }
-  lines.push(`manifest：${manifestUrl}（sha256 ${mSha}＝帳行 ✓）`);
+  lines.push(`Manifest: ${manifestUrl} (sha256 ${mSha} matches the ledger row)`);
   let m: Manifest;
   try {
     let parsed: unknown;
     try {
       parsed = JSON.parse(UTF8_EXACT.decode(mBytes));
     } catch {
-      throw new ShapeError('manifest 非 UTF-8 JSON');
+      throw new ShapeError('the manifest is not valid UTF-8 JSON');
     }
     m = validateManifest(parsed);
   } catch (e) {
     if (!(e instanceof ShapeError)) throw e;
-    lines.push(`  ✗ 帳面形不合法：${e.message}`);
-    return done('mismatch', 'manifest-shape', `VERIFY-SITE-MISMATCH (帳面形不合法：${e.message})`);
+    lines.push(`  ✗ malformed manifest: ${e.message}`);
+    return done('mismatch', 'manifest-shape', `VERIFY-SITE-MISMATCH (malformed manifest: ${e.message})`);
   }
   chainErrs.push(...chainErrors(row, m));
   if (chainErrs.length > 0) {
-    for (const x of chainErrs) lines.push(`  ✗ 帳鏈破：${x}`);
-    return done('mismatch', 'chain-broken', `VERIFY-SITE-MISMATCH (帳鏈破：${chainErrs.length} 項互核不符)`);
+    for (const x of chainErrs) lines.push(`  ✗ broken chain: ${x}`);
+    return done('mismatch', 'chain-broken', `VERIFY-SITE-MISMATCH (broken chain: ${chainErrs.length} cross-check mismatches)`);
   }
 
   // —— 4＋5. live 逐檔＋CSP ——
   const targets = m.files.filter((f) => !EXCLUDE.has(f.path));
-  lines.push(`站：${base}（${targets.length} 檔＋CSP；redirect 不跟隨、不重試）`);
+  lines.push(`Site: ${base} (${targets.length} files + CSP; redirects are not followed, nothing is retried)`);
   const results = await pool(targets, CONCURRENCY, (f) => checkFile(base, f));
   const csp = await checkCsp(base, m);
   let okCount = 0;
@@ -525,7 +525,7 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
     } else if (r.kind === 'skip') {
       skips.push(r.file.path);
       const out = r.attempts.find((a) => is3xx(a.status) && a.location !== null);
-      lines.push(`  skip ${r.file.path}（全候選無 200；3xx 轉出候選集${out ? `：${out.url} → ${String(out.location)}` : ''}）`);
+      lines.push(`  skip ${r.file.path} (no candidate returned 200; a 3xx points outside the candidate set${out ? `: ${out.url} -> ${String(out.location)}` : ''})`);
     } else if (r.kind === 'mismatch') {
       const hit = r.attempts.find((a) => a.status === 200);
       if (hit) {
@@ -544,34 +544,34 @@ export async function runVerifySite(o: VerifySiteOpts): Promise<VerifySiteOutcom
   if (csp.kind === 'mismatch') {
     mismatches.push({ path: 'csp_header', url: csp.url, expected_sha256: csp.expected, live_sha256: csp.live });
   } else if (csp.kind === 'network') {
-    networkErrors.push({ path: 'csp_header', attempts: [{ url: csp.url, http_status: null, error: `CSP 探測面失敗：${csp.detail}` }] });
+    networkErrors.push({ path: 'csp_header', attempts: [{ url: csp.url, http_status: null, error: `CSP probe failed: ${csp.detail}` }] });
   }
   j.compared = okCount + (csp.kind === 'ok' ? 1 : 0);
 
   for (const x of mismatches) {
     const tail = 'live_sha256' in x ? `live=${fmtSha(x.live_sha256)}` : `http=${String(x.http_status)}`;
-    lines.push(`  ✗ ${String(x.path)}（${String(x.url)}）expected=${fmtSha(x.expected_sha256)} ${tail}`);
+    lines.push(`  ✗ ${String(x.path)} (${String(x.url)}) expected=${fmtSha(x.expected_sha256)} ${tail}`);
   }
   for (const x of networkErrors) {
     const at = (x.attempts as { url: string; http_status: number | null; error: string | null }[])
       .map((a) => `${a.url} ${a.error ?? `HTTP ${String(a.http_status)}`}`)
-      .join('；');
-    lines.push(`  ! ${String(x.path)} 取得錯：${at}`);
+      .join('; ');
+    lines.push(`  ! ${String(x.path)} fetch error: ${at}`);
   }
 
   const fileMis = mismatches.filter((x) => x.path !== 'csp_header').length;
   const cspMis = csp.kind === 'mismatch';
   if (mismatches.length > 0) {
-    const also = networkErrors.length > 0 ? `；另 ${networkErrors.length} 項取得錯` : '';
-    const what = fileMis > 0 ? `${fileMis} 檔${cspMis ? '＋CSP ' : ''}` : 'CSP ';
-    return done('mismatch', 'files', `VERIFY-SITE-MISMATCH (${what}不符${also})`);
+    const also = networkErrors.length > 0 ? `; plus ${networkErrors.length} fetch errors` : '';
+    const what = fileMis > 0 ? `${fileMis} file${fileMis === 1 ? '' : 's'}${cspMis ? ' + CSP' : ''}` : 'CSP';
+    return done('mismatch', 'files', `VERIFY-SITE-MISMATCH (${what} mismatch${also})`);
   }
   if (networkErrors.length > 0) {
     const fileNet = networkErrors.length - (csp.kind === 'network' ? 1 : 0);
-    const parts = [fileNet > 0 ? `${fileNet} 檔取得錯` : '', csp.kind === 'network' ? `CSP 探測面失敗：${csp.detail}` : ''].filter(Boolean);
-    return done('network', csp.kind === 'network' && fileNet === 0 ? 'csp-probe' : 'live-fetch', `VERIFY-SITE-NETWORK (${parts.join('＋')})`);
+    const parts = [fileNet > 0 ? `${fileNet} file fetch error${fileNet === 1 ? '' : 's'}` : '', csp.kind === 'network' ? `CSP probe failed: ${csp.detail}` : ''].filter(Boolean);
+    return done('network', csp.kind === 'network' && fileNet === 0 ? 'csp-probe' : 'live-fetch', `VERIFY-SITE-NETWORK (${parts.join(' + ')})`);
   }
-  lines.push('結論：live 站與公開部署紀錄最新一筆逐檔相符（工具只驗自己抓到的那份；帳本由營運者寫入）。');
+  lines.push('Verdict: every file on the live site matches the latest entry of the public deployment log. The tool only verifies the copies it fetched itself; the log is written by the operator.');
   return done('ok', 'ok', `VERIFY-SITE-OK (${j.compared as number} compared / ${skips.length} redirect-skip / seq ${String(row.seq)})`);
 }
 

@@ -141,7 +141,7 @@ export function loadWhitelist(homeDir: string = os.homedir()): WhitelistSets {
 const RETRIEVE_BUNDLE_SUFFIX = '.retrieve.json';
 
 /** 拒讀面恆定訊息（不插值引用字面——存在與否、詞法或 realpath 判拒一律全等） */
-const RESERVED_REF_MSG = 'file 參照被拒：路徑落於工具狀態目錄或取件包檔名族——不供參照讀取';
+const RESERVED_REF_MSG = 'file reference rejected: the path is inside the tool state directory or matches the retrieve bundle file family; it is never read as a reference';
 
 /**
  * 拒讀面判定：工具狀態目錄子樹＋取件包檔名族（file: 參照；拒絕優先於白名單——白名單語意不變）。
@@ -194,12 +194,12 @@ export function resolveRefValue(ref: Ref, sets?: WhitelistSets): string {
     if (!allowed) {
       throw new RefError(
         'ref-env-not-whitelisted',
-        `env 參照被拒：變數名 ${ref.value} 不在白名單（預設規則＝${ENV_NAME_DEFAULT_PREFIX} 前綴；或以 ${ENV_NAME_WHITELIST_VAR} 明列）`,
+        `env reference rejected: the variable name ${ref.value} is not whitelisted (default rule: names starting with ${ENV_NAME_DEFAULT_PREFIX}; or list it in ${ENV_NAME_WHITELIST_VAR})`,
       );
     }
     const v = process.env[ref.value];
     if (v === undefined || v.length === 0) {
-      throw new RefError('ref-env-missing', `env 參照被拒：變數 ${ref.value} 缺席或為空`);
+      throw new RefError('ref-env-missing', `env reference rejected: the variable ${ref.value} is missing or empty`);
     }
     return v;
   }
@@ -216,7 +216,7 @@ export function resolveRefValue(ref: Ref, sets?: WhitelistSets): string {
   try {
     real = fs.realpathSync(abs); // 白名單比對與讀檔＝既有 JS 版 realpath 語意（零動）
   } catch {
-    throw new RefError('ref-file-missing', `file 參照被拒：路徑不存在（${ref.value}）`);
+    throw new RefError('ref-file-missing', `file reference rejected: the path does not exist (${ref.value})`);
   }
   let realNative: string | null = null;
   try {
@@ -232,15 +232,15 @@ export function resolveRefValue(ref: Ref, sets?: WhitelistSets): string {
   try {
     st = fs.statSync(real);
   } catch {
-    throw new RefError('ref-file-missing', `file 參照被拒：路徑不存在（${ref.value}）`);
+    throw new RefError('ref-file-missing', `file reference rejected: the path does not exist (${ref.value})`);
   }
   if (!st.isFile()) {
-    throw new RefError('ref-file-not-regular', `file 參照被拒：非一般檔案（${ref.value}）`);
+    throw new RefError('ref-file-not-regular', `file reference rejected: not a regular file (${ref.value})`);
   }
   if (!withinWhitelist(real, wl)) {
     throw new RefError(
       'ref-file-not-whitelisted',
-      `file 參照被拒：${ref.value} 不在白名單（${ENV_WHITELIST_VAR}；${stateDir()}/whitelist）`,
+      `file reference rejected: ${ref.value} is not whitelisted (${ENV_WHITELIST_VAR}; ${stateDir()}/whitelist)`,
     );
   }
   const buf = fs.readFileSync(real);
@@ -248,7 +248,7 @@ export function resolveRefValue(ref: Ref, sets?: WhitelistSets): string {
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
   } catch {
-    throw new RefError('ref-file-not-regular', `file 參照被拒：非 UTF-8 內容（${ref.value}）`);
+    throw new RefError('ref-file-not-regular', `file reference rejected: content is not valid UTF-8 (${ref.value})`);
   }
   return text;
 }

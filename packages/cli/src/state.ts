@@ -70,11 +70,11 @@ export function resolveOutPath(outArg: string | null, slotId: string | null): st
   if (!withinWhitelist(real, wl)) {
     throw new RefError(
       'ref-file-not-whitelisted',
-      `--out 被拒：${p} 不在白名單（內建 ${stateDir()}/；TACET_SECRET_WHITELIST；${stateDir()}/whitelist）`,
+      `--out rejected: ${p} is not whitelisted (built-in: ${stateDir()}/; TACET_SECRET_WHITELIST; ${stateDir()}/whitelist). Nothing was sent.`,
     );
   }
   if (fs.existsSync(real)) {
-    throw new RefError('ref-file-missing', `--out 被拒：路徑已存在（不覆蓋）：${p}`);
+    throw new RefError('ref-file-missing', `--out rejected: the path already exists (it is never overwritten): ${p}. Nothing was sent.`);
   }
   return p;
 }
@@ -82,7 +82,7 @@ export function resolveOutPath(outArg: string | null, slotId: string | null): st
 function stripOutRef(outArg: string): string {
   if (outArg.startsWith('file:')) {
     const ref = parseRef(outArg);
-    if (!ref) throw new RefError('ref-invalid-form', `--out 形錯：${outArg}`);
+    if (!ref) throw new RefError('ref-invalid-form', `--out rejected: invalid form: ${outArg}`);
     return ref.value;
   }
   return outArg;
@@ -117,11 +117,11 @@ export function writeRetrieveBundle(p: string, bundle: RetrieveBundle): string {
   if (!inWl) {
     throw new RefError(
       'ref-file-not-whitelisted',
-      `--out 被拒：${p} 不在白名單（內建 ${stateDir()}/；TACET_SECRET_WHITELIST；${stateDir()}/whitelist）`,
+      `--out rejected: ${p} is not whitelisted (built-in: ${stateDir()}/; TACET_SECRET_WHITELIST; ${stateDir()}/whitelist)`,
     );
   }
   if (fs.existsSync(real)) {
-    throw new RefError('ref-file-missing', `--out 被拒：路徑已存在（不覆蓋）：${p}`);
+    throw new RefError('ref-file-missing', `--out rejected: the path already exists (it is never overwritten): ${p}`);
   }
   fs.writeFileSync(real, JSON.stringify(bundle, null, 2) + '\n', { mode: 0o600 });
   fs.chmodSync(real, 0o600); // mode 受 umask 影響——顯式補齊

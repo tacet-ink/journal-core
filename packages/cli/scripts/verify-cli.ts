@@ -30,7 +30,7 @@
  *       毒化齒 T（帳鏈核對摘除→毒化 manifest 翻 rc0；pristine-GREEN＋專用 RED 14）／README 節
  *   [9] 版本閘（19，JC2：engines 摘除＋bin 執行時 Node 版本閘）：nodever 三態邊界 9 例（含 24.10.0
  *       咬字串 compare／nightly 尾巴）／dist 靜態齒（shebang 首行／下限 24.7.0 經 nodever 單一真源／
- *       中英錯誤語幹／動態 import('./cli.js')＋零 .ts 規格符／無靜態 import cli／閘前零依賴）／
+ *       英文錯誤語幹（零中文語幹）／動態 import('./cli.js')＋零 .ts 規格符／無靜態 import cli／閘前零依賴）／
  *       行為面 2（bin.js 無參數＋--help argv 透傳；帳數無條件、期望臂由 nodeMeets(目前 Node) 算）／
  *       package 面（engines 不在場＋bin＝./dist/bin.js）／README 版本需求面
  *   [10] fill_url canonical（19，JC3：server M2 fill_url＝相對 /sreq/?s=<id>&p=<b64url 公鑰 JWK>）：
@@ -58,6 +58,8 @@
  *       上限報錯回顯原文摘除→明文現身 stdout/stderr（16）／canonical #k=→&k=（金鑰進
  *       query）（17）／argv 位置參數守衛摘除→明文被接受（18）／--copy 零連結交付面摘除
  *       →連結照印 stdout（19）。
+ *   [14] src 字串英掃描閘（4）：src/*.ts 字串常值（排除註解、quote-aware 剝除）零中日文字元
+ *       ＋零 em dash；毒化齒 S：refs.ts 塞回一句中文→掃描轉 RED（21）。
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -93,7 +95,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 15, 12: 23, 13: 8 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 15, 12: 23, 13: 8, 14: 4 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -174,12 +176,12 @@ async function main(): Promise<void> {
     const b = JSON.parse(fs.readFileSync(path.join(TMP_HOME, '.tacet-secret', bundleFile), 'utf8'));
     const mode = (fs.statSync(path.join(TMP_HOME, '.tacet-secret', bundleFile)).mode & 0o777).toString(8);
     postCount = stub.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
-    stdoutZero = !outOk.includes(b.slot_nonce) && !outOk.includes('&t=') && /已寫入/.test(outOk);
+    stdoutZero = !outOk.includes(b.slot_nonce) && !outOk.includes('&t=') && /written to/.test(outOk);
     bundleOk = b.v === 1 && mode === '600' && postCount === 1;
   }
   check(rrOk.exit === 0 && !!fillLink, '1g runRequest MATCH＝交填寫連結');
   check(bundleOk, '1g-bundle 落檔 600＋POST 恰一');
-  check(stdoutZero, '1g-stdout 零 token／零 &t=（只「已寫入」）');
+  check(stdoutZero, '1g-stdout 零 token／零 &t=（只「written to」）');
 
   // ============ [2] 白名單 refs（7）============
   secOpen(2, '白名單 refs');
@@ -326,7 +328,7 @@ async function main(): Promise<void> {
     input: '',
   });
   check(
-    sp4b.status === 3 && /預設關/.test(sp4b.stderr ?? ''),
+    sp4b.status === 3 && /off by default/.test(sp4b.stderr ?? ''),
     `4b 非 TTY submit→rc3 預設關（零 API；實際 rc=${sp4b.status}）`,
   );
   // 4c/4d 同程序（stub 在場）：錯答 rc5 零 API／正答 rc0 conf_code
@@ -386,7 +388,7 @@ async function main(): Promise<void> {
     env: { ...process.env, HOME: TMP_HOME },
   });
   check(
-    sp5h.status === 0 && /用法:/.test(sp5h.stdout ?? ''),
+    sp5h.status === 0 && /Usage:/.test(sp5h.stdout ?? ''),
     `5h request --help rc0＋usage（網路前攔截、零網路；實際 rc=${sp5h.status}）`,
   );
   // 5i strict parse：request 不收位置參數（零網路前拒；parse 偏移修復後的位置參數面）
@@ -396,7 +398,7 @@ async function main(): Promise<void> {
     env: { ...process.env, HOME: TMP_HOME },
   });
   check(
-    sp5i.status === 2 && /不收位置參數/.test(sp5i.stderr ?? ''),
+    sp5i.status === 2 && /takes no positional arguments/.test(sp5i.stderr ?? ''),
     `5i request 位置參數 rc2（strict parse 零網路前拒；實際 rc=${sp5i.status}）`,
   );
 
@@ -609,13 +611,13 @@ process.exit(0);
   );
   const r8b = await vs(fx.liveUrl('poison-byte'), fx.logUrl('ok'));
   check(
-    r8b.exit === 1 && tailOf(r8b).startsWith('VERIFY-SITE-MISMATCH (1 檔') && misPaths(r8b) === '["media/pic.png"]',
+    r8b.exit === 1 && tailOf(r8b).startsWith('VERIFY-SITE-MISMATCH (1 file') && misPaths(r8b) === '["media/pic.png"]',
     `8b live 一 byte 毒化（二進位檔）→rc1＋列表恰 [media/pic.png]（rc=${r8b.exit}；${misPaths(r8b)}）`,
   );
   let hits8 = fx.liveHits();
   const r8c = await vs(fx.liveUrl('tampered'), fx.logUrl('poison-manifest'));
   check(
-    r8c.exit === 1 && tailOf(r8c).startsWith('VERIFY-SITE-MISMATCH (帳鏈破') && fx.liveHits() === hits8,
+    r8c.exit === 1 && tailOf(r8c).startsWith('VERIFY-SITE-MISMATCH (broken chain') && fx.liveHits() === hits8,
     `8c manifest 位元組毒化（帳行 hash 不動）→rc1 帳鏈破＋零 live 探測（rc=${r8c.exit}；${tailOf(r8c)}）`,
   );
   hits8 = fx.liveHits();
@@ -628,12 +630,12 @@ process.exit(0);
     `8d 帳本末行 correction→rc1＋VERIFY-SITE-CORRECTION＋mismatches 列出＋零 live 探測（rc=${r8d.exit}）`,
   );
   const r8e = await vs(fx.liveUrl('good'), `${UNREACHABLE}/deploy-log.jsonl`);
-  check(r8e.exit === 2 && tailOf(r8e).startsWith('VERIFY-SITE-NETWORK (帳本取得失敗'), `8e --log 不達→rc2 NETWORK（rc=${r8e.exit}）`);
+  check(r8e.exit === 2 && tailOf(r8e).startsWith('VERIFY-SITE-NETWORK (ledger fetch failed'), `8e --log 不達→rc2 NETWORK（rc=${r8e.exit}）`);
   const r8f = await vs(UNREACHABLE, fx.logUrl('ok'));
-  check(r8f.exit === 2 && tailOf(r8f).startsWith('VERIFY-SITE-NETWORK (8 檔取得錯'), `8f --url 不達（有效帳本）→rc2 NETWORK（rc=${r8f.exit}）`);
+  check(r8f.exit === 2 && tailOf(r8f).startsWith('VERIFY-SITE-NETWORK (8 file fetch errors'), `8f --url 不達（有效帳本）→rc2 NETWORK（rc=${r8f.exit}）`);
   const r8g = await vs(fx.liveUrl('good'), fx.logUrl('garbage'));
   check(
-    r8g.exit === 1 && tailOf(r8g) === 'VERIFY-SITE-MISMATCH (帳面形不合法：第 3 行非 JSON)',
+    r8g.exit === 1 && tailOf(r8g) === 'VERIFY-SITE-MISMATCH (malformed ledger: Row 3 is not JSON)',
     `8g 帳本 200 但垃圾行→rc1 帳面形不合法（rc=${r8g.exit}；${tailOf(r8g)}）`,
   );
   const r8h = await vs(fx.liveUrl('missing-about'), fx.logUrl('ok'));
@@ -644,31 +646,31 @@ process.exit(0);
   );
   const r8i = await vs(fx.liveUrl('csp-absent'), fx.logUrl('ok'));
   check(
-    r8i.exit === 1 && misPaths(r8i) === '["csp_header"]' && tailOf(r8i) === 'VERIFY-SITE-MISMATCH (CSP 不符)',
+    r8i.exit === 1 && misPaths(r8i) === '["csp_header"]' && tailOf(r8i) === 'VERIFY-SITE-MISMATCH (CSP mismatch)',
     `8i CSP live 缺席（manifest 有）→rc1 列 csp_header（rc=${r8i.exit}）`,
   );
   const r8j = await vs(fx.liveUrl('csp-503'), fx.logUrl('ok'));
   check(
-    r8j.exit === 2 && tailOf(r8j).startsWith('VERIFY-SITE-NETWORK') && /CSP 探測面失敗：HTTP 503/.test(tailOf(r8j)),
+    r8j.exit === 2 && tailOf(r8j).startsWith('VERIFY-SITE-NETWORK') && /CSP probe failed: HTTP 503/.test(tailOf(r8j)),
     `8j CSP 探測 /privacy 503→rc2 fail-closed（rc=${r8j.exit}）`,
   );
   const r8k = await vs(fx.liveUrl('file-503'), fx.logUrl('ok'));
-  check(r8k.exit === 2 && tailOf(r8k) === 'VERIFY-SITE-NETWORK (1 檔取得錯)', `8k live 單檔 503→rc2 取得錯（非 skip、非過；rc=${r8k.exit}）`);
+  check(r8k.exit === 2 && tailOf(r8k) === 'VERIFY-SITE-NETWORK (1 file fetch error)', `8k live 單檔 503→rc2 取得錯（非 skip、非過；rc=${r8k.exit}）`);
 
   // usage 三面（子程序；零網路前拒——不可達面＋stdout 零 VERIFY-SITE 標記）
   const sp8l = spawnSync(process.execPath, [distCli, 'verify-site', '--url', UNREACHABLE, '--help'], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
   check(
-    sp8l.status === 0 && /用法:/.test(sp8l.stdout ?? '') && /tacet-secret verify-site/.test(sp8l.stdout ?? '') && !/VERIFY-SITE-/.test(sp8l.stdout ?? ''),
+    sp8l.status === 0 && /Usage:/.test(sp8l.stdout ?? '') && /tacet-secret verify-site/.test(sp8l.stdout ?? '') && !/VERIFY-SITE-/.test(sp8l.stdout ?? ''),
     `8l verify-site --help rc0＋usage（網路前攔截；實際 rc=${sp8l.status}）`,
   );
   const sp8m = spawnSync(process.execPath, [distCli, 'verify-site', '--frob'], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
   check(
-    sp8m.status === 2 && /參數錯/.test(sp8m.stderr ?? '') && !/VERIFY-SITE-/.test(sp8m.stdout ?? ''),
+    sp8m.status === 2 && /Bad arguments/.test(sp8m.stderr ?? '') && !/VERIFY-SITE-/.test(sp8m.stdout ?? ''),
     `8m verify-site 未知旗標 rc2（零網路前拒；實際 rc=${sp8m.status}）`,
   );
   const sp8n = spawnSync(process.execPath, [distCli, 'verify-site', 'stray-arg', '--log', `${UNREACHABLE}/x.jsonl`], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
   check(
-    sp8n.status === 2 && /不收位置參數/.test(sp8n.stderr ?? '') && !/VERIFY-SITE-/.test(sp8n.stdout ?? ''),
+    sp8n.status === 2 && /takes no positional arguments/.test(sp8n.stderr ?? '') && !/VERIFY-SITE-/.test(sp8n.stdout ?? ''),
     `8n verify-site 位置參數 rc2（strict parse 零網路前拒；實際 rc=${sp8n.status}）`,
   );
   // 8o --json：dist 子程序對 fixture（非同步 spawn——spawnSync 會卡住本程序事件迴圈＝fixture 無法回應）
@@ -714,7 +716,7 @@ const r = await runVerifySite({ url: fx.liveUrl('tampered'), log: fx.logUrl('poi
 await fx.close();
 const out = r.lines.join(' | ');
 if (r.exit === 0) { console.error('TOOTH4-RED 不變式破（帳鏈核對摘除→毒化 manifest 放行 rc=0）'); process.exit(14); }
-if (r.exit !== 1 || !out.includes('帳鏈破')) { console.error('TOOTH4-CRASH 非預期（rc=' + r.exit + '）' + out.slice(-300)); process.exit(6); }
+if (r.exit !== 1 || !out.includes('broken chain')) { console.error('TOOTH4-CRASH 非預期（rc=' + r.exit + '）' + out.slice(-300)); process.exit(6); }
 console.log('TOOTH4-OK（毒化 manifest→帳鏈破 rc1）');
 process.exit(0);
 `,
@@ -757,7 +759,7 @@ process.exit(0);
     check(got === want, `${id} nodeMeets('${v}', '${MIN_NODE_VERSION}')→${want}（實際 ${got}）`);
   }
 
-  // 9j-9o dist 靜態齒（emit 形：shebang／版本下限／雙語錯誤語幹／動態 import cli／閘前零依賴）
+  // 9j-9o dist 靜態齒（emit 形：shebang／版本下限／英文錯誤語幹（零中文）／動態 import cli／閘前零依賴）
   const distBin = path.join(PKG, 'dist', 'bin.js');
   const distNodever = path.join(PKG, 'dist', 'nodever.js');
   const binJs = fs.existsSync(distBin) ? fs.readFileSync(distBin, 'utf8') : '';
@@ -772,8 +774,8 @@ process.exit(0);
     '9k 版本下限 24.7.0（dist/nodever.js 常數 emit＋dist/bin.js 經 ./nodever.js 取用）',
   );
   check(
-    binJs.includes('tacet-secret 需要 Node.js ≥') && binJs.includes('tacet-secret requires Node.js >='),
-    '9l dist/bin.js 含中英兩錯誤語幹（需要 Node.js ≥／requires Node.js >=）',
+    binJs.includes('tacet-secret requires Node.js >=') && !binJs.includes('需要 Node.js'),
+    '9l dist/bin.js contains English error stem (requires Node.js >=) + zero Chinese stems',
   );
   check(
     /import\('\.\/cli\.js'\)/.test(binJs) && !/(?:from\s+|import\(\s*)'[^']*\.ts'/.test(binJs),
@@ -797,24 +799,24 @@ process.exit(0);
   const curNode = process.versions.node;
   const expectPass = nodeMeets(curNode, MIN_NODE_VERSION);
   const gateHit = (se: string) =>
-    se.includes(`tacet-secret 需要 Node.js ≥ ${MIN_NODE_VERSION}（目前 v${curNode}）`) &&
-    se.includes(`tacet-secret requires Node.js >= ${MIN_NODE_VERSION} (current v${curNode})`);
+    se.includes(`tacet-secret requires Node.js >= ${MIN_NODE_VERSION} (current v${curNode})`) &&
+    !se.includes('需要 Node.js');
   const sp9p = spawnSync(process.execPath, [distBin], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
   const se9p = sp9p.stderr ?? '';
   const so9p = sp9p.stdout ?? '';
   check(
     expectPass
-      ? sp9p.status === 2 && !/需要 Node\.js/.test(se9p) && /用法:/.test(so9p + se9p)
-      : sp9p.status !== 0 && sp9p.status !== null && gateHit(se9p) && !/用法:/.test(so9p),
-    `9p bin.js 無參數（Node v${curNode}：期望${expectPass ? '放行→rc2 用法面＋stderr 無版本錯誤' : '擋→rc≠0＋雙語錯誤帶目前版本＋stdout 無用法'}；實際 rc=${sp9p.status}）`,
+      ? sp9p.status === 2 && !/需要 Node\.js/.test(se9p) && /Usage:/.test(so9p + se9p)
+      : sp9p.status !== 0 && sp9p.status !== null && gateHit(se9p) && !/Usage:/.test(so9p),
+    `9p bin.js 無參數（Node v${curNode}：期望${expectPass ? '放行→rc2 用法面＋stderr 無版本錯誤' : '擋→rc≠0＋English error with current version＋stdout no usage'}；實際 rc=${sp9p.status}）`,
   );
-  // argv 透傳：bin.js --help（放行＝rc0＋用法；擋＝rc1＋雙語錯誤——CLI 不載入）
+  // argv 透傳：bin.js --help（放行＝rc0＋用法；擋＝rc1＋英文錯誤——CLI 不載入）
   const sp9q = spawnSync(process.execPath, [distBin, '--help'], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, HOME: TMP_HOME } });
   check(
     expectPass
-      ? sp9q.status === 0 && /用法:/.test(sp9q.stdout ?? '') && !/需要 Node\.js/.test(sp9q.stderr ?? '')
-      : sp9q.status === 1 && gateHit(sp9q.stderr ?? '') && !/用法:/.test(sp9q.stdout ?? ''),
-    `9q bin.js --help argv 透傳（期望${expectPass ? '放行 rc0＋用法' : '擋 rc1＋雙語錯誤'}；實際 rc=${sp9q.status}）`,
+      ? sp9q.status === 0 && /Usage:/.test(sp9q.stdout ?? '') && !/需要 Node\.js/.test(sp9q.stderr ?? '')
+      : sp9q.status === 1 && gateHit(sp9q.stderr ?? '') && !/Usage:/.test(sp9q.stdout ?? ''),
+    `9q bin.js --help argv 透傳（期望${expectPass ? '放行 rc0＋用法' : '擋 rc1＋English error'}；實際 rc=${sp9q.status}）`,
   );
 
   // 9r package 面：engines 殘留→紅；bin 指向版本閘入口且 dist 在場
@@ -864,16 +866,16 @@ process.exit(0);
     const c10c = v(`/sreq/?s=${sid}&p=!==`);
     check(!c10c.ok, `10c p 垃圾（!==）→拒（${reasonOf(c10c)}）`);
     const c10d = v(`/sreq/?s=${sid}&p=${Buffer.from('not-json{', 'utf8').toString('base64url')}`);
-    check(!c10d.ok && /解碼失敗/.test(reasonOf(c10d)), `10d p 非 JSON（b64url 可解）→拒（解碼失敗；${reasonOf(c10d)}）`);
+    check(!c10d.ok && /failed to decode/.test(reasonOf(c10d)), `10d p 非 JSON（b64url 可解）→拒（解碼失敗；${reasonOf(c10d)}）`);
     const c10e = v(`/sreq/?s=${sid}&p=${canonP}=`);
     check(!c10e.ok, `10e p 帶 = padding→拒（${reasonOf(c10e)}）`);
     const x42 = pub.x.slice(0, 42);
     const c10f = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: x42, y: pub.y, ext: true })}`, { ...pub, x: x42 });
-    check(!c10f.ok && /公鑰/.test(reasonOf(c10f)), `10f x 非 43 字（本機同值亦拒）→拒（${reasonOf(c10f)}）`);
+    check(!c10f.ok && /public key/.test(reasonOf(c10f)), `10f x 非 43 字（本機同值亦拒）→拒（${reasonOf(c10f)}）`);
     const c10g = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-384', x: pub.x, y: pub.y, ext: true })}`);
-    check(!c10g.ok && /公鑰/.test(reasonOf(c10g)), `10g crv 不符（P-384）→拒（${reasonOf(c10g)}）`);
+    check(!c10g.ok && /public key/.test(reasonOf(c10g)), `10g crv 不符（P-384）→拒（${reasonOf(c10g)}）`);
     const c10h = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: 'B'.repeat(43), y: pub.y, ext: true })}`);
-    check(!c10h.ok && /公鑰/.test(reasonOf(c10h)), `10h x 異值（wrong-key）→拒（${reasonOf(c10h)}）`);
+    check(!c10h.ok && /public key/.test(reasonOf(c10h)), `10h x 異值（wrong-key）→拒（${reasonOf(c10h)}）`);
     const c10i = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y, ext: true, d: 'D'.repeat(43) })}`);
     check(!c10i.ok, `10i p 含私鑰欄 d→拒（${reasonOf(c10i)}）`);
 
@@ -881,11 +883,11 @@ process.exit(0);
     const c10j = v(canonFill, pub, `/sreq/?s=${sid}&t=${'U'.repeat(43)}`);
     check(!c10j.ok && /retrieve/.test(reasonOf(c10j)), `10j retrieve_url 竄改→拒（reason 點名 retrieve；${reasonOf(c10j)}）`);
     const c10k = v(`https://attacker.example${canonFill}`);
-    check(!c10k.ok && /絕對網址或 \/\/host 拒/.test(reasonOf(c10k)), `10k fill_url 絕對網址→拒（${reasonOf(c10k)}）`);
+    check(!c10k.ok && /absolute URLs and \/\/host are refused/.test(reasonOf(c10k)), `10k fill_url 絕對網址→拒（${reasonOf(c10k)}）`);
     const c10l = v(`//attacker.example${canonFill}`);
-    check(!c10l.ok && /絕對網址或 \/\/host 拒/.test(reasonOf(c10l)), `10l fill_url //host→拒（${reasonOf(c10l)}）`);
+    check(!c10l.ok && /absolute URLs and \/\/host are refused/.test(reasonOf(c10l)), `10l fill_url //host→拒（${reasonOf(c10l)}）`);
     const c10m = v(`/sreq/?s=${sid}`);
-    check(!c10m.ok && /M2 canonical/.test(reasonOf(c10m)), `10m fill_url 缺 p（M1 舊形）→拒（${reasonOf(c10m)}）`);
+    check(!c10m.ok && /not in canonical form/.test(reasonOf(c10m)), `10m fill_url 缺 p（M1 舊形）→拒（${reasonOf(c10m)}）`);
 
     // d/e) runRequest×stub 毒態：rc1＋零連結＋零新取件包＋POST 恰一（零重試）；reason 不回顯 server 值
     const stateD = path.join(TMP_HOME, '.tacet-secret');
@@ -902,7 +904,7 @@ process.exit(0);
         rr.exit === 1 &&
           !out.includes('/sreq/?s=') &&
           !out.includes('attacker.example') &&
-          /誠實停手（不組連結）/.test(out) &&
+          /Stopped without building a link/.test(out) &&
           before === after &&
           posts === 1,
         `${id} runRequest×stub ${mode}→rc1＋零連結＋零新取件包＋POST 恰一（rc=${rr.exit}；POST ${posts}；包 ${before === after ? '不變' : '新增'}）`,
@@ -963,7 +965,7 @@ process.exit(0);
         return e instanceof RefError ? { code: e.code, msg: e.message } : { code: 'non-RefError', msg: String(e) };
       }
     };
-    const RESERVED_RE = /不供參照讀取/;
+    const RESERVED_RE = /never read as a reference/;
 
     // 合成取件包（stateDir 預設落包位）
     const bundleIn = path.join(sd11, `${'e'.repeat(32)}.retrieve.json`);
@@ -1139,7 +1141,7 @@ process.exit(0);
     }
     const all11j = (rr11j?.lines ?? []).join('\n') + JSON.stringify(rr11j?.jsonOut ?? {});
     check(
-      rr11j !== null && rr11j.exit === 4 && /權杖形/.test(all11j) && !all11j.includes(MARK) && d11j === 0,
+      rr11j !== null && rr11j.exit === 4 && /wrong shape/.test(all11j) && !all11j.includes(MARK) && d11j === 0,
       `11j annual token 不合形（合引用）→rc4＋權杖形＋wire 零＋值零回顯（rc=${rr11j?.exit}；REQ ${d11j}）`,
     );
     const all11k = (rr11k?.lines ?? []).join('\n') + JSON.stringify(rr11k?.jsonOut ?? {});
@@ -1162,7 +1164,7 @@ process.exit(0);
     }
     const all11o = (rr11o?.lines ?? []).join('\n') + JSON.stringify(rr11o?.jsonOut ?? {});
     check(
-      rr11o !== null && rr11o.exit === 4 && /權杖形/.test(all11o) && d11o === 0 &&
+      rr11o !== null && rr11o.exit === 4 && /wrong shape/.test(all11o) && d11o === 0 &&
         !all11o.includes('B'.repeat(42)) && !all11o.includes('TACET_SECRET_PROBE_ANN'),
       `11o env: 年卡 token 不合形→rc4＋權杖形＋wire 零＋值零回顯（rc=${rr11o?.exit}；REQ ${d11o}）`,
     );
@@ -1260,7 +1262,7 @@ process.exit(0);
     }
     const allf = (r12f?.lines ?? []).join('\n') + (r12f?.stderr ?? []).join('\n');
     check(
-      r12f !== null && r12f.exit === 1 && allf.includes('剪貼簿') && r12f.lines.length === 0 && !allf.includes('#k=') && secretsPosts() === post12f,
+      r12f !== null && r12f.exit === 1 && allf.includes('clipboard') && r12f.lines.length === 0 && !allf.includes('#k=') && secretsPosts() === post12f,
       `12f --copy 無工具＝rc1＋stdout 零連結零退回印出＋零 POST（rc=${r12f?.exit}；POST 增量 ${secretsPosts() - post12f}）`,
     );
 
@@ -1279,7 +1281,7 @@ process.exit(0);
     }
     const allg = (r12g?.lines ?? []).join('\n');
     check(
-      r12g !== null && r12g.exit === 0 && toolFound12 && !allg.includes('#k=') && allg.includes('已建立'),
+      r12g !== null && r12g.exit === 0 && toolFound12 && !allg.includes('#k=') && allg.includes('Created:'),
       `12g1 --copy 樁工具＝rc0＋stdout 只摘要零連結（rc=${r12g?.exit}；tool=${toolFound12}）`,
     );
     let clip12 = '';
@@ -1303,7 +1305,7 @@ process.exit(0);
       /* 缺席面 */
     }
     check(
-      r12h.exit === 0 && mode12 === 0o600 && content12.startsWith('http') && content12.includes('#k=') && !allh.includes('#k=') && allh.includes('已建立'),
+      r12h.exit === 0 && mode12 === 0o600 && content12.startsWith('http') && content12.includes('#k=') && !allh.includes('#k=') && allh.includes('Created:'),
       `12h1 --out＝rc0＋檔 600 內容＝連結＋stdout 只摘要零連結（rc=${r12h.exit}；mode=${mode12.toString(8)}）`,
     );
     fs.writeFileSync(path.join(sd12, 'send-12h2.txt'), 'x');
@@ -1311,7 +1313,7 @@ process.exit(0);
     check(r12h2.exit === 4, `12h2 --out 已存在＝rc4 不覆蓋（rc=${r12h2.exit}）`);
     const r12h3 = await runSend({ base, ttlDays: 1, stdinText: 'TACET-12H3', copy: false, out: path.join(TMP_HOME, 'send-12h3-outside.txt'), yes: true });
     check(
-      r12h3.exit === 4 && (r12h3.stderr ?? []).join('').includes('白名單'),
+      r12h3.exit === 4 && (r12h3.stderr ?? []).join('').includes('not whitelisted'),
       `12h3 --out 越界＝rc4（rc=${r12h3.exit}）`,
     );
 
@@ -1330,7 +1332,7 @@ process.exit(0);
       ttyIO: { write: (s: string) => prompts12.push(s), readLine: () => 'yes', close: () => {} },
     });
     check(
-      r12i0.exit === 0 && prompts12.length === 1 && prompts12[0].includes('13 字元') && prompts12[0].includes('1 天') && !prompts12[0].includes('TACET-12I-yes'),
+      r12i0.exit === 0 && prompts12.length === 1 && prompts12[0].includes('13 characters') && prompts12[0].includes('1 day') && !prompts12[0].includes('TACET-12I-yes'),
       `12i3 yes＝rc0＋prompt 顯示字數/效期＋零內容（rc=${r12i0.exit}）`,
     );
 
@@ -1344,7 +1346,7 @@ process.exit(0);
     }
     const allj = (r12j?.stderr ?? []).join('');
     check(
-      r12j !== null && r12j.exit === 1 && allj.includes('429') && allj.includes('每分鐘 2') && allj.includes('每日 20') && !allj.includes('TACET-12J'),
+      r12j !== null && r12j.exit === 1 && allj.includes('429') && allj.includes('2 per IP per minute') && allj.includes('20 per day') && !allj.includes('TACET-12J'),
       `12j 429＝rc1＋限流說明＋零明文回顯（rc=${r12j?.exit}）`,
     );
 
@@ -1389,7 +1391,7 @@ process.exit(0);
     const post12n = secretsPosts();
     const r12n = await runSend({ base, ttlDays: 1, stdinText: '', copy: false, out: null, yes: true });
     check(
-      r12n.exit === 2 && (r12n.stderr ?? []).join('').includes('空') && secretsPosts() === post12n,
+      r12n.exit === 2 && (r12n.stderr ?? []).join('').includes('empty') && secretsPosts() === post12n,
       `12n 空輸入＝rc2＋零 POST（rc=${r12n.exit}）`,
     );
 
@@ -1405,8 +1407,8 @@ process.exit(0);
   await tooth(
     '6',
     SRC('send.ts'),
-    '輸入超過伺服器上限：${content.length} 字元',
-    '輸入超過伺服器上限：${content.slice(0, 40)} 字元',
+    'Input exceeds the server limit: ${content.length} characters',
+    'Input exceeds the server limit: ${content.slice(0, 40)} characters',
     `import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1514,6 +1516,33 @@ process.exit(0);
     'TOOTH9-RED',
     19,
     13,
+  );
+
+  // ============ [14] src 字串英掃描閘（4；字串常值排除註解：零中日文字元＋零 em dash；毒化齒證明偵測）============
+  secOpen(14, 'src 字串英掃描閘');
+  const { scanSrcStrings } = await import(pathToFileURL(path.join(PKG, 'scripts', 'lib', 'scan-src-strings.ts')).href);
+  const viol14 = scanSrcStrings(path.join(PKG, 'src'));
+  check(
+    viol14.length === 0,
+    `14a src 字串常值零中日文字元（排除註解；quote-aware 剝除；violations ${viol14.length}${viol14.length > 0 ? ': ' + viol14.slice(0, 3).map((x: { file: string; line: number; kind: string }) => `${x.file}:${x.line} ${x.kind}`).join('; ') : ''})`,
+  );
+  const em14 = viol14.filter((x: { kind: string }) => x.kind === 'EMDASH');
+  check(em14.length === 0, `14b src 字串常值零 em dash（violations ${em14.length}）`);
+  // 毒化齒 S：refs.ts 塞回一句中文→掃描閘轉 RED（專用碼 21）——卡面 §4「毒化＝塞回一句中文→轉紅」
+  await tooth(
+    'S',
+    SRC('refs.ts'),
+    "const RESERVED_REF_MSG = 'file reference rejected: the path is inside the tool state directory or matches the retrieve bundle file family; it is never read as a reference';",
+    "const RESERVED_REF_MSG = '檔案參照被拒：此路徑在工具狀態目錄內或屬於取件包檔案家族；永不供參照讀取';",
+    `const { scanSrcStrings } = await import(${JSON.stringify(pathToFileURL(path.join(PKG, 'scripts', 'lib', 'scan-src-strings.ts')).href)});
+const v = scanSrcStrings(${JSON.stringify(path.join(PKG, 'src'))});
+if (v.length > 0) { console.error('SCAN-RED invariant broken (poisoned Chinese string present: ' + v.length + ' violations)'); process.exit(21); }
+console.log('SCAN-OK (zero CJK in src strings)');
+process.exit(0);
+`,
+    'SCAN-RED',
+    21,
+    14,
   );
 
   // ============ 帳面收口 ============

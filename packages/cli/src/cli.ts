@@ -35,43 +35,58 @@ export const EXIT_NON_TTY = 3;
 export const EXIT_REF = 4;
 export const EXIT_ABORT = 5;
 
-const USAGE = `tacet-secret — tacet.ink 索取祕密本機 CLI（加密全部來自 journal-core；值永不回模型上下文）
+const USAGE = `tacet-secret: local CLI for requesting and sending passwords, API keys and tokens through tacet.ink (all cryptography comes from journal-core; with request, the secret value never enters the model context)
 
-用法:
+Usage:
   tacet-secret request [--ttl 10m|1h|3d|7d|14d] [--annual] [--annual-token env:NAME|file:PATH]
                        [--out file:PATH|PATH] [--base URL] [--sums URL|PATH] [--json]
-      主路徑：N3 先驗證 /sreq（對 SHA256SUMS），再建 slot；stdout 給填寫連結（公鑰面），
-      取件連結（私鑰＋token）只寫入白名單路徑（600）。N3 不符＝停、告知、不給連結。
+      Main path: page-checks /sreq against SHA256SUMS first, then creates a slot; stdout
+      shows the fill-in link (slot id and public key only). The retrieve link (private
+      key + token) is written to a whitelisted path only (chmod 600). Page check
+      failure = stop, report, hand out nothing.
 
   tacet-secret verify [--base URL] [--sums URL|PATH] [--json]
-      同時驗 /secret 與 /sreq，印四方帳（live sha／sums sha／判定）。
+      Checks /secret and /sreq together and prints the per-page report (live sha / sums
+      sha / verdict).
 
   tacet-secret submit <fill-link> <env:NAME|file:PATH>
                        [--base URL] [--confirm-input <slot_id>] [--allow-non-tty]
-      預設關：非 TTY 直接拒（exit 3，零 API）；TTY 需輸入 slot 編號確認。
+      Off by default: not a TTY = refused (exit 3, zero API calls); on a TTY a person
+      must type the slot id to confirm.
 
   tacet-secret send [--ttl 1|3|7] [--file PATH] [--env NAME] [--copy] [--out PATH]
                     [--base URL] [--yes]
-      本機明文→一次性祕密連結（/secret 同構）：輸入只收 stdin 管線或 --file/--env 白名單
-      參照（argv 明文一律拒）；jr5s 本機加密上傳，金鑰只在連結 fragment（#k=）、伺服器只收
-      密文與 locator。預設 stdout 印連結（人用，例如 | pbcopy）；--copy 寫系統剪貼簿、
-      --out 寫白名單檔（600）——二者 stdout 只摘要、零連結。無 /dev/tty 需 --yes（否則
-      exit 3）。>512 字＝報錯附字數、不送出；429＝限流說明（每 IP 每分鐘 2、每日 20）。
-      --ttl 1/3/7 預設 1（網頁預設 7）；短連結 s.tacet.ink 失敗＝靜默退回正典連結。
+      Turns local plaintext into a one-time secret link (same format as the /secret
+      page). Input comes only from a stdin pipe or a --file/--env whitelist reference
+      (plaintext on argv is always refused). It is encrypted locally (jr5s) before
+      upload: the key stays only in the link fragment (#k=), and the server receives
+      only the ciphertext and the locator. By default stdout prints the link (for a
+      person, e.g. | pbcopy); --copy writes it to the system clipboard and --out to a
+      whitelisted file (chmod 600), and then stdout shows only a summary with no link.
+      Without /dev/tty you need --yes (otherwise exit 3). More than 512 characters =
+      refused with the count, nothing sent; 429 = rate limit note (2 per IP per
+      minute, 20 per day). --ttl is in days: 1, 3 or 7 (default 1; the web page
+      defaults to 7). If a short link (s.tacet.ink) cannot be made, the full link is
+      used instead.
 
   tacet-secret verify-site [--url URL] [--log URL] [--json]
-      公開部署紀錄（deploy-log 帳本最後一行）的 manifest 對 live 站逐檔比對 sha256
-      ＋/privacy CSP 標頭；redirect 不跟隨、不重試（重跑命令即重試）、零寫入。
-      exit：0 全符｜1 不符（檔／CSP／帳鏈破／更正紀錄／帳面形不合法）｜2 網路/取得錯
-      （帳本／manifest／live 取不到、CSP 探測面失敗）；用法錯亦 2。
+      Compares every file the live site serves against the manifest of the latest entry
+      of the public deployment log (per-file sha256 plus the /privacy CSP header);
+      redirects are not followed and nothing is retried (running the command again is
+      the retry); zero writes.
+      exit: 0 all match | 1 mismatch (files / CSP / broken chain / correction record /
+      malformed log) | 2 network or fetch error (log, manifest or live site unreachable;
+      CSP probe failed); usage errors are also 2.
 
   tacet-secret --self-test
-      core 0.11.0 向量自檢（jr5e/jr5s KAT＋負向量；走真模組，零鏡像）。
+      Self-check against the core 0.11.0 test vectors (jr5e/jr5s KAT + negative vectors;
+      runs the real modules, no mirrors).
 
-預設：--base https://tacet.ink；--sums＝公開 repo main/SHA256SUMS（raw.githubusercontent）；
-      verify-site --url https://tacet.ink；--log＝公開 deploy-log repo main/deploy-log.jsonl（raw）。
-exit code：0 ok｜1 執行失敗｜2 用法錯｜3 非 TTY 拒｜4 參照/白名單拒｜5 確認中止
-          （verify-site 自訂面見上）。`;
+Defaults: --base https://tacet.ink; --sums = the public repo main/SHA256SUMS
+(raw.githubusercontent.com); verify-site --url https://tacet.ink; --log = the public
+deploy-log repo main/deploy-log.jsonl (raw).
+exit codes: 0 ok | 1 execution failure | 2 usage error | 3 non-TTY refusal | 4 reference
+or whitelist refusal | 5 confirmation declined (verify-site has its own 0/1/2 codes).`;
 
 interface ParsedOpts {
   base?: string;
@@ -182,7 +197,7 @@ function checkBase(base: string | undefined): string {
     if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('proto');
     return b;
   } catch {
-    process.stderr.write(`--base 形錯：${b}\n`);
+    process.stderr.write(`--base has an invalid form: ${b}\n`);
     process.exit(EXIT_USAGE);
   }
 }
@@ -195,7 +210,7 @@ function checkSiteUrl(flag: string, v: string, pathBase: boolean): string | null
     if (pathBase && (u.search !== '' || u.hash !== '')) throw new Error('query');
     return v;
   } catch {
-    process.stderr.write(`${flag} 形錯（需 http/https${pathBase ? '，不含 ?query/#fragment' : ''}）：${v}\n`);
+    process.stderr.write(`${flag} has an invalid form (needs http/https${pathBase ? ', no ?query or #fragment' : ''}): ${v}\n`);
     return null;
   }
 }
@@ -209,16 +224,16 @@ async function main(): Promise<number> {
   if (args[0] === '--self-test') {
     const r = await runSelfTest();
     if (r.ok) {
-      process.stdout.write(`SELF-TEST-OK（${r.assertions} 斷言；jr5e/jr5s KAT＋負向量全過）\n`);
+      process.stdout.write(`SELF-TEST-OK (${r.assertions} assertions; jr5e/jr5s KAT + negative vectors all passed)\n`);
       return EXIT_OK;
     }
     for (const f of r.failures) process.stderr.write(`  ✗ ${f}\n`);
-    process.stderr.write(`SELF-TEST-FAIL（${r.failures.length}/${r.assertions} 失敗）\n`);
+    process.stderr.write(`SELF-TEST-FAIL (${r.failures.length}/${r.assertions} failed)\n`);
     return EXIT_RUNTIME;
   }
   const o = parseArgs(args.slice(1));
   if (!o) {
-    process.stderr.write('參數錯（未知旗標或缺值）——tacet-secret --help\n');
+    process.stderr.write('Bad arguments (unknown flag or missing value). Try: tacet-secret --help\n');
     return EXIT_USAGE;
   }
   // --help/-h 在一切網路之前攔截（任何子命令）——零網路、零 slot、零副作用
@@ -228,13 +243,13 @@ async function main(): Promise<number> {
   }
   // strict parse：request/verify/verify-site 不收位置參數（submit 的兩位置參數在其分支內驗）——零網路前拒
   if ((args[0] === 'request' || args[0] === 'verify' || args[0] === 'verify-site') && o.positional.length !== 0) {
-    process.stderr.write(`${args[0]} 不收位置參數（tacet-secret --help）\n`);
+    process.stderr.write(`${args[0]} takes no positional arguments (tacet-secret --help)\n`);
     return EXIT_USAGE;
   }
   // 旗標適用面：--url/--log 只屬 verify-site（其餘子命令維持「未知旗標」舊面 rc2）；
   // verify-site 只收 --url/--log/--json——零網路前拒
   if (args[0] !== 'verify-site' && (o.url !== undefined || o.log !== undefined)) {
-    process.stderr.write('--url/--log 只適用 verify-site（tacet-secret --help）\n');
+    process.stderr.write('--url/--log apply only to verify-site (tacet-secret --help)\n');
     return EXIT_USAGE;
   }
   if (args[0] === 'verify-site') {
@@ -242,7 +257,7 @@ async function main(): Promise<number> {
       o.base !== undefined || o.sums !== undefined || o.ttl !== undefined || o.annual || o.annualToken !== undefined ||
       o.out !== undefined || o.confirmInput !== undefined || o.allowNonTty;
     if (foreign) {
-      process.stderr.write('verify-site 只收 --url/--log/--json（tacet-secret --help）\n');
+      process.stderr.write('verify-site accepts only --url/--log/--json (tacet-secret --help)\n');
       return EXIT_USAGE;
     }
     const url = checkSiteUrl('--url', o.url ?? DEFAULT_BASE_URL, true);
@@ -267,12 +282,12 @@ async function main(): Promise<number> {
       o.sums !== undefined || o.annual || o.annualToken !== undefined ||
       o.confirmInput !== undefined || o.allowNonTty || o.json;
     if (foreign) {
-      process.stderr.write('send 只收 --base/--ttl/--file/--env/--copy/--out/--yes（tacet-secret --help）\n');
+      process.stderr.write('send accepts only --base/--ttl/--file/--env/--copy/--out/--yes (tacet-secret --help)\n');
       return EXIT_USAGE;
     }
     const ttlRaw = o.ttl ?? String(SEND_TTL_DEFAULT);
     if (!SEND_TTL_DAYS.includes(Number(ttlRaw))) {
-      process.stderr.write(`--ttl 需 ${SEND_TTL_DAYS.join('/')}（實得 ${ttlRaw}）\n`);
+      process.stderr.write(`--ttl must be one of ${SEND_TTL_DAYS.join('/')} (got ${ttlRaw})\n`);
       return EXIT_USAGE;
     }
     const r = await runSend({
@@ -292,11 +307,11 @@ async function main(): Promise<number> {
   if (args[0] === 'request') {
     const ttl = (o.ttl ?? '7d') as TtlChoice;
     if (!(TTL_CHOICES as readonly string[]).includes(ttl)) {
-      process.stderr.write(`--ttl 需 ${TTL_CHOICES.join('/')}（實得 ${ttl}）\n`);
+      process.stderr.write(`--ttl must be one of ${TTL_CHOICES.join('/')} (got ${ttl})\n`);
       return EXIT_USAGE;
     }
     if (o.ttl === '14d' && !o.annual) {
-      process.stderr.write('--ttl 14d 需 --annual（免費層效期 10m/1h/3d/7d）\n');
+      process.stderr.write('--ttl 14d requires --annual (the free tier offers 10m/1h/3d/7d)\n');
       return EXIT_USAGE;
     }
     const r = await runRequest({
@@ -322,7 +337,7 @@ async function main(): Promise<number> {
 
   if (args[0] === 'submit') {
     if (o.positional.length !== 2) {
-      process.stderr.write('submit 需 <fill-link> <env:NAME|file:PATH> 兩參數\n');
+      process.stderr.write('submit needs two arguments: <fill-link> <env:NAME|file:PATH>\n');
       return EXIT_USAGE;
     }
     const r = await runSubmit({
@@ -337,7 +352,7 @@ async function main(): Promise<number> {
     return r.exit;
   }
 
-  process.stderr.write(`未知子命令：${args[0]}（tacet-secret --help）\n`);
+  process.stderr.write(`Unknown subcommand: ${args[0]} (tacet-secret --help)\n`);
   return EXIT_USAGE;
 }
 
@@ -346,6 +361,6 @@ main()
     process.exitCode = code;
   })
   .catch((e) => {
-    process.stderr.write(`未預期錯誤：${e instanceof Error ? (e.stack ?? e.message) : String(e)}\n`);
+    process.stderr.write(`Unexpected error: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}\n`);
     process.exitCode = EXIT_RUNTIME;
   });

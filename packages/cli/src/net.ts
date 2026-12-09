@@ -49,10 +49,10 @@ export async function fetchBytes(url: string, opts: FetchOpts = {}): Promise<Uin
   try {
     u = new URL(url);
   } catch {
-    throw new FetchError(url, 'bad-url', `網址形錯：${url}`);
+    throw new FetchError(url, 'bad-url', `Invalid URL: ${url}`);
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-    throw new FetchError(url, 'bad-url', `只收 http/https：${url}`);
+    throw new FetchError(url, 'bad-url', `Only http/https URLs are accepted: ${url}`);
   }
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
@@ -64,23 +64,23 @@ export async function fetchBytes(url: string, opts: FetchOpts = {}): Promise<Uin
     throw new FetchError(
       url,
       isAbort ? 'timeout' : 'network',
-      isAbort ? `fetch timeout（>${timeoutMs}ms）：${url}` : `fetch 失敗：${url}（${String(e)}）`,
+      isAbort ? `Fetch timeout (> ${timeoutMs} ms): ${url}` : `Fetch failed: ${url} (${String(e)})`,
     );
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok) {
-    throw new HttpError(url, res.status, `HTTP ${res.status}：${url}`);
+    throw new HttpError(url, res.status, `HTTP ${res.status}: ${url}`);
   }
   // size cap：先查 content-length（在場時快拒），再流式累計（不信任 header）
   const cl = Number(res.headers.get('content-length') ?? '');
   if (Number.isFinite(cl) && cl > maxBytes) {
-    throw new FetchError(url, 'too-large', `回應過大（content-length ${cl} > cap ${maxBytes}）：${url}`);
+    throw new FetchError(url, 'too-large', `Response too large (content-length ${cl} > cap ${maxBytes}): ${url}`);
   }
   const reader = res.body?.getReader();
   if (!reader) {
     const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.length > maxBytes) throw new FetchError(url, 'too-large', `回應過大：${url}`);
+    if (buf.length > maxBytes) throw new FetchError(url, 'too-large', `Response too large: ${url}`);
     return buf;
   }
   const chunks: Uint8Array[] = [];
@@ -91,7 +91,7 @@ export async function fetchBytes(url: string, opts: FetchOpts = {}): Promise<Uin
     if (value) {
       total += value.length;
       if (total > maxBytes) {
-        throw new FetchError(url, 'too-large', `回應過大（>cap ${maxBytes}）：${url}`);
+        throw new FetchError(url, 'too-large', `Response too large (> cap ${maxBytes}): ${url}`);
       }
       chunks.push(value);
     }
@@ -111,7 +111,7 @@ export async function readLocalFile(p: string): Promise<Uint8Array> {
   try {
     return new Uint8Array(await readFile(p));
   } catch (e) {
-    throw new FetchError(p, 'network', `讀本地檔案失敗：${p}（${String(e)}）`);
+    throw new FetchError(p, 'network', `Failed to read local file: ${p} (${String(e)})`);
   }
 }
 

@@ -40,7 +40,7 @@ export const TTL_MS: Record<TtlChoice, number> = {
 /** 效期檔位（R1 問 8）：free＝10m/1h/3d/7d（預設 7d）；annual 另加 14d。 */
 export function resolveTtlMs(ttl: TtlChoice, tier: 'free' | 'annual'): number {
   if (ttl === '14d' && tier !== 'annual') {
-    throw new RefError('ref-invalid-form', '效期 14d 僅 annual 層可用（免費層：10m/1h/3d/7d）');
+    throw new RefError('ref-invalid-form', 'The 14d TTL is annual-only (free tier: 10m/1h/3d/7d)');
   }
   return TTL_MS[ttl];
 }
@@ -54,7 +54,7 @@ export function isAnnualTokenShape(v: string): boolean {
   return ANNUAL_TOKEN_RE.test(v);
 }
 
-export const ANNUAL_TOKEN_SHAPE_REJECT = 'annual token 不合年卡權杖形（43 字 b64url、無 padding）——未送出任何請求';
+export const ANNUAL_TOKEN_SHAPE_REJECT = 'The annual token has the wrong shape (it must be 43 base64url characters with no padding). Nothing was sent.';
 
 function b64urlJson(obj: unknown): string {
   return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
@@ -109,11 +109,11 @@ export function verifySreqSlotLinks(
   aPrivJwk: unknown,
 ): SreqSlotLinkCheck {
   if (typeof slot.slot_id !== 'string' || !SREQ_SLOT_ID_RE.test(slot.slot_id)) {
-    return { ok: false, reason: 'slot_id 形不符（需 32 hex）' };
+    return { ok: false, reason: 'slot_id has an invalid form (32 hex characters required)' };
   }
   const retrievePath = `/sreq/?s=${slot.slot_id}&t=${slot.token}`;
   if (slot.retrieve_url !== retrievePath) {
-    return { ok: false, reason: 'retrieve_url 非 canonical 形（須為相對路徑＋s=<slot_id>＋t=<token>）' };
+    return { ok: false, reason: 'retrieve_url is not in canonical form (it must be a relative path with s=<slot_id> and t=<token>)' };
   }
   const fillPrefix = `/sreq/?s=${slot.slot_id}&p=`;
   const fillUrl = slot.fill_url;
@@ -121,7 +121,7 @@ export function verifySreqSlotLinks(
   if (p === null || !SREQ_B64URL_RE.test(p)) {
     return {
       ok: false,
-      reason: 'fill_url 非 M2 canonical 形（須為相對路徑＋s=<slot_id>＋p=<b64url 公鑰 JWK>；絕對網址或 //host 拒）',
+      reason: 'fill_url is not in canonical form (it must be a relative path with s=<slot_id> and p=<b64url public key JWK>; absolute URLs and //host are refused)',
     };
   }
   let parsed: unknown;
@@ -133,7 +133,7 @@ export function verifySreqSlotLinks(
     parsed = undefined;
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return { ok: false, reason: 'fill_url p= 解碼失敗（非 b64url JSON 物件）' };
+    return { ok: false, reason: 'fill_url p= failed to decode (it is not a b64url JSON object)' };
   }
   const got = parsed as Record<string, unknown>;
   const fieldsOk =
@@ -149,7 +149,7 @@ export function verifySreqSlotLinks(
     got.x === aPubJwk.x &&
     got.y === aPubJwk.y;
   if (!fieldsOk) {
-    return { ok: false, reason: 'fill_url p= 公鑰與本機金鑰對逐欄不符（kty/crv/x/y）' };
+    return { ok: false, reason: 'fill_url p= public key does not match the local key pair field by field (kty/crv/x/y)' };
   }
   return {
     ok: true,
@@ -181,11 +181,11 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
   let annualToken: string | null = null;
   if (o.tier === 'annual') {
     if (!o.annualTokenRef) {
-      return fail(lines, 2, 'annual 層需 --annual-token env:NAME 或 file:PATH');
+      return fail(lines, 2, 'The annual tier requires --annual-token env:NAME or file:PATH');
     }
     const ref = parseRef(o.annualTokenRef);
     if (!ref) {
-      return fail(lines, 4, `--annual-token 需 env:NAME 或 file:PATH 參照形（值永不進命令行）`);
+      return fail(lines, 4, `--annual-token needs a reference of the form env:NAME or file:PATH (the value never goes on the command line)`);
     }
     try {
       annualToken = resolveRefValue(ref);
@@ -201,15 +201,15 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
   // 2. N3 門（交付前必跑；失敗＝不建 slot、不給連結）
   const n3: N3Result = await n3Gate(o.base, o.sums);
   if (!n3.match) {
-    lines.push('N3 停手：/sreq 頁與公開 repo SHA256SUMS 不符（或無法取得）——不給連結、不建 slot。');
+    lines.push('Page check stopped: the live /sreq page does not match the public repo\'s SHA256SUMS (or could not be fetched). No link was handed out and no slot was opened.');
     lines.push(`  live:   ${n3.url}`);
     if (n3.liveSha) lines.push(`  live sha256:   ${n3.liveSha}`);
     if (n3.sumsSha) lines.push(`  sums sha256:   ${n3.sumsSha}`);
-    lines.push(`  原因: ${n3.reason}——${n3.detail}`);
-    lines.push('  信任錨＝公開 repo 所在的 GitHub；此停手＝N3 正常防線運作。');
+    lines.push(`  reason: ${n3.reason} (${n3.detail})`);
+    lines.push('  Trust anchor: the public repo on GitHub. This stop means the page check is working as designed.');
     return { exit: 1, lines };
   }
-  lines.push(`N3 ok：/sreq sha256 對 SHA256SUMS（${n3.liveSha!.slice(0, 12)}…）`);
+  lines.push(`Page check ok: /sreq sha256 matches SHA256SUMS (${n3.liveSha!.slice(0, 12)}...)`);
   // 4. pre-POST 驗收（fail-early：explicit --out 越界／已存在拒＝零 slot 灼燒；
   //    預設路徑＝stateDir 700 自建——乾淨機首跑不再於 slot 已建後崩潰）
   let preOutPath: string | null = null;
@@ -242,12 +242,12 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
       } catch {
         /* 非 JSON 錯體＝原文 */
       }
-      lines.push(`開 slot 失敗：HTTP ${res.status}——${msg.slice(0, 300)}`);
+      lines.push(`Slot creation failed: HTTP ${res.status} (${msg.slice(0, 300)})`);
       return { exit: 1, lines };
     }
     slot = JSON.parse(text);
   } catch (e) {
-    lines.push(`開 slot 失敗（網路）：${e instanceof Error ? e.message : String(e)}`);
+    lines.push(`Slot creation failed (network): ${e instanceof Error ? e.message : String(e)}`);
     return { exit: 1, lines };
   }
   // 形檢 fail-closed：canonical 回應必備欄（token 形＝真後端 43 字 b64url，與取件面同族）
@@ -261,7 +261,7 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
   ];
   for (const [k, f] of need) {
     if (!f(slot?.[k])) {
-      lines.push(`server 回應形不符（缺/錯欄 ${k}）——誠實停手（不組連結）。`);
+      lines.push(`The server response has an invalid shape (${k} is missing or invalid). Stopped without building a link.`);
       return { exit: 1, lines };
     }
   }
@@ -270,7 +270,7 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
   const origin = new URL(n3.url).origin; // N3 實抓 URL＝信任 origin
   const chk = verifySreqSlotLinks(origin, slot, pubJwk, privJwk);
   if (!chk.ok) {
-    lines.push(`server 回應 URL 欄與 canonical 形不符（${chk.reason}）——誠實停手（不組連結）。`);
+    lines.push(`The server response URL fields are not in canonical form (${chk.reason}). Stopped without building a link.`);
     return { exit: 1, lines };
   }
   const fillLink = chk.fillLink;
@@ -284,7 +284,7 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
     opened_at: Date.now(),
     slot_nonce: slot.slot_nonce,
     retrieve_link: retrieveLink,
-    note: 'retrieve_link 含 A 私鑰（fragment #k=）與取件 token（&t=）——只供本機取件，永不貼進對話。',
+    note: 'The retrieve_link holds the decryption key (fragment #k=) and the retrieval token (&t=). It is for local retrieval only; never paste it into a chat.',
   };
   let outPath: string;
   try {
@@ -294,11 +294,11 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
     if (e instanceof RefError) return fail(lines, 4, e.message);
     throw e;
   }
-  lines.push(`slot ${slot.slot_id}（tier ${o.tier}，到期 ${new Date(slot.exp).toISOString()}）`);
-  lines.push('填寫連結（只帶公鑰，可交給對方填寫）:');
+  lines.push(`slot ${slot.slot_id} (tier ${o.tier}, expires ${new Date(slot.exp).toISOString()})`);
+  lines.push('Fill-in link (it carries only the slot id and a public key, so it is safe to send to the person who will fill it in):');
   lines.push(fillLink);
-  lines.push(`取件連結已寫入 ${outPath}（chmod 600；含私鑰與 token，勿貼進對話）`);
-  lines.push('提醒：拿到填寫連結的人皆可搶先填入——只交給你確認的人（R1 W1/C1 界線）。');
+  lines.push(`Retrieve link written to ${outPath} (chmod 600; it carries the private key and the retrieve token, so never paste it into the chat)`);
+  lines.push('Reminder: whoever has the fill-in link can fill it in first, so send it only to the person who should fill it in.');
   const outcome: RequestOutcome = {
     exit: 0,
     lines,

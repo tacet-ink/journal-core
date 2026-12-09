@@ -94,7 +94,7 @@ function readLineFromStdin(): Promise<string> {
     let buf = '';
     const timer = setTimeout(() => {
       cleanup();
-      reject(new Error('確認輸入逾時（30s 無輸入）'));
+      reject(new Error('Confirmation input timed out (no input within 30s)'));
     }, 30_000);
     timer.unref();
     const onData = (chunk: Buffer | string): void => {
@@ -127,7 +127,7 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
   // 1. 填寫連結形檢（零 API）
   const parts = parseFillLink(o.fillLink);
   if (!parts) {
-    return { exit: 2, lines: [], stderr: ['submit 拒：填寫連結形不符（需 /sreq?s=<32hex> 並含 p=<b64url 公鑰 JWK>（query p=；舊形 #p= 相容））'] };
+    return { exit: 2, lines: [], stderr: ['submit rejected: the fill-in link has an invalid form (it must point at /sreq?s=<32 hex> and carry p=<b64url public key JWK>; query p= is preferred; the old #p= fragment form is still accepted)'] };
   }
   // 2. 內容參照（白名單；值只進程序記憶體）
   const ref = parseRef(o.sourceRef);
@@ -135,7 +135,7 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
     return {
       exit: 2,
       lines: [],
-      stderr: ['submit 拒：內容來源需 env:NAME 或 file:PATH 參照形（值永不進命令行）'],
+      stderr: ['submit rejected: the content source must be a reference of the form env:NAME or file:PATH (the value never goes on the command line)'],
     };
   }
   let content: string;
@@ -151,23 +151,23 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
   const gate = confirmGateState(o.allowNonTty);
   if (gate === 'no-tty') {
     stderr.push(
-      'submit 預設關：本執行非互動 TTY，無法人確認——未送出任何東西（要送：人在終端機跑本命令，或 CI 明式 --allow-non-tty --confirm-input <slot_id>）。',
+      'submit is off by default: this run has no interactive TTY, so no person can confirm. Nothing was sent. To deliver: run this command by hand at a terminal, or in CI pass --allow-non-tty --confirm-input <slot_id> explicitly.',
     );
     return { exit: 3, lines: [], stderr };
   }
   const byteLen = Buffer.byteLength(content, 'utf8');
-  const srcLabel = ref.kind === 'env' ? `env 參照（變數 ${ref.value}）` : `file 參照（白名單路徑）`;
-  lines.push(`將向 ${parts.origin}/sreq（slot ${parts.slotId}）投遞內容：`);
-  lines.push(`  來源: ${srcLabel}，${byteLen} bytes（UTF-8；內容本身永不顯示）`);
+  const srcLabel = ref.kind === 'env' ? `env reference (variable ${ref.value})` : `file reference (whitelisted path)`;
+  lines.push(`About to deliver content to ${parts.origin}/sreq (slot ${parts.slotId}):`);
+  lines.push(`  source: ${srcLabel}, ${byteLen} bytes (UTF-8; the content itself is never shown)`);
   let answer: string;
   if (o.confirmInput !== null) {
     answer = o.confirmInput;
   } else {
-    process.stdout.write('輸入 slot 編號確認送出（其餘中止）: ');
+    process.stdout.write('Type the slot id to confirm delivery (anything else aborts): ');
     answer = await readLineFromStdin();
   }
   if (answer !== parts.slotId) {
-    lines.push('已中止（未送出）。');
+    lines.push('Aborted. Nothing was sent.');
     return { exit: 5, lines };
   }
   // 4. 封包（core sealEnvelope；eph 一用一換；iv 隨機 12B；AAD 含 slot 防跨 slot 重放）
@@ -190,7 +190,7 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
       body: JSON.stringify({ ciphertext: blob }),
     });
   } catch (e) {
-    lines.push('投遞失敗（網路）：未寫入。' + String(e));
+    lines.push('Delivery failed (network): nothing was written. ' + String(e));
     return { exit: 1, lines };
   }
   const text = await res.text();
@@ -201,21 +201,21 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
     /* 非 JSON＝錯面原文 */
   }
   if (res.status === 200 && j && j.ok) {
-    lines.push(`已寫入：slot ${parts.slotId} 已填寫。填寫指紋 conf_code=${j.conf_code}（取件端以此比對確認內容身份——指紋非授權，R1 問 10）。`);
+    lines.push(`Written: slot ${parts.slotId} is filled. Fill fingerprint conf_code=${j.conf_code} (the receiver uses it to check which copy arrived; it is a matching fingerprint, not an authorization).`);
     return { exit: 0, lines };
   }
   if (res.status === 404) {
-    lines.push('此請求已無法填寫（已填寫／已過期／不存在——三者不可區分，R1 問 9）——未寫入。');
+    lines.push('This slot can no longer be filled (already filled, expired, or missing; the three cases cannot be told apart). Nothing was written.');
     return { exit: 1, lines };
   }
   if (res.status === 400) {
-    lines.push(`server 拒（形檢/帽）：${j && typeof j.error === 'string' ? j.error : text.slice(0, 300)}——未寫入。`);
+    lines.push(`Server rejected it (shape or size cap): ${j && typeof j.error === 'string' ? j.error : text.slice(0, 300)}. Nothing was written.`);
     return { exit: 1, lines };
   }
   if (res.status === 429) {
-    lines.push('rate limit（429）——未寫入（零重試：write-once 語義下重試只製造混淆）。');
+    lines.push('Rate limited (429). Nothing was written. submit does not retry automatically: with write-once slots a retry only causes confusion.');
     return { exit: 1, lines };
   }
-  lines.push(`投遞失敗：HTTP ${res.status}——未寫入。`);
+  lines.push(`Delivery failed: HTTP ${res.status}. Nothing was written.`);
   return { exit: 1, lines };
 }

@@ -20,21 +20,21 @@ export interface VerifyOutcome {
   jsonOut?: Record<string, unknown>;
 }
 
-const REASON_ZH: Record<string, string> = {
+const REASON_EN: Record<string, string> = {
   ok: 'OK',
-  mismatch: '不符',
-  'missing-entry': 'sums 缺該頁 entry',
-  'live-fetch-fail': '抓 live 頁失敗',
-  'sums-fetch-fail': '抓 SHA256SUMS 失敗',
-  'invalid-utf8': 'live 頁非 UTF-8',
+  mismatch: 'mismatch',
+  'missing-entry': 'SHA256SUMS has no entry for this page',
+  'live-fetch-fail': 'failed to fetch the live page',
+  'sums-fetch-fail': 'failed to fetch SHA256SUMS',
+  'invalid-utf8': 'live page is not valid UTF-8',
 };
 
 export function formatVerify(r: N3Result): string[] {
   const rows: string[] = [];
-  rows.push(`頁 ${r.page}（${r.url}）`);
-  rows.push(`  live sha256: ${r.liveSha ?? '（未取得）'}`);
-  rows.push(`  sums sha256: ${r.sumsSha ?? '（未取得）'}`);
-  rows.push(`  判定: ${r.match ? 'MATCH' : 'MISMATCH'}（${REASON_ZH[r.reason] ?? r.reason}${r.detail ? `——${r.detail}` : ''}）`);
+  rows.push(`Page ${r.page} (${r.url})`);
+  rows.push(`  live sha256: ${r.liveSha ?? '(not fetched)'}`);
+  rows.push(`  sums sha256: ${r.sumsSha ?? '(not fetched)'}`);
+  rows.push(`  verdict: ${r.match ? 'MATCH' : 'MISMATCH'} (${REASON_EN[r.reason] ?? r.reason}${r.detail ? `: ${r.detail}` : ''})`);
   return rows;
 }
 
@@ -47,8 +47,8 @@ export async function runVerify(o: VerifyOpts): Promise<VerifyOutcome> {
   const allOk = results.every((r) => r.match);
   lines.push(
     allOk
-      ? '結論：兩頁皆 MATCH 公開 repo SHA256SUMS（工具驗的是它自己抓到的那份——擋大規模替換，不擋針對性攻擊；信任錨＝GitHub）。'
-      : '結論：存在 MISMATCH／失敗面——按 N3 紀律停手：不給連結、不建 slot。',
+      ? 'Verdict: both pages MATCH the public repo\'s SHA256SUMS. The tool only verifies the copies it fetched itself; this catches site-wide replacement, not targeted attacks. Trust anchor: GitHub.'
+      : 'Verdict: at least one page does not match the public repo\'s SHA256SUMS or could not be fetched. Treat that page as unverified until this is resolved.',
   );
   return {
     exit: allOk ? 0 : 1,

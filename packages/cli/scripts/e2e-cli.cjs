@@ -36,7 +36,7 @@ const PKG = path.resolve(__dirname, '..'); // packages/cli
 const CLI = path.join(PKG, 'dist', 'cli.js');
 const PYTHON3 = process.env.PYTHON3 || 'python3';
 const PTY_RUN = path.join(PKG, 'scripts', 'lib', 'pty-run.py');
-const PROMPT_MARKER = '輸入 slot 編號確認送出|輸入 yes 送出';
+const PROMPT_MARKER = 'Type the slot id to confirm delivery|Type yes to send';
 const FILL_RE = /^(https?:\/{2}127\.0\.0\.1:\d+\/sreq\/\?s=[0-9a-f]{32}&p=[A-Za-z0-9_-]+)$/m;
 const SEND_LINK_RE = /^(https?:\/\/127\.0\.0\.1:\d+\/secret\/\?s=([0-9a-f]{32})#k=([A-Za-z0-9_-]{43}))$/m;
 
@@ -191,11 +191,11 @@ async function innerMain() {
       const r = await runRequest({ base, sums: sumsFile, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: true });
       const out = r.lines.join('\n');
       check(r.exit === 0, 'R1 request rc0', `exit=${r.exit} out=${out.slice(0, 300)}`);
-      check(/^N3 ok：/m.test(out), 'R1 N3 ok 行在場');
+      check(/^Page check ok:/m.test(out), 'R1 Page check ok 行在場');
       const m = out.match(FILL_RE);
       check(!!m, 'R1 填寫連結正規形（M2：?s=＋&p= query）');
       r1fill = m ? m[1] : null;
-      check(/取件連結已寫入/.test(out), 'R1「已寫入」語義在場');
+      check(/Retrieve link written to/.test(out), 'R1「已寫入」語義在場');
       check(stub.countPaths((p) => p === '/api/sreq') === 1, 'R1 server 恰一 POST /api/sreq');
       const iPage = stub.reqLog.findIndex((x) => x.method === 'GET' && x.path === '/sreq');
       const iApi = stub.reqLog.findIndex((x) => x.method === 'POST' && x.path === '/api/sreq');
@@ -213,7 +213,7 @@ async function innerMain() {
       const priv = JSON.parse(Buffer.from(bundle.retrieve_link.split('#k=')[1], 'base64url').toString('utf8'));
       check(priv.d && !out.includes(priv.d), 'R1 私鑰 d 零明文（stdout 無私鑰）');
       check(!out.includes(secretContent), 'R1 內容零明文');
-      check(/只交給你確認的人/.test(out), 'R1 W1 提醒行在場');
+      check(/only to the person who should fill it in/.test(out), 'R1 W1 提醒行在場');
       check(!!r.jsonOut && r.jsonOut.fill_url === r1fill, 'R1 --json fill_url＝stdout 連結');
       // 真形釘住（MAJOR-3）：連結＝N3 實抓 origin＋正規路徑；server 欄位只做一致性斷言
       const rl = bundle.retrieve_link;
@@ -253,7 +253,7 @@ async function innerMain() {
       const r = await runRequest({ base, sums: sumsBad, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
       const out = r.lines.join('\n');
       check(r.exit === 1, 'R2 N3 毒化 rc1（停手）', `exit=${r.exit}`);
-      check(/N3 停手/.test(out) && /不給連結/.test(out), 'R2 停手告知＋不給連結語義');
+      check(/Page check stopped/.test(out) && /No link was handed out/.test(out), 'R2 停手告知＋不給連結語義');
       check(!/\/sreq\/\?s=/.test(out), 'R2 無填寫連結（零 /sreq/?s=）');
       check(stub.countPaths((p) => p === '/api/sreq') === 0, 'R2 零 API 呼叫（不建 slot）');
     }
@@ -281,7 +281,7 @@ async function innerMain() {
       const r = await runRequest({ base, sums: sumsFile, ttl: '7d', tier: 'annual', annualTokenRef: `file:${outside}`, out: null, json: false });
       const out = r.lines.join('\n');
       check(r.exit === 4, 'W1 file 越界 rc4（白名單拒）', `exit=${r.exit}`);
-      check(/不在白名單/.test(out), 'W1 白名單拒告知');
+      check(/not whitelisted/.test(out), 'W1 白名單拒告知');
       check(!out.includes('OUTSIDE-TOKEN-SECRET'), 'W1 值零外洩');
       check(stub.countPaths((p) => p === '/api/sreq') === 0, 'W1 拒後零 API 呼叫');
     }
@@ -293,7 +293,7 @@ async function innerMain() {
         const r = await runRequest({ base, sums: sumsFile, ttl: '7d', tier: 'annual', annualTokenRef: 'env:RAW_TOKEN', out: null, json: false });
         const out = r.lines.join('\n');
         check(r.exit === 4, 'W2 env 非白名單名 rc4', `exit=${r.exit}`);
-        check(/不在白名單/.test(out), 'W2 env 白名單拒告知');
+        check(/not whitelisted/.test(out), 'W2 env 白名單拒告知');
         check(!out.includes('RAW-VALUE-SHOULD-NOT-PASS'), 'W2 env 值零外洩');
       } finally {
         delete process.env.RAW_TOKEN;
@@ -306,7 +306,7 @@ async function innerMain() {
       const r1 = await runRequest({ base, sums: sumsFile, ttl: '7d', tier: 'free', annualTokenRef: null, out: `file:${outp}`, json: false });
       check(r1.exit === 0, 'W3 首寫 rc0', `exit=${r1.exit}`);
       const r2 = await runRequest({ base, sums: sumsFile, ttl: '7d', tier: 'free', annualTokenRef: null, out: `file:${outp}`, json: false });
-      check(r2.exit === 4 && /已存在/.test(r2.lines.join('\n')), 'W3 二寫 rc4（不覆蓋）', `exit=${r2.exit}`);
+      check(r2.exit === 4 && /already exists/.test(r2.lines.join('\n')), 'W3 二寫 rc4（不覆蓋）', `exit=${r2.exit}`);
     }
 
     // ---- R4 fresh HOME 首跑（clean-HOME walkthrough；in-process——沙箱吞子程序環回）----
@@ -406,7 +406,7 @@ async function innerMain() {
       check(sdMode === 0o700, 'R4b stateDir 700（umask 022 下＝顯式 chmod 面）', `mode=${sdMode === null ? 'absent' : sdMode.toString(8)}`);
       check(fMode === 0o600, 'R4b 取件包 600', `mode=${fMode === null ? 'absent' : fMode.toString(8)}`);
       check(
-        xErr instanceof RefError && xErr.code === 'ref-file-not-whitelisted' && /不在白名單/.test(xErr.message) && !fs.existsSync(xPath),
+        xErr instanceof RefError && xErr.code === 'ref-file-not-whitelisted' && /not whitelisted/.test(xErr.message) && !fs.existsSync(xPath),
         'R4b explicit 非 stateDir（父缺席）→ 白名單拒＋零落檔（mkdir 副作用不擴白名單）',
         xErr ? `${xErr.code || ''} ${String(xErr.message || xErr).slice(0, 160)}` : 'no-throw',
       );
@@ -420,7 +420,7 @@ async function innerMain() {
       const fillLink = r0.lines.join('\n').match(FILL_RE)[1];
       const r = child(['submit', fillLink, `file:${secretFile}`], { input: '' });
       check(r.status === 3, 'S1 submit 非 TTY rc3', `rc=${r.status}`);
-      check(/未送出/.test(r.stderr), 'S1「未送出」告知');
+      check(/Nothing was sent/.test(r.stderr), 'S1「未送出」告知');
       check(!r.stdout.includes(canary) && !r.stderr.includes(canary), 'S1 canary 零洩漏（rc3 面 stdout+stderr）');
     }
 
@@ -474,7 +474,7 @@ async function innerMain() {
       // write-once：二送（互動正確答）＝404 不可區分
       pushAnswer(sid);
       const r2 = await runSubmit({ base, fillLink, sourceRef: `file:${secretFile}`, confirmInput: null, allowNonTty: false });
-      check(r2.exit === 1 && /已無法填寫/.test(r2.lines.join('\n')), 'S2 write-once 二送 rc1「已無法填寫」', `exit=${r2.exit}`);
+      check(r2.exit === 1 && /no longer be filled/.test(r2.lines.join('\n')), 'S2 write-once 二送 rc1「已無法填寫」', `exit=${r2.exit}`);
     }
 
     // ---- S3 submit TTY 錯答＝中止（互動 stdin）----
@@ -486,7 +486,7 @@ async function innerMain() {
       pushAnswer('wrong-answer-not-the-slot');
       const r = await runSubmit({ base, fillLink, sourceRef: `file:${secretFile}`, confirmInput: null, allowNonTty: false });
       check(r.exit === 5, 'S3 錯答 rc5（中止）', `exit=${r.exit}`);
-      check(/已中止（未送出）/.test(r.lines.join('\n')), 'S3「已中止（未送出）」告知');
+      check(/Aborted\. Nothing was sent\./.test(r.lines.join('\n')), 'S3「已中止（未送出）」告知');
       check(!r.lines.join('\n').includes(canary) && !(r.stderr ?? []).join('\n').includes(canary), 'S3 canary 零洩漏（rc5 面 stdout+stderr）');
       check(stub.countPaths((p) => p === '/api/sreq/fill') === 0, 'S3 中止零 fill 呼叫');
     }
@@ -495,7 +495,7 @@ async function innerMain() {
     // ---- U1 用法錯面（子程序；離線）----
     {
       const r1 = child([]);
-      check(r1.status === 2 && /用法/.test(r1.stdout), 'U1 無參 rc2＋usage', `rc=${r1.status}`);
+      check(r1.status === 2 && /Usage/.test(r1.stdout), 'U1 無參 rc2＋usage', `rc=${r1.status}`);
       const r2 = child(['request', '--base', base, '--sums', sumsFile, '--bogus-flag']);
       check(r2.status === 2, 'U1 未知旗標 rc2', `rc=${r2.status}`);
       const r3 = child(['request', '--base', base, '--sums', sumsFile, '--ttl', '9x']);
@@ -507,7 +507,7 @@ async function innerMain() {
       const r6 = child(['submit', 'not-a-url', 'env:whatever']);
       check(r6.status === 2, 'U1 submit 壞連結 rc2（零網路前拒）', `rc=${r6.status}`);
       const r7 = child(['request', '--base', base, '--sums', sumsFile, '--help']);
-      check(r7.status === 0 && /用法:/.test(r7.stdout), 'U1 request --help rc0＋usage（網路前攔截、零網路）', `rc=${r7.status} out=${r7.stdout.slice(0, 80)}`);
+      check(r7.status === 0 && /Usage:/.test(r7.stdout), 'U1 request --help rc0＋usage（網路前攔截、零網路）', `rc=${r7.status} out=${r7.stdout.slice(0, 80)}`);
     }
 
     // ---- SE1 send 全鏈（in-process＋真 TTY 確認；建立→讀即焚→解密還原）----
@@ -592,7 +592,7 @@ async function innerMain() {
       pushAnswer('nope-not-yes');
       const r = await runSend({ base, ttlDays: 1, stdinText: `wrong e2e ${canary}`, copy: false, out: null, yes: false });
       check(r.exit === 5, 'SE5 錯答 rc5（中止）', `exit=${r.exit}`);
-      check(/已中止（未送出）/.test((r.stderr ?? []).join('\n')), 'SE5「已中止（未送出）」告知');
+      check(/Aborted\. Nothing was sent\./.test((r.stderr ?? []).join('\n')), 'SE5「已中止（未送出）」告知');
       check(stub.countPaths((p) => p === '/api/secrets') === posts0, 'SE5 中止零 POST');
       check(!r.lines.join('\n').includes(canary) && !(r.stderr ?? []).join('\n').includes(canary), 'SE5 canary 零洩漏');
     }
@@ -609,7 +609,7 @@ async function innerMain() {
       }
       const err = (r?.stderr ?? []).join('\n');
       check(r !== null && r.exit === 1, 'SE6 429 rc1', `exit=${r?.exit}`);
-      check(err.includes('429') && err.includes('每分鐘 2') && err.includes('每日 20'), 'SE6 限流說明在場');
+      check(err.includes('429') && err.includes('2 per IP per minute') && err.includes('20 per day'), 'SE6 限流說明在場');
       check(!err.includes(canary) && !(r?.lines ?? []).join('\n').includes(canary), 'SE6 canary 零洩漏');
     }
 
@@ -619,7 +619,7 @@ async function innerMain() {
       const r1 = child(['send', '--ttl', '2', '--yes'], { input: '' });
       check(r1.status === 2 && /--ttl/.test(r1.stderr), 'SE7 --ttl 2 rc2（白名單 1/3/7）', `rc=${r1.status}`);
       const r2 = child(['send', `PLAINTEXT-${canary}`], { input: '' });
-      check(r2.status === 2 && /位置參數/.test(r2.stderr), 'SE7 argv 明文 rc2（位置參數拒）', `rc=${r2.status}`);
+      check(r2.status === 2 && /positional arguments/.test(r2.stderr), 'SE7 argv 明文 rc2（位置參數拒）', `rc=${r2.status}`);
       check(!r2.stdout.includes(canary) && !r2.stderr.includes(canary), 'SE7 拒面 canary 零回顯');
       const r3 = child(['send', '--json', '--yes'], { input: '' });
       check(r3.status === 2, 'SE7 外來旗標 --json rc2', `rc=${r3.status}`);

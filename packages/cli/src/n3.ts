@@ -96,18 +96,18 @@ export async function checkPage(base: string, pagePath: string, pageName: string
     const sums = parseSums(sumsText);
     const entry = sums.get(pageName);
     if (!entry) {
-      return fetchFail(res, 'missing-entry', `SHA256SUMS 無 ${pageName} entry`);
+      return fetchFail(res, 'missing-entry', `SHA256SUMS has no entry for ${pageName}`);
     }
     res.sumsSha = entry;
   } catch (e) {
     return fetchFail(res, 'sums-fetch-fail', e instanceof Error ? e.message : String(e));
   }
   if (res.liveSha !== res.sumsSha) {
-    return fetchFail(res, 'mismatch', `sha256 不符（live ${res.liveSha.slice(0, 12)}… vs sums ${res.sumsSha.slice(0, 12)}…）`);
+    return fetchFail(res, 'mismatch', `sha256 mismatch (live ${res.liveSha.slice(0, 12)}... vs sums ${res.sumsSha.slice(0, 12)}...)`);
   }
   res.match = true;
   res.reason = 'ok';
-  res.detail = 'sha256 相符';
+  res.detail = 'sha256 matches';
   return res;
 }
 

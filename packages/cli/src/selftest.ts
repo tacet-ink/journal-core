@@ -86,56 +86,56 @@ export async function runSelfTest(): Promise<SelfTestOutcome> {
   // ---- jr5e 正向（KAT 逐位元組）----
   const { jr5e_kat: k } = kat;
   const ivBytes = hexToBytes(k.iv_hex);
-  check(ivBytes.length === JR5E_IV_BYTES, `jr5e KAT iv＝${JR5E_IV_BYTES}B`);
+  check(ivBytes.length === JR5E_IV_BYTES, `jr5e KAT iv = ${JR5E_IV_BYTES}B`);
   const sealed = await sealEnvelope(k.plaintext, k.a_pub_jwk, k.eph_priv_jwk, ivBytes, k.aad);
-  check(sealed === k.blob, `jr5e KAT 封包逐位元組（got ${sealed.slice(0, 24)}…, want ${k.blob.slice(0, 24)}…）`);
-  check(sealed.startsWith(JR5E_PREFIX), 'jr5e KAT blob 前綴 jr5e.');
+  check(sealed === k.blob, `jr5e KAT sealed blob matches byte for byte (got ${sealed.slice(0, 24)}..., want ${k.blob.slice(0, 24)}...)`);
+  check(sealed.startsWith(JR5E_PREFIX), 'jr5e KAT blob prefix jr5e.');
   const opened = await openEnvelope(k.blob, k.a_priv_jwk, k.aad);
-  check(opened === k.plaintext, 'jr5e KAT 解包還原明文');
+  check(opened === k.plaintext, 'jr5e KAT open restores the plaintext');
 
   // ---- jr5e 負向量（n1-n4 必全拒）----
   const jr5eNegs = Object.entries(k.negatives);
-  check(jr5eNegs.length === 4, `jr5e 負向量在場（n1-n4；實得 ${jr5eNegs.length}）`);
+  check(jr5eNegs.length === 4, `jr5e negative vectors present (n1-n4; got ${jr5eNegs.length})`);
   for (const [name, blob] of jr5eNegs) {
     const r = await openEnvelope(blob, k.a_priv_jwk, k.aad);
-    check(r === null, `jr5e 負向量 ${name} 拒（GCM AUTH）`);
+    check(r === null, `jr5e negative vector ${name} rejected (GCM AUTH)`);
   }
 
   // ---- jr5e 金鑰對 sanity＋隨機回圈＋AAD 敏感性 ----
   const pair = await generateEnvelopeKeyPair();
   const pubRaw = jwkPubRaw(pair.pubJwk);
-  check(pubRaw?.length === 65, 'jr5e 公鑰 raw＝65B（0x04 前綴 uncompressed）');
-  check(pubRaw?.[0] === 0x04, 'jr5e 公鑰 raw 前綴 0x04（uncompressed point）');
+  check(pubRaw?.length === 65, 'jr5e public key raw = 65B (0x04 prefix, uncompressed)');
+  check(pubRaw?.[0] === 0x04, 'jr5e public key raw starts with 0x04 (uncompressed point)');
   const privPubRaw = jwkPubRaw(pair.privJwk);
   check(
     privPubRaw !== null && privPubRaw.length === 65 && Buffer.compare(Buffer.from(privPubRaw), Buffer.from(pubRaw!)) === 0,
-    'jr5e 金鑰對一致（私鑰 JWK 的公鑰成分＝公鑰 JWK）',
+    'jr5e key pair consistency (the public component of the private JWK equals the public JWK)',
   );
-  const random = `隨機回圈-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const random = `random-loop-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const iv2 = crypto.getRandomValues(new Uint8Array(JR5E_IV_BYTES));
   const aad2 = JR5E_AAD_DOMAIN + 'selftest';
   const s2 = await sealEnvelope(random, pair.pubJwk, pair.privJwk, iv2, aad2);
   const o2 = await openEnvelope(s2, pair.privJwk, aad2);
-  check(o2 === random, 'jr5e 隨機 eph/iv 回圈');
+  check(o2 === random, 'jr5e random ephemeral key and IV round trip');
   const o2bad = await openEnvelope(s2, pair.privJwk, aad2 + 'x');
-  check(o2bad === null, 'jr5e AAD 不同＝拒');
+  check(o2bad === null, 'jr5e different AAD = rejected');
 
   // ---- jr5s KAT（逐字元）＋負向量 ----
   const { jr5s_kat: s } = kat;
   const key = new Uint8Array(Buffer.from(s.key_b64url, 'base64url')); // key_b64url 欄即 b64url 字面
-  check(key.length === 32, 'jr5s KAT key＝32B');
+  check(key.length === 32, 'jr5s KAT key = 32B');
   const sIv = hexToBytes(s.iv_hex);
-  check(sIv.length === JR5S_IV_BYTES, `jr5s KAT iv＝${JR5S_IV_BYTES}B`);
+  check(sIv.length === JR5S_IV_BYTES, `jr5s KAT iv = ${JR5S_IV_BYTES}B`);
   const wire = await jr5sEncrypt(s.plaintext, key, s.id, sIv);
-  check(wire === s.wire, 'jr5s KAT 加密逐字元');
+  check(wire === s.wire, 'jr5s KAT encrypt matches character for character');
   const d = await jr5sDecrypt(s.wire, key, s.id);
-  check(d === s.plaintext, 'jr5s KAT 解密還原明文');
-  check((await secretIdOfKey(s.key_b64url)) === s.id, 'jr5s secretIdOfKey＝KAT id');
+  check(d === s.plaintext, 'jr5s KAT decrypt restores the plaintext');
+  check((await secretIdOfKey(s.key_b64url)) === s.id, 'jr5s secretIdOfKey = KAT id');
   const jr5sNegs = Object.entries(s.negatives);
-  check(jr5sNegs.length === 7, `jr5s 負向量在場（n1-n7；實得 ${jr5sNegs.length}）`);
+  check(jr5sNegs.length === 7, `jr5s negative vectors present (n1-n7; got ${jr5sNegs.length})`);
   for (const [name, blob] of jr5sNegs) {
     const r = await jr5sDecrypt(blob, key, s.id);
-    check(r === null, `jr5s 負向量 ${name} 拒`);
+    check(r === null, `jr5s negative vector ${name} rejected`);
   }
 
   return { ok: failures.length === 0, assertions, failures };

@@ -46,8 +46,8 @@ runtime version gate (since 0.12.1).
 
 `engines` removed from `package.json`: `npm install` is not blocked on older Node, and npm
 does not pick a different version. Instead, the `dist/bin.js` entry point checks
-`process.versions.node` before loading the CLI. Below 24.7.0 it prints a two-line error to
-stderr (Chinese and English, e.g. `tacet-secret requires Node.js >= 24.7.0 (current v…)`)
+`process.versions.node` before loading the CLI. Below 24.7.0 it prints an error to
+stderr (e.g. `tacet-secret requires Node.js >= 24.7.0 (current v…)`)
 and exits 1.
 
 ### First run
@@ -73,7 +73,7 @@ Values never return to the model's context:
 
 - Input is a reference, not a value: `env:NAME` or `file:PATH`. Only the reference text appears
   on the command line and in context.
-- Output is "written to \<path\>". stdout never contains the token, the decryption key, or plaintext.
+- Output is "Retrieve link written to \<path\>". stdout never contains the token, the decryption key, or plaintext.
 - References go through a whitelist (see [References and whitelist](#references-and-whitelist)).
 
 ## Usage
@@ -237,7 +237,7 @@ is not (and should not be) a dependency of it. To use `send`, run
 After a successful `request`, the retrieve link (decryption key in the `#k=` fragment and the
 retrieval token in `&t=`) is written only to a whitelisted JSON file
 (`~/.tacet-secret/<slot_id>.retrieve.json`, chmod 600; state directory 700; an existing file
-is never overwritten). stdout only says "written to \<path\>". The link and token are never
+is never overwritten). stdout only says "Retrieve link written to \<path\>". The link and token are never
 printed.
 
 ## Deployment verification (verify-site)

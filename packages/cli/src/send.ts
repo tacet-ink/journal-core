@@ -52,7 +52,7 @@ const STDIN_READ_CAP_BYTES = 8192;
 /** argv 明文一律拒：send 零位置參數（值永不進命令行——ps/history 可見面）。 */
 export function checkSendInvocation(positional: string[]): string | null {
   if (positional.length > 0) {
-    return 'send 不接受位置參數——明文永不進 argv（ps/history 可見面）：請用 stdin 管線或 --file/--env 參照（tacet-secret --help）';
+    return 'send takes no positional arguments: plaintext never goes on argv (ps and shell history can see it). Use a stdin pipe or --file/--env references (tacet-secret --help)';
   }
   return null;
 }
@@ -66,7 +66,7 @@ export async function prepareSecret(plaintext: string): Promise<{
 }> {
   const { key, keyB64url, id } = await generateSecretKey();
   const wire = await jr5sEncrypt(plaintext, key, id);
-  if (!jr5sWireShapeOk(wire)) throw new Error('send: jr5s wire 形不符（本機加密面異常）');
+  if (!jr5sWireShapeOk(wire)) throw new Error('send: the jr5s wire shape is invalid (local encryption error)');
   return { key, keyB64url, id, wire };
 }
 
@@ -280,11 +280,11 @@ function writeSecretLinkFile(p: string, link: string): string {
   if (!withinWhitelist(real, wl)) {
     throw new RefError(
       'ref-file-not-whitelisted',
-      `--out 被拒：${p} 不在白名單（內建 ${stateDir()}/；TACET_SECRET_WHITELIST；${stateDir()}/whitelist）`,
+      `--out rejected: ${p} is not whitelisted (built-in: ${stateDir()}/; TACET_SECRET_WHITELIST; ${stateDir()}/whitelist)`,
     );
   }
   if (fs.existsSync(real)) {
-    throw new RefError('ref-file-missing', `--out 被拒：路徑已存在（不覆蓋）：${p}`);
+    throw new RefError('ref-file-missing', `--out rejected: the path already exists (it is never overwritten): ${p}`);
   }
   fs.writeFileSync(real, link + '\n', { mode: 0o600 });
   fs.chmodSync(real, 0o600); // mode 受 umask 影響——顯式補齊
@@ -296,16 +296,16 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
   const stderr: string[] = [];
   // 0. ttl 形檢（零網路）
   if (!SEND_TTL_DAYS.includes(o.ttlDays)) {
-    return { exit: 2, lines, stderr: [`--ttl 需 ${SEND_TTL_DAYS.join('/')}（實得 ${o.ttlDays}）`] };
+    return { exit: 2, lines, stderr: [`--ttl must be one of ${SEND_TTL_DAYS.join('/')} (got ${o.ttlDays})`] };
   }
   // 1. 輸入源（--file/--env 參照優先＞stdin 管線；argv 明文已由 checkSendInvocation 拒）
   if (o.fileArg && o.envArg) {
-    return { exit: 2, lines, stderr: ['--file 與 --env 不可併用（輸入源唯一；值永不進 argv）'] };
+    return { exit: 2, lines, stderr: ['--file and --env cannot be combined (one input source; the value never goes on argv)'] };
   }
   let content: string;
   if (o.fileArg) {
     const ref = parseRef(o.fileArg.startsWith('file:') ? o.fileArg : `file:${o.fileArg}`);
-    if (!ref) return { exit: 2, lines, stderr: ['--file 形錯（tacet-secret --help）'] };
+    if (!ref) return { exit: 2, lines, stderr: ['--file has an invalid form (tacet-secret --help)'] };
     try {
       content = resolveRefValue(ref); // 白名單＋拒讀面（stateDir／取件包檔名族）守衛
     } catch (e) {
@@ -314,7 +314,7 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
     }
   } else if (o.envArg) {
     const ref = parseRef(o.envArg.startsWith('env:') ? o.envArg : `env:${o.envArg}`);
-    if (!ref) return { exit: 2, lines, stderr: ['--env 形錯（tacet-secret --help）'] };
+    if (!ref) return { exit: 2, lines, stderr: ['--env has an invalid form (tacet-secret --help)'] };
     try {
       content = resolveRefValue(ref);
     } catch (e) {
@@ -327,7 +327,7 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
     return {
       exit: 2,
       lines,
-      stderr: ['需要輸入：管線餵 stdin（例如 pbpaste | tacet-secret send）或用 --file/--env 參照（明文永不進 argv）'],
+      stderr: ['Input required: pipe it into stdin (for example pbpaste | tacet-secret send) or use a --file/--env reference (plaintext never goes on argv)'],
     };
   } else {
     const r = readStdinAll();
@@ -335,23 +335,23 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
       return {
         exit: 2,
         lines,
-        stderr: [`輸入超過伺服器帽（已讀 ${STDIN_READ_CAP_BYTES} 字節仍未讀盡；上限 ${JR5S_PLAIN_MAX_UNITS} 字）——未送出。`],
+        stderr: [`Input exceeds the server cap (read ${STDIN_READ_CAP_BYTES} bytes and the input is still not finished; the limit is ${JR5S_PLAIN_MAX_UNITS} characters). Nothing was sent.`],
       };
     }
     if (r.text === null) {
-      return { exit: 2, lines, stderr: ['stdin 非合法 UTF-8——未送出。'] };
+      return { exit: 2, lines, stderr: ['stdin is not valid UTF-8. Nothing was sent.'] };
     }
     content = stripOneTrailingNewline(r.text);
   }
   // 2. 空輸入＋上限 pre-check（零網路、零加密）
   if (content.length === 0) {
-    return { exit: 2, lines, stderr: ['輸入為空——未送出。'] };
+    return { exit: 2, lines, stderr: ['The input is empty. Nothing was sent.'] };
   }
   if (content.length > JR5S_PLAIN_MAX_UNITS) {
     return {
       exit: 2,
       lines,
-      stderr: [`輸入超過伺服器上限：${content.length} 字元（上限 ${JR5S_PLAIN_MAX_UNITS} UTF-16 code units）——未送出、未加密。`],
+      stderr: [`Input exceeds the server limit: ${content.length} characters (the limit is ${JR5S_PLAIN_MAX_UNITS} UTF-16 code units). Nothing was sent and nothing was encrypted.`],
     };
   }
   // 3. 目的地 pre-check（fail-early＝零灼燒：--out 白名單／已存在；--copy 工具在場）
@@ -371,7 +371,7 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
       return {
         exit: 1,
         lines,
-        stderr: ['--copy 被拒：本系統無剪貼簿工具（pbcopy/wl-copy/xclip/clip.exe）——未送出任何東西（不退回印出：--copy 紀律）。'],
+        stderr: ['--copy rejected: no clipboard tool on this system (pbcopy/wl-copy/xclip/clip.exe). Nothing was sent (send never falls back to printing the link).'],
       };
     }
   }
@@ -382,18 +382,18 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
       return {
         exit: 3,
         lines,
-        stderr: ['send 預設關：本執行無 /dev/tty 可人確認、又無 --yes——未送出任何東西（要送：人在終端機跑本命令，或腳本明式 --yes）。'],
+        stderr: ['send is off by default: this run has no /dev/tty for a person to confirm at, and no --yes was given. Nothing was sent. To deliver: run this command by hand at a terminal, or pass --yes explicitly in a script.'],
       };
     }
-    io.write(`送出一次性祕密？${content.length} 字元、效期 ${o.ttlDays} 天、開啟一次即銷。輸入 yes 送出（其餘中止）: `);
+    io.write(`Send this one-time secret? ${content.length} characters, lifetime ${o.ttlDays} day${o.ttlDays === 1 ? '' : 's'}, destroyed on first open. Type yes to send (anything else aborts): `);
     const answer = io.readLine();
     io.close();
     if (answer === null) {
-      return { exit: 5, lines, stderr: ['確認逾時／無輸入——已中止（未送出）。'] };
+      return { exit: 5, lines, stderr: ['Confirmation timed out or got no input. Aborted. Nothing was sent.'] };
     }
     const a = answer.toLowerCase();
     if (a !== 'y' && a !== 'yes') {
-      return { exit: 5, lines, stderr: ['已中止（未送出）。'] };
+      return { exit: 5, lines, stderr: ['Aborted. Nothing was sent.'] };
     }
   }
   // 5. 本機加密（core jr5s；fail-loud 面＝拒、零 POST）
@@ -403,7 +403,7 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
     return null;
   });
   if (sealed === null) {
-    return { exit: 1, lines, stderr: [`本機加密失敗（${sealErr ?? '未知'}）——未建立。`] };
+    return { exit: 1, lines, stderr: [`Local encryption failed (${sealErr ?? 'unknown'}). Nothing was created.`] };
   }
   // 6. 上傳（金鑰 S 只進連結 fragment、恆不過線；伺服器只收 locator id 與密文）
   const base0 = o.base.replace(/\/+$/, '');
@@ -415,7 +415,7 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
       body: JSON.stringify({ ciphertext: sealed.wire, ttl_days: o.ttlDays }),
     });
   } catch (e) {
-    return { exit: 1, lines, stderr: ['上傳失敗（網路）：未建立。' + String(e)] };
+    return { exit: 1, lines, stderr: ['Upload failed (network): nothing was created. ' + String(e)] };
   }
   const text = await res.text();
   let j: any = null;
@@ -430,20 +430,20 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
     return {
       exit: 1,
       lines,
-      stderr: ['rate limit（429）：未建立。每 IP 每分鐘 2 次、每日 20 次（另有全站日上限）——請稍後再試（零重試）。'],
+      stderr: ['Rate limited (429): nothing was created. The limit is 2 per IP per minute and 20 per day (plus a site-wide daily cap). Try again later; send does not retry automatically.'],
     };
   } else if (res.status === 409) {
-    return { exit: 1, lines, stderr: ['locator 已存在（409——碰撞機率極低）：未建立。'] };
+    return { exit: 1, lines, stderr: ['The locator already exists (409; collisions are extremely unlikely). Nothing was created.'] };
   } else if (res.status === 400) {
     return {
       exit: 1,
       lines,
-      stderr: [`server 拒（形檢/帽）：${j && typeof j.error === 'string' ? j.error : text.slice(0, 300)}——未建立。`],
+      stderr: [`Server rejected it (shape or size cap): ${j && typeof j.error === 'string' ? j.error : text.slice(0, 300)}. Nothing was created.`],
     };
   } else if (res.status === 200) {
-    return { exit: 1, lines, stderr: ['server 回應形不符：建立結果未知（勿盲目重試——請自行確認）。'] };
+    return { exit: 1, lines, stderr: ['The server response has an unexpected shape: the creation result is unknown (do not retry blindly; please check by hand).'] };
   } else {
-    return { exit: 1, lines, stderr: [`上傳失敗：HTTP ${res.status}——未建立。`] };
+    return { exit: 1, lines, stderr: [`Upload failed: HTTP ${res.status}. Nothing was created.`] };
   }
   // 7. 連結組裝：正典恆在；短連結僅正典 base 試（s.tacet.ink 轉址目標＝正典站——dev/stub
   //    base 短化無義）；任何失敗＝靜默退回。金鑰片段本機接上。
@@ -460,7 +460,7 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
     if (short !== null) link = `${short}#k=${sealed.keyB64url}`;
   }
   // 8. 交付面（--copy/--out：stdout 只摘要零連結；預設：stdout 連結單行、摘要走 stderr）
-  const summary = `已建立：${content.length} 字元、效期 ${o.ttlDays} 天、一次性（開啟一次即銷）。`;
+  const summary = `Created: ${content.length} characters, lifetime ${o.ttlDays} day${o.ttlDays === 1 ? '' : 's'}, one-time (destroyed on first open).`;
   const notes: string[] = [];
   if (o.copy) {
     const ok = writeClipboard(link, clipTool as { cmd: string; args: string[] });
@@ -468,24 +468,24 @@ export async function runSend(o: SendOpts): Promise<SendOutcome> {
       return {
         exit: 1,
         lines,
-        stderr: [`剪貼簿寫入失敗：連結未印出。這則祕密已建立但連結已失落——${o.ttlDays} 天後自動失效（不退回印出：--copy 紀律）。`],
+        stderr: [`Clipboard write failed: the link was not printed. The secret was created but the link is lost; it expires automatically after ${o.ttlDays} day${o.ttlDays === 1 ? '' : 's'} (send never falls back to printing the link).`],
       };
     }
-    notes.push('已複製到剪貼簿（連結永不經 stdout）。');
+    notes.push('Copied to the clipboard (the link never goes through stdout).');
   }
   if (outPath !== null) {
     try {
       const real = writeSecretLinkFile(outPath, link);
-      notes.push(`已寫入 ${real}（權限 600）。`);
+      notes.push(`Written to ${real} (chmod 600).`);
     } catch (e) {
       if (e instanceof RefError) {
-        const pre = o.copy ? '連結已在剪貼簿。' : '';
+        const pre = o.copy ? 'The link is already on the clipboard. ' : '';
         return { exit: 4, lines, stderr: [pre + e.message] };
       }
       return {
         exit: 1,
         lines,
-        stderr: [`--out 寫入失敗：${e instanceof Error ? e.message : String(e)}——${o.copy ? '連結已在剪貼簿。' : '請改用 --copy 或重試。'}`],
+        stderr: [`--out write failed: ${e instanceof Error ? e.message : String(e)}. ${o.copy ? 'The link is already on the clipboard. ' : 'Use --copy instead, or try again.'}`],
       };
     }
   }
