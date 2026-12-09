@@ -61,6 +61,7 @@ CLI 不會展開 `file:` 參照裡的 `~`。請寫完整路徑；`$HOME/…` 可
 | `request` | 主要用法。先檢查線上頁面、建立 slot、印出填寫連結（連結本身不含祕密；只傳給持有那個值的人）。取件包只寫入本機檔案。 | agent |
 | `verify` | 對照公開 repo 的 `SHA256SUMS` 檢查線上 `/secret` 與 `/sreq` 頁面。逐頁印出線上 sha256、公開 sha256 與判定。 | 任何人 |
 | `submit` | 把檔案內容送進 slot。預設關閉：必須有人在終端機（TTY）輸入 slot id 確認。 | 人（或明確設定的 CI） |
+| `send` | 反向：把本機文字變成一次性 /secret 連結。文字來自 stdin、白名單檔案或白名單環境變數；永遠不從命令列來。連結本身就是鑰匙（`#k=` fragment）：像密碼一樣轉交。 | 人（agent 請見下文「send：連結就是金鑰」節） |
 | `verify-site` | 把線上網站送出的每個檔案，與公開部署紀錄的最新一筆比對。 | 任何人 |
 
 值永遠不會回到模型的上下文：
@@ -87,6 +88,19 @@ tacet-secret verify
 # 內容檔必須在白名單內，且不能位於 ~/.tacet-secret 底下。
 tacet-secret submit '<填寫連結>' file:$HOME/secrets/payload.txt
 
+# 一次性祕密（反向）。值永遠不進命令列：stdin、--file PATH（白名單）或
+# --env NAME（白名單；預設前綴 TACET_SECRET_）。
+pbpaste | tacet-secret send                     # 預設效期 1 天（--ttl 1|3|7）
+tacet-secret send --file "$HOME/secrets/payload.txt"
+tacet-secret send --env TACET_SECRET_TOKEN
+
+# 連結就是金鑰。預設印到 stdout；管線接上只有你看得到的地方。
+# --copy 寫系統剪貼簿、stdout 只印摘要（無連結）；--out 寫白名單檔案（600）、
+# stdout 只印摘要。腳本（無 TTY）加 --yes；無 TTY 又無 --yes 時 send 拒絕（exit 3）。
+pbpaste | tacet-secret send | pbcopy
+pbpaste | tacet-secret send --copy
+tacet-secret send --env TACET_SECRET_TOKEN --yes
+
 # 部署驗證：線上網站對公開部署紀錄最新一筆（exit code 見下文）
 tacet-secret verify-site
 
@@ -102,13 +116,19 @@ tacet-secret --self-test
 | `--annual` | request | annual 方案（解鎖 14d；需要 `--annual-token`）。 |
 | `--annual-token env:NAME\|file:PATH` | request | annual 權杖的參照（經白名單檢查）。43 字元 base64url；格式在任何網路請求前檢查。`file:` 參照讀檔不做 trim。 |
 | `--out file:PATH\|PATH` | request | 取件包路徑（經白名單檢查）。預設 `~/.tacet-secret/<slot_id>.retrieve.json`。不覆蓋既有檔案。 |
-| `--base URL` | request、verify、submit | 網站 base。預設 `https://tacet.ink`。可指向本機 stub。 |
+| `--base URL` | request、verify、submit、send | 網站 base。預設 `https://tacet.ink`。可指向本機 stub。 |
 | `--sums URL\|PATH` | request、verify | `SHA256SUMS` 的依據來源。預設：公開 [one-time-secret](https://github.com/tacet-ink/one-time-secret) repo `main` 上的 raw `SHA256SUMS`。也接受本機路徑。 |
 | `--json` | request、verify、verify-site | 在 stdout 附加機器可讀 JSON（只有中繼資料，不含任何祕密值）。 |
 | `--url URL` | verify-site | 線上網站 base。預設 `https://tacet.ink`。 |
 | `--log URL` | verify-site | 部署紀錄的 raw URL。預設：公開 deploy-log repo `main` 上的 `deploy-log.jsonl`。 |
 | `--confirm-input <slot_id>` | submit | CI／測試用：以參數提供確認值。必須搭配 `--allow-non-tty`。 |
 | `--allow-non-tty` | submit | 略過 TTY 要求。仍需明確的 `--confirm-input`。 |
+| `--file PATH` | send | 從白名單檔案讀取祕密（見〈[參照與白名單](#參照與白名單)〉）。值不會出現在命令列。 |
+| `--env NAME` | send | 從白名單環境變數讀取祕密。預設白名單：`TACET_SECRET_` 前綴名稱；`TACET_SECRET_ENV_WHITELIST`（冒號分隔）取代預設。 |
+| `--ttl 1\|3\|7` | send | 連結效期（天）。預設 1（網頁版 tacet.ink/secret 預設 7）。其他值在任何網路請求前拒絕。 |
+| `--copy` | send | 把連結寫入系統剪貼簿（pbcopy／wl-copy／xclip／clip.exe），stdout 只印摘要；連結永不進 stdout。找不到剪貼簿工具＝報錯，不退回印出。 |
+| `--out PATH` | send | 把連結寫入白名單檔案（權限 600、不覆蓋既有檔案），stdout 只印摘要。 |
+| `--yes` | send | 略過 TTY 確認（腳本用）。無 TTY 時，沒有 `--yes` 的 send 拒絕執行（exit 3）。 |
 
 ### exit code
 
@@ -117,9 +137,9 @@ tacet-secret --self-test
 | 0 | 成功 |
 | 1 | 執行失敗（頁面檢查不符／API 錯誤／verify MISMATCH／404 無法填寫／逾時） |
 | 2 | 用法錯誤（參數格式／未知旗標／TTL 不合法） |
-| 3 | `submit` 因 stdin 不是 TTY 而拒絕（沒有送出任何東西） |
+| 3 | `submit` 因 stdin 不是 TTY 而拒絕；`send` 因無 TTY 可確認、又無 `--yes` 而拒絕（兩者都沒有送出任何東西） |
 | 4 | 參照或白名單拒絕（值不會外洩；包含 `--out` 超出白名單或檔案已存在） |
-| 5 | `submit` 確認不符（輸入的不是 slot id） |
+| 5 | 確認被拒：`submit`（輸入的不是 slot id）或 `send`（回答的不是 `yes`） |
 
 `verify-site` 有自己的 0/1/2 代碼（見〈[部署驗證（verify-site）](#部署驗證verify-site)〉）；該指令的用法錯誤同樣是 2。
 
@@ -164,6 +184,29 @@ tacet-secret --self-test
 - CI 用法：`--allow-non-tty --confirm-input <slot_id>`。確認寫在 pipeline 定義裡，而不是工具預設。
 - 投遞只能寫入一次。已填寫、已過期或不存在的 slot 都回傳 404，三者無法區分。
   不會重試；在只能寫一次的前提下，重試只會造成混淆。
+
+### send：連結就是金鑰
+
+`send` 是 `request` 的反方向：你持有值，別人需要它。它建立一則一次性的
+[tacet.ink/secret](https://tacet.ink/secret) 連結。三個性質重要：
+
+- **連結就是金鑰。**解密金鑰在 `#k=` fragment 裡；伺服器只存密文，永遠看不到
+  金鑰或明文。把整條連結像密碼一樣轉交：誰拿到連結，誰就持有這則祕密，
+  直到它被開啟或到期。
+- **值永不進命令列。**輸入只來自 stdin（`pbpaste | tacet-secret send`）、白名單
+  檔案（`--file`）或白名單環境變數（`--env`）。位置參數一律拒絕（exit 2）：
+  `ps` 與 shell history 不是祕密該出現的地方。
+- **stdout 紀律。**TTY 確認只顯示字數與效期，不顯示內容。`--copy` 與 `--out`
+  只印摘要、完全沒有連結；agent 代跑 `send` 時應該用這兩種模式，金鑰就不會
+  進 agent 的上下文。預設模式把連結印到 stdout，那是給在終端機前的人用的。
+
+界線誠實說：伺服器明文上限 512 字元（超過即於送出前拒絕，並附字數）；
+建立連結有限流：每 IP 每分鐘 2 次、每日 20 次，另有同網段與全站的每日上限；429 會附說明、絕不重試；連結開啟一次
+即銷毀，效期到期也銷毀，兩者取先到。
+
+版本註記：MCP server（`@tacet-ink/journal-mcp`）刻意將
+`@tacet-ink/journal-cli` 釘在 `^0.12.x`：MCP 面不含 `send`，所以 cli 0.13.0+
+不是（也不應是）它的依賴。要用 `send` 可直接執行 `npx -y @tacet-ink/journal-cli@0.13.0 send`，或先以 `npm i -g @tacet-ink/journal-cli@0.13.0` 全域安裝。
 
 ### 取件包
 

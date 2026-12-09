@@ -18,6 +18,9 @@
  * ＋fresh HOME 寫入面直呼（R4b：無 .tacet-secret→writeRetrieveBundle 預設形首寫即過＋stateDir 700
  * （umask 022）＋bundle 600；explicit 非 stateDir 父缺席＝照舊白名單拒＝mkdir 副作用不擴白名單）
  * ＋request --help 網路前攔截（rc0 零網路）。
+ * ＋send 一次性祕密（SE1-SE7：TTY 確認全鏈——建立→讀即焚 404→jr5s 解密還原原文；--copy
+ * 樁工具 stdout 零連結；--out 600 零連結；無 tty rc3 零 POST；錯答 rc5；429 限流說明；
+ * 用法錯面離線子程序——argv 明文拒／--ttl 形檢／外來旗標拒／--help）。
  */
 
 'use strict';
@@ -33,8 +36,9 @@ const PKG = path.resolve(__dirname, '..'); // packages/cli
 const CLI = path.join(PKG, 'dist', 'cli.js');
 const PYTHON3 = process.env.PYTHON3 || 'python3';
 const PTY_RUN = path.join(PKG, 'scripts', 'lib', 'pty-run.py');
-const PROMPT_MARKER = '輸入 slot 編號確認送出';
+const PROMPT_MARKER = '輸入 slot 編號確認送出|輸入 yes 送出';
 const FILL_RE = /^(https?:\/{2}127\.0\.0\.1:\d+\/sreq\/\?s=[0-9a-f]{32}&p=[A-Za-z0-9_-]+)$/m;
+const SEND_LINK_RE = /^(https?:\/\/127\.0\.0\.1:\d+\/secret\/\?s=([0-9a-f]{32})#k=([A-Za-z0-9_-]{43}))$/m;
 
 let assertions = 0;
 const failures = [];
@@ -104,6 +108,7 @@ async function innerMain() {
   const { runRequest } = await import(pathToFileURL(path.join(PKG, 'dist', 'request.js')));
   const { runVerify } = await import(pathToFileURL(path.join(PKG, 'dist', 'verify.js')));
   const { runSubmit, confirmGateState } = await import(pathToFileURL(path.join(PKG, 'dist', 'submit.js')));
+  const { runSend } = await import(pathToFileURL(path.join(PKG, 'dist', 'send.js')));
 
   // 內容來源（白名單內）＋annual 權杖
   // canary（claude Q2②）：隨機值，任何 fixture 天然不該含它——掃 submit 全路徑 stdout+stderr+burn 回應
@@ -504,6 +509,125 @@ async function innerMain() {
       const r7 = child(['request', '--base', base, '--sums', sumsFile, '--help']);
       check(r7.status === 0 && /用法:/.test(r7.stdout), 'U1 request --help rc0＋usage（網路前攔截、零網路）', `rc=${r7.status} out=${r7.stdout.slice(0, 80)}`);
     }
+
+    // ---- SE1 send 全鏈（in-process＋真 TTY 確認；建立→讀即焚→解密還原）----
+    phase('SE1 send full chain');
+    {
+      const sendText = `send e2e 內容 ${canary}\n第二行（多行原樣）`;
+      pushAnswer('yes'); // mail-box：SE1 prompt 的答
+      const r = await runSend({ base, ttlDays: 1, stdinText: sendText, copy: false, out: null, yes: false });
+      const out = r.lines.join('\n');
+      check(r.exit === 0, 'SE1 send TTY yes rc0', `exit=${r.exit} err=${(r.stderr ?? []).join(' ').slice(0, 200)}`);
+      const m = SEND_LINK_RE.exec(out);
+      check(!!m, 'SE1 連結 canonical 形（/secret/?s=<32hex>#k=<43>）', out.slice(0, 120));
+      check(!out.includes(canary), 'SE1 canary 零洩漏（stdout）');
+      check(stub.countPaths((p) => p === '/api/secrets') === 1, 'SE1 server 恰一 POST /api/secrets');
+      if (m) {
+        const id = m[2];
+        const key = new Uint8Array(Buffer.from(m[3], 'base64url'));
+        const res1 = await fetch(`${base}/api/secrets/${id}`);
+        check(res1.status === 200, 'SE1 一開 200', `status=${res1.status}`);
+        const j1 = await res1.json();
+        const { jr5sDecrypt } = await import(pathToFileURL(path.join(PKG, '..', '..', 'dist', 'secret', 'jr5s.js')));
+        const opened = await jr5sDecrypt(j1.ciphertext, key, id);
+        check(opened === sendText, 'SE1 全鏈解密還原原文（send→取回→jr5sDecrypt）');
+        const res2 = await fetch(`${base}/api/secrets/${id}`);
+        check(res2.status === 404, 'SE1 讀即焚：二開 404', `status=${res2.status}`);
+      }
+    }
+
+    // ---- SE2 send --copy（PATH 樁 pbcopy；stdout 零連結）----
+    phase('SE2 send --copy');
+    {
+      const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-send-bin-'));
+      const target = path.join(bin, 'clip.txt');
+      fs.writeFileSync(path.join(bin, 'pbcopy'), '#!/bin/sh\ncat > ' + target + '\n', { mode: 0o755 });
+      const prevPath = process.env.PATH;
+      let r = null;
+      try {
+        process.env.PATH = bin + path.delimiter + prevPath;
+        r = await runSend({ base, ttlDays: 1, stdinText: `copy e2e ${canary}`, copy: true, out: null, yes: true });
+      } finally {
+        process.env.PATH = prevPath;
+      }
+      const out = (r?.lines ?? []).join('\n');
+      check(r !== null && r.exit === 0, 'SE2 --copy rc0', `exit=${r?.exit}`);
+      check(!out.includes('#k=') && !out.includes(canary), 'SE2 --copy stdout 零連結零 canary');
+      let clip = '';
+      try {
+        clip = fs.readFileSync(target, 'utf8');
+      } catch {
+        clip = '';
+      }
+      check(SEND_LINK_RE.test(clip), 'SE2 --copy 連結落剪貼簿面（樁 pbcopy 收完整連結）');
+    }
+
+    // ---- SE3 send --out（白名單檔 600；stdout 零連結）----
+    phase('SE3 send --out');
+    {
+      const outp = path.join(TMP.home, '.tacet-secret', 'send-e2e-out.txt');
+      const r = await runSend({ base, ttlDays: 3, stdinText: `out e2e ${canary}`, copy: false, out: outp, yes: true });
+      const out = (r.lines ?? []).join('\n');
+      check(r.exit === 0, 'SE3 --out rc0', `exit=${r.exit}`);
+      const st = fs.existsSync(outp) ? fs.statSync(outp) : null;
+      check(st !== null && (st.mode & 0o777) === 0o600, 'SE3 --out 檔 600', st ? `mode=${(st.mode & 0o777).toString(8)}` : 'absent');
+      const content = st ? fs.readFileSync(outp, 'utf8') : '';
+      check(SEND_LINK_RE.test(content), 'SE3 --out 內容＝連結');
+      check(!out.includes('#k=') && !out.includes(canary), 'SE3 --out stdout 零連結零 canary');
+    }
+
+    // ---- SE4 send 無 /dev/tty＝rc3（in-process 注入面；零 POST）----
+    {
+      const posts0 = stub.countPaths((p) => p === '/api/secrets');
+      const r = await runSend({ base, ttlDays: 1, stdinText: `notty e2e ${canary}`, copy: false, out: null, yes: false, ttyIO: null });
+      check(r.exit === 3, 'SE4 無 tty rc3', `exit=${r.exit}`);
+      check(stub.countPaths((p) => p === '/api/secrets') === posts0, 'SE4 rc3 零 POST');
+      check(!r.lines.join('\n').includes(canary) && !(r.stderr ?? []).join('\n').includes(canary), 'SE4 canary 零洩漏');
+    }
+
+    // ---- SE5 send TTY 錯答＝rc5（互動 stdin）----
+    phase('SE5 send TTY wrong answer');
+    {
+      const posts0 = stub.countPaths((p) => p === '/api/secrets');
+      pushAnswer('nope-not-yes');
+      const r = await runSend({ base, ttlDays: 1, stdinText: `wrong e2e ${canary}`, copy: false, out: null, yes: false });
+      check(r.exit === 5, 'SE5 錯答 rc5（中止）', `exit=${r.exit}`);
+      check(/已中止（未送出）/.test((r.stderr ?? []).join('\n')), 'SE5「已中止（未送出）」告知');
+      check(stub.countPaths((p) => p === '/api/secrets') === posts0, 'SE5 中止零 POST');
+      check(!r.lines.join('\n').includes(canary) && !(r.stderr ?? []).join('\n').includes(canary), 'SE5 canary 零洩漏');
+    }
+
+    // ---- SE6 send 429 限流面----
+    phase('SE6 send 429');
+    {
+      stub.secretsMode = 'limit429';
+      let r = null;
+      try {
+        r = await runSend({ base, ttlDays: 1, stdinText: `429 e2e ${canary}`, copy: false, out: null, yes: true });
+      } finally {
+        stub.secretsMode = 'ok';
+      }
+      const err = (r?.stderr ?? []).join('\n');
+      check(r !== null && r.exit === 1, 'SE6 429 rc1', `exit=${r?.exit}`);
+      check(err.includes('429') && err.includes('每分鐘 2') && err.includes('每日 20'), 'SE6 限流說明在場');
+      check(!err.includes(canary) && !(r?.lines ?? []).join('\n').includes(canary), 'SE6 canary 零洩漏');
+    }
+
+    // ---- SE7 send 用法錯面（子程序；離線——全拒於網路前）----
+    phase('SE7 send usage');
+    {
+      const r1 = child(['send', '--ttl', '2', '--yes'], { input: '' });
+      check(r1.status === 2 && /--ttl/.test(r1.stderr), 'SE7 --ttl 2 rc2（白名單 1/3/7）', `rc=${r1.status}`);
+      const r2 = child(['send', `PLAINTEXT-${canary}`], { input: '' });
+      check(r2.status === 2 && /位置參數/.test(r2.stderr), 'SE7 argv 明文 rc2（位置參數拒）', `rc=${r2.status}`);
+      check(!r2.stdout.includes(canary) && !r2.stderr.includes(canary), 'SE7 拒面 canary 零回顯');
+      const r3 = child(['send', '--json', '--yes'], { input: '' });
+      check(r3.status === 2, 'SE7 外來旗標 --json rc2', `rc=${r3.status}`);
+      const r4 = child(['send', '--help']);
+      check(r4.status === 0 && /send/.test(r4.stdout) && /--copy/.test(r4.stdout), 'SE7 send --help rc0＋usage（網路前攔截）', `rc=${r4.status}`);
+      const r5 = child(['send', '--file', 'nonexistent-x.dat', '--yes'], { input: '' });
+      check(r5.status === 4, 'SE7 --file 缺席 rc4（白名單面）', `rc=${r5.status}`);
+    }
   } finally {
     await stub.close();
   }
@@ -512,7 +636,7 @@ async function innerMain() {
     process.stderr.write(`E2E-CLI-FAIL（${failures.length}/${assertions} 失敗）\n`);
     process.exit(1);
   }
-  console.log(`E2E-CLI-OK（${assertions} 斷言；request/verify/submit/N3 毒化/白名單/真 TTY 確認全過）`);
+  console.log(`E2E-CLI-OK（${assertions} 斷言；request/verify/submit/send/N3 毒化/白名單/真 TTY 確認全過）`);
 }
 
 if (!process.env.E2E_UNDER_PTY) {

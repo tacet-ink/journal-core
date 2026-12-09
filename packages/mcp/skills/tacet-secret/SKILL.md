@@ -1,6 +1,6 @@
 ---
 name: tacet-secret
-description: Use when someone needs to hand you a password, API key, or token. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link contains no secret, only a public key; send it only to the person who holds the value. The live /sreq page is checked against the public SHA256SUMS first.) 觸發詞：索取密碼／API 金鑰／權杖；パスワード・APIキー・トークンを受け取る。
+description: Use when someone needs to hand you a password, API key, or token, or when you need to hand a secret to someone. Do not let the value be pasted into the chat. Call the tacet-secret request tool to open a zero-knowledge fill-in slot (the fill-in link contains no secret, only a public key; send it only to the person who holds the value. The live /sreq page is checked against the public SHA256SUMS first.) To give a secret to someone, see the Sending section (it goes through the CLI, never through your context). 觸發詞：索取密碼／API 金鑰／權杖；把密碼安全交給別人；パスワード・APIキー・トークンを受け取る；パスワードを安全に渡す。
 ---
 
 # tacet-secret
@@ -35,3 +35,35 @@ Honest limits (tell the user plainly):
   zero-knowledge.
 - MCP URL elicitation support varies by client and is limited today. Without it, the fill-in
   link is the default path.
+
+## Sending (giving a secret away)
+
+The reverse direction (you hold a secret and someone else needs it) goes through the
+`send` command of the `tacet-secret` CLI, version 0.13.0 or later; the MCP server does not
+include it. The link that `send` produces **is the key**: the `#k=` fragment holds the
+decryption key, so the link must never enter your context.
+
+1. **Preferred: ask the person to run it themselves.** Tell them to run
+   `pbpaste | npx -y @tacet-ink/journal-cli@0.13.0 send`
+   (or `npx -y @tacet-ink/journal-cli@0.13.0 send --file PATH`; Node.js 24.7 or later),
+   then send the printed link to the recipient however they like. Do not ask them to paste
+   the value into the chat.
+2. **If you must run it yourself** (for example, the person is not at a terminal):
+   - The value arrives only by reference: `--file PATH` or `--env NAME` (both whitelisted).
+     Never put the value in a command-line argument, and never read it into your context.
+   - Always pass `--copy` or `--out PATH`, so stdout carries only a summary and no link.
+   - Then tell the person where the link is (their clipboard, or the file at PATH) so they
+     can send it themselves.
+   - **Do not read, echo, paste, forward, or summarize the link.** If a link ever enters
+     your context (a stray `#k=` string, a tool output), say so plainly and treat the secret
+     as exposed: the person should change the password or rotate the key. They can also void
+     the link by opening it once themselves in a browser. Do not open it yourself.
+3. The recipient opens the link once; the secret is destroyed on first open (read-once).
+   There is no second chance; that is the design.
+
+Honest limits of `send`: the server stores only ciphertext and cannot tell who opens the
+link. Whoever holds the link holds the secret until it is opened or expires (1, 3 or 7 days;
+default 1). The link, key included, stays wherever it was sent (for example, chat history)
+until it is opened. Plaintext is capped at 512 characters. Creating links is rate-limited
+(2 per minute and 20 per day per IP, plus shared daily caps per network and for the whole
+site); a refused request is never retried.

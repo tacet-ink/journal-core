@@ -6,11 +6,13 @@
  *   request  — 主路徑：開 slot＋N3 先驗證＋把填寫連結交給人（取件連結只落檔）
  *   verify   — 人可自跑：/secret＋/sreq 對公開 repo SHA256SUMS（四方帳）
  *   submit   — 預設關：人在 TTY 確認才投遞（非 TTY 零 API）
+ *   send     — 本機明文→一次性祕密連結：stdin/--file/--env 三輸入（argv 明文一律拒）、
+ *              jr5s 本機加密上傳（金鑰只在 fragment）；--copy/--out 模式 stdout 零連結
  *   verify-site — 任何人可自跑：公開部署紀錄最新一筆 manifest 對 live 站逐檔 sha256＋CSP
  *   --self-test — core 0.11.0 向量自檢（可選）
  *
  * exit code：0 ok；1 執行失敗（N3 不符／API 錯／verify MISMATCH）；2 用法錯；
- *            3 submit 非 TTY 拒；4 參照／白名單拒；5 確認中止。
+ *            3 非 TTY 拒（submit/send）；4 參照／白名單拒；5 確認中止（submit/send）。
  *   verify-site 例外（自訂面）：0 全符；1 不符（含帳鏈破／更正紀錄／帳面形不合法）；
  *            2 網路／取得錯——用法錯沿用全域 2。
  *
@@ -21,6 +23,7 @@
 import { DEFAULT_BASE_URL, DEFAULT_SUMS_URL } from './n3.ts';
 import { TTL_CHOICES, runRequest, type TtlChoice } from './request.ts';
 import { runSelfTest } from './selftest.ts';
+import { checkSendInvocation, runSend, SEND_TTL_DAYS, SEND_TTL_DEFAULT } from './send.ts';
 import { runSubmit } from './submit.ts';
 import { runVerify } from './verify.ts';
 import { DEFAULT_LOG_URL, runVerifySite } from './site.ts';
@@ -46,6 +49,15 @@ const USAGE = `tacet-secret — tacet.ink 索取祕密本機 CLI（加密全部�
   tacet-secret submit <fill-link> <env:NAME|file:PATH>
                        [--base URL] [--confirm-input <slot_id>] [--allow-non-tty]
       預設關：非 TTY 直接拒（exit 3，零 API）；TTY 需輸入 slot 編號確認。
+
+  tacet-secret send [--ttl 1|3|7] [--file PATH] [--env NAME] [--copy] [--out PATH]
+                    [--base URL] [--yes]
+      本機明文→一次性祕密連結（/secret 同構）：輸入只收 stdin 管線或 --file/--env 白名單
+      參照（argv 明文一律拒）；jr5s 本機加密上傳，金鑰只在連結 fragment（#k=）、伺服器只收
+      密文與 locator。預設 stdout 印連結（人用，例如 | pbcopy）；--copy 寫系統剪貼簿、
+      --out 寫白名單檔（600）——二者 stdout 只摘要、零連結。無 /dev/tty 需 --yes（否則
+      exit 3）。>512 字＝報錯附字數、不送出；429＝限流說明（每 IP 每分鐘 2、每日 20）。
+      --ttl 1/3/7 預設 1（網頁預設 7）；短連結 s.tacet.ink 失敗＝靜默退回正典連結。
 
   tacet-secret verify-site [--url URL] [--log URL] [--json]
       公開部署紀錄（deploy-log 帳本最後一行）的 manifest 對 live 站逐檔比對 sha256
@@ -73,6 +85,10 @@ interface ParsedOpts {
   allowNonTty?: boolean;
   url?: string;
   log?: string;
+  file?: string;
+  env?: string;
+  copy?: boolean;
+  yes?: boolean;
   positional: string[];
 }
 
@@ -113,6 +129,20 @@ export function parseArgs(args: string[]): ParsedOpts | null {
       if (!t) return null;
       o.out = t[0];
       i = t[1] - 1;
+    } else if (a === '--file') {
+      const t = take(i, a);
+      if (!t) return null;
+      o.file = t[0];
+      i = t[1] - 1;
+    } else if (a === '--env') {
+      const t = take(i, a);
+      if (!t) return null;
+      o.env = t[0];
+      i = t[1] - 1;
+    } else if (a === '--copy') {
+      o.copy = true;
+    } else if (a === '--yes') {
+      o.yes = true;
     } else if (a === '--confirm-input') {
       const t = take(i, a);
       if (!t) return null;
@@ -225,6 +255,39 @@ async function main(): Promise<number> {
   }
   const base = checkBase(o.base);
   const sums = o.sums ?? DEFAULT_SUMS_URL;
+
+  if (args[0] === 'send') {
+    // send：argv 明文一律拒（位置參數＝用法錯）；只收 send 自家旗標（外來旗標＝rc2）
+    const invErr = checkSendInvocation(o.positional);
+    if (invErr) {
+      process.stderr.write(invErr + '\n');
+      return EXIT_USAGE;
+    }
+    const foreign =
+      o.sums !== undefined || o.annual || o.annualToken !== undefined ||
+      o.confirmInput !== undefined || o.allowNonTty || o.json;
+    if (foreign) {
+      process.stderr.write('send 只收 --base/--ttl/--file/--env/--copy/--out/--yes（tacet-secret --help）\n');
+      return EXIT_USAGE;
+    }
+    const ttlRaw = o.ttl ?? String(SEND_TTL_DEFAULT);
+    if (!SEND_TTL_DAYS.includes(Number(ttlRaw))) {
+      process.stderr.write(`--ttl 需 ${SEND_TTL_DAYS.join('/')}（實得 ${ttlRaw}）\n`);
+      return EXIT_USAGE;
+    }
+    const r = await runSend({
+      base,
+      ttlDays: Number(ttlRaw),
+      fileArg: o.file ?? null,
+      envArg: o.env ?? null,
+      copy: !!o.copy,
+      out: o.out ?? null,
+      yes: !!o.yes,
+    });
+    for (const line of r.stderr ?? []) process.stderr.write(line + '\n');
+    for (const line of r.lines) process.stdout.write(line + '\n');
+    return r.exit;
+  }
 
   if (args[0] === 'request') {
     const ttl = (o.ttl ?? '7d') as TtlChoice;

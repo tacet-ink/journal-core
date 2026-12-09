@@ -336,6 +336,11 @@ async function main(): Promise<void> {
   secOpen(7, '毒化牙（designated-RED）');
   const checksDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-gate-checks-'));
   const SRC = (rel: string) => path.join(PKG, 'src', rel);
+  // cli dist 解析面（cli 0.13.0 版鎖後 mcp dep ^0.12.x 不含 workspace 版——預期行為：
+  // MCP 面不含 send；npm ci 把 registry 版嵌套進 packages/mcp/node_modules；request-tool.ts
+  // 的包名 import 恆隨解析落地）。牙隨解析面：workspace symlink 形與嵌套 registry 形都打中
+  // 執行期真檔（createRequire 錨本包＝與 request-tool.ts 同一解析演算法）。
+  const CLI_REFS = REQ.resolve('@tacet-ink/journal-cli/dist/refs.js');
   const TOOTH1_POISON_ANCHOR = 'if (false) await n3Gate(base, sums);';
   const TOOTH2_POISON_ANCHOR = 'if (false && !allowed) {';
   const TOOTH3_POISON_ANCHOR = 'if (false && !ctEqual(expectedMac, token.slice(dot + 1)))';
@@ -384,10 +389,10 @@ console.error('TOOTH1-ENV-FAIL（不變量破但毒化錨不在場——環境�
 process.exit(1);
 `;
 
-  // P2：env 白名單守衛移除（cli dist/refs.js＝運行時路徑）→ 越界 env「通過」（pristine：
-  // 越界 env 參照必拒＋零 API；值不入 API body）。out 路徑面是雙層守衛（resolveOutPath
-  // 預核＋writeRetrieveBundle 複驗，R3b 既有）——單摘被次層接住（記憶雙毒化
-  // 母型），故牙打單層且值攔截面。毒化落點＝dist（mcp import 的是 cli dist 運行時面）。
+  // P2：env 白名單守衛移除（cli dist/refs.js＝運行時解析面，見上 CLI_REFS）→ 越界 env
+  // 「通過」（pristine：越界 env 參照必拒＋零 API；值不入 API body）。out 路徑面是雙層守衛
+  // （resolveOutPath 預核＋writeRetrieveBundle 複驗，R3b 既有）——單摘被次層接住（記憶雙毒化
+  // 母型），故牙打單層且值攔截面。毒化落點＝執行期實際解析到的 dist（執行時面）。
   const TOOTH2_CHECK = `
 import fs from 'node:fs';
 import os from 'node:os';
@@ -396,7 +401,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const REQ = createRequire(import.meta.url);
 const MCPPKG = ${JSON.stringify(PKG)};
-const REFS = ${JSON.stringify(path.join(PKG, '..', 'cli', 'dist', 'refs.js'))};
+const REFS = ${JSON.stringify(CLI_REFS)};
 const { SreqStub } = REQ(${JSON.stringify(path.join(PKG, '..', 'cli', 'scripts', 'lib', 'devstack-stub.cjs'))});
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-tooth2-home-'));
 process.env.HOME = HOME;
@@ -534,7 +539,7 @@ process.exit(1);
   );
   await tooth(
     2,
-    path.join(PKG, '..', 'cli', 'dist', 'refs.js'),
+    CLI_REFS,
     'if (!allowed) {',
     'if (false && !allowed) {',
     12,

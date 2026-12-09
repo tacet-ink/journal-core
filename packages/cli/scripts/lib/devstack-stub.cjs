@@ -7,6 +7,8 @@
  *   POST /api/sreq/fill?s=   → write-once 填內容（ciphertext 形檢；404 三因不可區分）
  *   GET  /api/sreq/<id>?t=   → burn 取件（token 單用；過期 410；已燒 404）
  *   GET  /api/sreq/status?s= → 狀態（filled/pending；404/410）
+ *   POST /api/secrets?s=     → 建立一次性祕密（query s 32hex 形檢＋body ttl_days 1..7；重複 409）
+ *   GET  /api/secrets/<id>   → 讀即焚（hit→200 {ciphertext,exp} 並刪；miss 404；過期 410）
  *
  * 請求日誌（method＋path）公開給 probe 做斷言（N3 先於 API、fill 零重試、token 單用等）。
  *
@@ -89,6 +91,17 @@ class SreqStub {
     this.fillUrlMode = fillUrlMode;
     this.slots = new Map(); // slotId -> slot
     this.reqLog = []; // {method, path}
+    // ── /api/secrets 面（send 段；與 prod 同構：建立＋讀即焚）──
+    // POST /api/secrets?s=<32hex>：query s 驗形＋body {ciphertext,ttl_days}（ttl 整數 1..7）；
+    //   重複 id＝409；secretsMode='limit429'→429（含 X-RateLimit-* 頭）、'badshape'→400。
+    // GET /api/secrets/<id>：hit→200 {ciphertext,exp} 並刪（讀即焚）；miss＝404；
+    //   secrets404/secretsExpired＝強制錯面開關（測試用）。
+    // secretsLog：{url, queryKeys, bodyKeys, status}——金鑰不得現身在 query/body 鍵面。
+    this.secrets = new Map(); // id -> {ciphertext, ttlDays, exp}
+    this.secretsLog = [];
+    this.secretsMode = 'ok'; // ok | limit429 | badshape
+    this.secrets404 = false;
+    this.secretsExpired = false;
     this.server = http.createServer((req, res) => {
       this.reqLog.push({ method: req.method, path: req.url.split('?')[0] });
       this.handle(req, res).catch((e) => {
@@ -242,6 +255,70 @@ class SreqStub {
       }
       slot.taken = true;
       return json(200, { ciphertext: slot.ciphertext, written_at: slot.writtenAt, conf_code: confCodeOf(slot.ephPub, slot.nonce) });
+    }
+
+    // POST /api/secrets?s=<32hex> — 建立一次性祕密（與 backend/src/routes/secrets.ts 同構面）
+    if (m === 'POST' && u.pathname === '/api/secrets') {
+      const rawBody = await readBody();
+      let body = {};
+      try {
+        body = JSON.parse(rawBody || '{}');
+      } catch {
+        body = {};
+      }
+      const s = u.searchParams.get('s');
+      const validId = typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
+      this.secretsLog.push({
+        url: req.url,
+        queryKeys: [...u.searchParams.keys()],
+        bodyKeys: Object.keys(body),
+        status: 0,
+      });
+      const entry = this.secretsLog[this.secretsLog.length - 1];
+      if (this.secretsMode === 'limit429') {
+        entry.status = 429;
+        res.writeHead(429, {
+          'content-type': 'application/json',
+          'x-ratelimit-limit': '2',
+          'x-ratelimit-remaining': '0',
+          'retry-after': '60',
+        });
+        return res.end(JSON.stringify({ error: 'rate_limited' }));
+      }
+      if (!validId || this.secretsMode === 'badshape') {
+        entry.status = 400;
+        return json(400, { error: 's 形不符（32 hex）' });
+      }
+      const ct = typeof body.ciphertext === 'string' ? body.ciphertext : '';
+      const ttl = body.ttl_days;
+      if (!ct || !Number.isInteger(ttl) || ttl < 1 || ttl > 7) {
+        entry.status = 400;
+        return json(400, { error: 'ciphertext/ttl_days 形不符' });
+      }
+      if (this.secrets.has(s)) {
+        entry.status = 409;
+        return json(409, { error: '已存在' });
+      }
+      const exp = Math.floor(Date.now() / 1000) + ttl * 86400;
+      this.secrets.set(s, { ciphertext: ct, ttlDays: ttl, exp });
+      entry.status = 200;
+      return json(200, { ok: true, id: s, exp });
+    }
+
+    // GET /api/secrets/<id> — 讀即焚（hit→200 並刪；miss 404；secretsExpired 410）
+    const sm = /^\/api\/secrets\/([^/]+)$/.exec(u.pathname);
+    if (m === 'GET' && sm) {
+      const id = decodeURIComponent(sm[1]);
+      if (this.secrets404) return json(404, { error: '不存在' });
+      if (this.secretsExpired) return json(410, { error: '已過期' });
+      const rec = this.secrets.get(id);
+      if (!rec) return json(404, { error: '不存在' });
+      if (rec.exp <= Math.floor(Date.now() / 1000)) {
+        this.secrets.delete(id);
+        return json(410, { error: '已過期' });
+      }
+      this.secrets.delete(id); // 讀即焚
+      return json(200, { ciphertext: rec.ciphertext, exp: rec.exp });
     }
 
     json(404, { error: 'not found' });

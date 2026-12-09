@@ -17,7 +17,7 @@ Live demo: [tacet.ink/secret](https://tacet.ink/secret), a read-once, zero-accou
 | Package | What it is | npm |
 | --- | --- | --- |
 | `@tacet-ink/journal-core` | The zero-knowledge journaling core itself: E2E encryption, passphrase-as-identity auth, transport and rate-limiting primitives. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-core) |
-| `@tacet-ink/journal-cli` | The `tacet-secret` CLI: lets an agent ask a person for a password, API key, or token through a one-time link instead of the chat (request, verify, verify-site, submit). | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
+| `@tacet-ink/journal-cli` | The `tacet-secret` CLI: lets an agent ask a person for a password, API key, or token through a one-time link instead of the chat (request, verify, verify-site, submit, send). | [npm](https://www.npmjs.com/package/@tacet-ink/journal-cli) |
 | `@tacet-ink/journal-mcp` | The `tacet-mcp` stdio MCP server (MCP name `tacet-secret`) for the same zero-knowledge flow. | [npm](https://www.npmjs.com/package/@tacet-ink/journal-mcp) |
 
 ## Quick start
