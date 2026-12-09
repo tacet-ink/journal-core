@@ -57,7 +57,7 @@ export async function canonicalDigest(v: unknown): Promise<string> {
 
 /** HMAC-SHA256(key≤64B, msg)：H(K'⊕opad ‖ H(K'⊕ipad ‖ m))；H＝core sha256Hex */
 async function hmacSha256Hex(key: Uint8Array, msg: string): Promise<string> {
-  if (key.length > BLOCK) throw new Error('hmac key > block（不應發生：本鍵恆 32B）');
+  if (key.length > BLOCK) throw new Error('hmac key > block (should never happen: this key is always 32B)');
   const ipad = Buffer.alloc(BLOCK, 0x36);
   const opad = Buffer.alloc(BLOCK, 0x5c);
   for (let i = 0; i < key.length; i++) {
@@ -78,7 +78,7 @@ function loadOrCreateKey(): Uint8Array {
   if (fs.existsSync(p)) {
     const b = fs.readFileSync(p);
     if (b.length !== 32) {
-      throw new Error(`mcp-state.key 形態錯（${b.length}B，預期 32B）——刪除 ${p} 重試`);
+      throw new Error(`mcp-state.key is malformed (${b.length}B, expected 32B); delete ${p} and retry`);
     }
     return new Uint8Array(b);
   }

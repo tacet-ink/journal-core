@@ -88,7 +88,7 @@ export class McpSession {
         : {};
     if (msg.id === undefined || msg.id === null || typeof msg.id === 'object') {
       // 通知：MUST NOT 回應
-      this.onLog?.(`notification ${msg.method}（零回應；本 server 請求為單次 fetch 鏈，無可中斷長工作）`);
+      this.onLog?.(`notification ${msg.method} (no response; this server's requests are single fetch chains, with no interruptible long-running work)`);
       return null;
     }
     const id = msg.id as number | string;
@@ -189,7 +189,7 @@ export class McpSession {
     const negotiated = (LEGACY_VERSIONS as readonly string[]).includes(pv) ? pv : LEGACY_LATEST;
     this.legacyMode = true;
     this.legacyVersion = negotiated;
-    this.onLog?.(`legacy 會話建立（protocolVersion=${negotiated}）`);
+    this.onLog?.(`legacy session established (protocolVersion=${negotiated})`);
     return {
       protocolVersion: negotiated,
       capabilities: SERVER_CAPABILITIES,
