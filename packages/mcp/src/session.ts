@@ -183,7 +183,7 @@ export class McpSession {
     if (pv === PROTO_MODERN) {
       throw new ProtocolError(
         ERR_INVALID_PARAMS,
-        `${PROTO_MODERN} uses the stateless flow (per-request _meta or server/discover); initialize has legacy semantics only`,
+        `${PROTO_MODERN} uses the stateless flow (per-request _meta or server/discover); initialize is for legacy clients only`,
       );
     }
     const negotiated = (LEGACY_VERSIONS as readonly string[]).includes(pv) ? pv : LEGACY_LATEST;

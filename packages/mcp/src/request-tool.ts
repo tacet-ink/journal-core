@@ -83,10 +83,10 @@ function baseFrom(args: Record<string, unknown>): string {
 /** 交付文本共用的 tail（fill 連結＋bundle 路徑＋R1 邊界提醒） */
 function deliveryTail(st: StatePayload): string {
   return [
-    'Fill-in link (carries only the public key; safe to paste to the other party):',
+    'Fill-in link (it carries only the slot id and a public key, so it is safe to send to the person who will fill it in):',
     st.fill_link,
-    `Retrieve link written to ${st.out_path} (chmod 600; carries the private key and token; do not paste it into the chat)`,
-    'Reminder: anyone who gets the fill-in link can fill it in first; send it only to someone you have verified (R1 W1/C1 boundary).',
+    `Retrieve link written to ${st.out_path} (chmod 600; it carries the private key and the retrieve token, so never paste it into the chat)`,
+    'Reminder: whoever has the fill-in link can fill it in first, so send it only to the person who should fill it in.',
   ].join('\n');
 }
 
@@ -109,31 +109,31 @@ async function handleRetry(
   retry: RetryInfo,
 ): Promise<RequestOutcome> {
   if (!retry.requestState) {
-    return fail('retry is missing requestState; this server does not process unidentifiable state; please send a new request');
+    return fail('retry is missing requestState. This server only continues a request it can identify; send a new request.');
   }
   let expected: string;
   try {
     expected = await canonicalDigest({ name: 'request', arguments: args });
   } catch {
-    return fail('retry arguments cannot be digested (malformed); please send a new request');
+    return fail('retry arguments could not be processed (malformed); send a new request.');
   }
   const v = await verifyState(retry.requestState, expected);
   if (!v.ok) {
     const labels: Record<string, string> = {
       format: 'malformed',
-      mac: 'integrity (HMAC) mismatch',
-      expired: `expired (TTL ${Math.round(STATE_TTL_MS / 60000)} minutes)`,
+      mac: 'integrity check (HMAC) failed',
+      expired: `expired (valid for ${Math.round(STATE_TTL_MS / 60000)} minutes)`,
       principal: 'principal mismatch',
       digest: 'retry arguments differ from the original request (digest mismatch)',
     };
     return fail(
-      `requestState verification failed (${labels[v.reason] ?? v.reason}); this server does not process unverified state; please send a new request`,
+      `requestState verification failed (${labels[v.reason] ?? v.reason}). This server only continues a request it can verify; send a new request.`,
     );
   }
   const st = v.payload;
   const resp = retry.inputResponses ? retry.inputResponses['fill'] : undefined;
   if (!resp || typeof resp.action !== 'string') {
-    return fail('retry is missing inputResponses.fill (the client elicitation response)');
+    return fail('retry is missing inputResponses.fill (the client\'s elicitation response)');
   }
   if (resp.action === 'decline' || resp.action === 'cancel') {
     const word = resp.action === 'decline' ? 'declined' : 'cancelled';
@@ -141,7 +141,7 @@ async function handleRetry(
       kind: 'result',
       isError: false,
       text:
-        `The client did not open the fill-in page (user ${word}); falling back to the paste-link main path (the link carries only the public key and can be handed to the other party):\n` +
+        `The client did not open the fill-in page (the user ${word}). Send the fill-in link below to the other person yourself:\n` +
         `slot ${st.slot_id} (tier ${st.tier}, expires ${new Date(st.exp).toISOString()})\n` +
         deliveryTail(st),
     };
@@ -151,13 +151,13 @@ async function handleRetry(
       kind: 'result',
       isError: false,
       text:
-        'The fill-in page was opened by the client (user accepted; MCP URL elicitation enhanced surface). Next steps:\n' +
-        `1. Hand the fill-in link to someone you have verified (carries only the public key; safe to paste in ordinary chat):\n${st.fill_link}\n` +
-        `2. After they finish, retrieve via the retrieve link (written to ${st.out_path} (600); carries the private key and token; do not paste it into the chat)\n` +
-        '3. Check the site state with the verify tool (SHA256SUMS four-way ledger)',
+        'The client opened the fill-in page (the user accepted). Next steps:\n' +
+        `1. Send the fill-in link to the person who should fill it in (it carries only the slot id and a public key, so ordinary chat is fine):\n${st.fill_link}\n` +
+        `2. When they are done, retrieve the secret with the retrieve link written to ${st.out_path} (chmod 600; it carries the private key and the retrieve token, so never paste it into the chat)\n` +
+        '3. To check the site, use the verify tool (it compares the live pages with the public SHA256SUMS)',
     };
   }
-  return fail(`unrecognized response action: ${String(resp.action)} (expected accept/decline/cancel)`);
+  return fail(`unrecognized response action: ${String(resp.action)} (expected accept, decline or cancel)`);
 }
 
 async function handleFresh(
@@ -178,12 +178,12 @@ async function handleFresh(
   let annualToken: string | null = null;
   if (tier === 'annual') {
     if (typeof args.annual_token_ref !== 'string' || args.annual_token_ref.length === 0) {
-      return fail('the annual tier requires annual_token_ref (env:NAME or file:PATH reference; the value never enters this chat)');
+      return fail('the annual tier requires annual_token_ref (an env:NAME or file:PATH reference; the token value never enters this chat)');
     }
     const ref = parseRef(args.annual_token_ref);
     if (!ref) {
       return fail(
-        `annual_token_ref must be an env:NAME or file:PATH reference (the value never enters this chat): ${args.annual_token_ref}`,
+        'annual_token_ref must be an env:NAME or file:PATH reference. The value passed is not shown here; never put the token itself in this field.',
       );
     }
     try {
@@ -202,18 +202,18 @@ async function handleFresh(
   const n3: N3Result = await n3Gate(base, sums);
   if (!n3.match) {
     const lines = [
-      'N3 stop: the /sreq page does not match the public repo SHA256SUMS (or could not be fetched); hands out no link, opens no slot.',
+      'Page check stopped: the live /sreq page does not match the public repo\'s SHA256SUMS (or could not be fetched). No link was handed out and no slot was opened.',
       `  live:   ${n3.url}`,
     ];
     if (n3.liveSha) lines.push(`  live sha256:   ${n3.liveSha}`);
     if (n3.sumsSha) lines.push(`  sums sha256:   ${n3.sumsSha}`);
-    lines.push(`  reason: ${n3.reason} — ${n3.detail}`);
-    lines.push('  Trust anchor: the GitHub hosting the public repo; this stop is the N3 defense working as designed.');
+    lines.push(`  reason: ${n3.reason} (${n3.detail})`);
+    lines.push('  Trust anchor: the public repo on GitHub. This stop means the page check is working as designed.');
     return fail(lines.join('\n'));
   }
   const n3Line = n3.liveSha
-    ? `N3 ok: /sreq sha256 matches SHA256SUMS (${n3.liveSha.slice(0, 12)}…)`
-    : 'N3 ok: /sreq sha256 matches SHA256SUMS';
+    ? `Page check ok: /sreq sha256 matches SHA256SUMS (${n3.liveSha.slice(0, 12)}…)`
+    : 'Page check ok: /sreq sha256 matches SHA256SUMS';
 
   // ttl（同 CLI 語義：14d 需 annual）
   const ttl = (typeof args.ttl === 'string' && args.ttl.length > 0 ? args.ttl : '7d') as TtlChoice;
@@ -282,7 +282,7 @@ async function handleFresh(
   ];
   for (const [k, f] of need) {
     if (!f(slot[k])) {
-      return fail(`server response shape mismatch (${k} missing or wrong); honest stop (no link assembled).`);
+      return fail(`server response shape mismatch (${k} missing or invalid); stopped without building a link.`);
     }
   }
   // 連結核驗＋組裝（cli verifySreqSlotLinks 單一真源）：origin＝N3 實抓 origin；
@@ -290,7 +290,7 @@ async function handleFresh(
   const origin = new URL(n3.url).origin;
   const chk = verifySreqSlotLinks(origin, slot as unknown as SreqSlotLike, pubJwk, privJwk);
   if (!chk.ok) {
-    return fail(`server response URL field is not canonical (${chk.reason}); honest stop (no link assembled).`);
+    return fail(`server response URL field is not in canonical form (${chk.reason}); stopped without building a link.`);
   }
   const fillLink = chk.fillLink;
   const retrieveLink = chk.retrieveLink;
@@ -307,7 +307,7 @@ async function handleFresh(
     opened_at: Date.now(),
     slot_nonce: slotNonce,
     retrieve_link: retrieveLink,
-    note: 'retrieve_link carries the A-side private key (fragment #k=) and the retrieve token (&t=); for local retrieval only; do not paste it into the chat.',
+    note: 'retrieve_link carries your private key (fragment #k=) and the retrieve token (&t=). Use it only for local retrieval; never paste it into the chat.',
   };
   let outPath: string;
   try {
@@ -343,8 +343,8 @@ async function handleFresh(
           params: {
             mode: 'url',
             message:
-              'Open this fill-in link to fill in the secret. The link carries only the public key (safe); the content never passes through this chat or this server. ' +
-              'You may close the page once it is filled in; the agent retrieves only after you confirm.',
+              'Open this fill-in link to enter the secret. The link carries only the slot id and a public key; what you type there does not pass through this chat or this MCP server. ' +
+              'You can close the page once you have filled it in; the agent retrieves the secret only after you confirm.',
             url: fillLink,
           },
         },

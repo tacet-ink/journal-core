@@ -228,7 +228,7 @@ async function innerMain() {
     check(
       r?.result?.resultType === 'complete' &&
         r.result.isError === false &&
-        /opened by the client/.test(text) &&
+        /The client opened the fill-in page/.test(text) &&
         text.includes(String(fillA)) &&
         text.includes(String(outA)),
       'A3 accept 重試 → 最終結果（開頁＋連結＋bundle 路徑）',
@@ -247,7 +247,7 @@ async function innerMain() {
     const text = r2?.result?.content?.[0]?.text ?? '';
     check(
       r2?.result?.isError === false &&
-        /paste-link main path/.test(text) &&
+        /Send the fill-in link below/.test(text) &&
         FILL_RE.test(text) &&
         /written to/.test(text),
       'A4 decline 重試 → 降級貼連結主路徑（連結＋已寫入）',
@@ -292,7 +292,7 @@ async function innerMain() {
     transcript.push(JSON.stringify(r));
     const text = r?.result?.content?.[0]?.text ?? '';
     check(
-      r?.result?.isError === true && /N3 stop/.test(text) && /hands out no link/.test(text) && !/\/sreq\/\?s=/.test(text),
+      r?.result?.isError === true && /Page check stopped/.test(text) && /No link was handed out/.test(text) && !/\/sreq\/\?s=/.test(text),
       'A7 N3 毒化 → 停止交付＋零連結（零 /sreq/?s=）',
       text,
     );
@@ -631,7 +631,7 @@ async function innerMain() {
       params: { name: 'request', arguments: { base: 'http://127.0.0.1:1', sums: SUMS_FILE }, _meta: MODERN({}) },
     });
     const t10 = n3stop?.result?.content?.[0]?.text ?? '';
-    check(n3stop?.result?.isError === true && /N3 stop/.test(t10), 'B10 child N3 停止（127.0.0.1:1 拒連面；零掛死）', t10.slice(0, 120));
+    check(n3stop?.result?.isError === true && /Page check stopped/.test(t10), 'B10 child N3 停止（127.0.0.1:1 拒連面；零掛死）', t10.slice(0, 120));
     check(
       childLines.every((l) => {
         try {

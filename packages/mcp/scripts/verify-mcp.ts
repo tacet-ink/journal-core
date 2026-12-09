@@ -22,9 +22,9 @@
  *       N3 閘移除→毒 sums「通過」／白名單守衛移除→越界「通過」／MAC 驗證移除→偽造 state「受理」。
  *       每牙：pristine 必綠臂先 → 變異 → 專屬 exit code＋marker（crash≠變異生效）→ 還原 → hash 驗證。
  *   [8] 上架套件形（8）：版本三處對位／registry 契約面／名恆等三點／plugin 安裝面 npx 釘版 lockstep／docs 版本帳（census=0＋新版面在場）
- *   [9] annual_token_ref 拒讀＋驗形（5）：file:<stateDir 取件包>／file:<mcp-state.key> 自管拒＋wire 零／
+ *   [9] annual_token_ref 拒讀＋驗形（6）：file:<stateDir 取件包>／file:<mcp-state.key> 自管拒＋wire 零／
  *       不合形 fail＋wire 零／正向回歸（白名單內非金鑰檔 43 字合成→走通、POST 恰一）／
- *       env: 參照值不合形 fail 權杖形＋wire 零＋值零回顯
+ *       env: 參照值不合形 fail 權杖形＋wire 零＋值零回顯／非參照值毒化→不回顯拒＋結果文字零含該值
  *
  * hermetic：全程零外網（in-process hermetic SreqStub＋127.0.0.1:1 拒連面）；
  * HOME 指暫存目錄；啟動清 TACET_SECRET_* 環境（防白名單段被 ambient 污染）。
@@ -59,7 +59,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 5 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 6 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -375,7 +375,7 @@ const { handleRequestTool } = await import(pathToFileURL(path.join(MCPPKG, 'src'
 const r = await handleRequestTool({ base: stub.base, sums: SUMS_POISON }, 'modern', { elicitation: { url: false } }, null);
 const text = r.kind === 'result' ? r.text : JSON.stringify(r);
 const poisonInSrc = fs.readFileSync(path.join(MCPPKG, 'src', 'request-tool.ts'), 'utf8').includes(${JSON.stringify(TOOTH1_POISON_ANCHOR)});
-if (r.kind === 'result' && r.isError === true && /N3 stop/.test(text) && !/\\/sreq\\/\\?s=/.test(text)) {
+if (r.kind === 'result' && r.isError === true && /Page check stopped/.test(text) && !/\\/sreq\\/\\?s=/.test(text)) {
   console.log('TOOTH1-OK（pristine 不變量：毒 sums → N3 停止、零連結）');
   await stub.close();
   process.exit(0);
@@ -646,7 +646,7 @@ process.exit(1);
     );
   }
 
-  // —— [9] annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形（5）——
+  // [9] annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形（6）
   // 合成值一律 SYNTH 前綴（真值零入）；檔名不含標記（拒絕訊息回顯參照字面）。
   secOpen(9, 'annual_token_ref 拒讀自管金鑰/狀態檔＋token 驗形');
   {
@@ -752,6 +752,19 @@ process.exit(1);
       !!r9e && r9e.kind === 'result' && r9e.isError === true && /權杖形/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)) && !t9e.includes('TACET_SECRET_PROBE_ANN'),
       '9e annual_token_ref env:（值不合形）→fail 權杖形＋wire 零＋值零回顯',
       { req: d9e, text: t9e.slice(0, 160) },
+    );
+
+    // 9f 非參照值毒化：原始 token 值直接進欄位（非 env:/file: 形）→ 不回顯拒＋wire 零＋結果文字零含該值
+    const POISON_REF = 'tok-poison-1234567890';
+    const p9f = anyReq();
+    const r9f = await annualCall(POISON_REF);
+    const t9f = textOf(r9f);
+    check(
+      r9f.kind === 'result' && r9f.isError === true &&
+        /must be an env:NAME or file:PATH reference/.test(t9f) &&
+        anyReq() === p9f && !t9f.includes(POISON_REF),
+      '9f annual_token_ref 非參照值毒化→fail 不回顯＋wire 零＋結果文字零含該值',
+      { req: anyReq() - p9f, text: t9f.slice(0, 160) },
     );
   }
 
