@@ -32,7 +32,7 @@ export const META_CLIENT_INFO = 'io.modelcontextprotocol/clientInfo';
 export const META_SERVER_INFO = 'io.modelcontextprotocol/serverInfo';
 
 /** serverInfo（self-reported；供展示/日誌，非安全判定依據——spec 明訂） */
-export const SERVER_INFO = Object.freeze({ name: 'tacet-secret', version: '0.11.7' });
+export const SERVER_INFO = Object.freeze({ name: 'tacet-secret', version: '0.11.8' });
 
 export const SERVER_CAPABILITIES = Object.freeze({ tools: { listChanged: false } });
 

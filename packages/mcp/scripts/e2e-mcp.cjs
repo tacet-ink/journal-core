@@ -306,7 +306,7 @@ async function innerMain() {
     const r = await modernReq(sA, 'tools/call', { name: 'request', arguments: { base, sums: SUMS_FILE, out: outside } }, {});
     transcript.push(JSON.stringify(r));
     const text = r?.result?.content?.[0]?.text ?? '';
-    check(r?.result?.isError === true && /不在白名單/.test(text), 'A8 out 越界 → 白名單拒', text);
+    check(r?.result?.isError === true && /not whitelisted/.test(text), 'A8 out 越界 → 白名單拒', text);
     check(stub.countPaths((p) => p === '/api/sreq') === 0, 'A8 拒絕零 API（fail-early）');
     check(!fs.existsSync(outside), 'A8 越界路徑零落盤');
   }
@@ -324,7 +324,7 @@ async function innerMain() {
     const text = r?.result?.content?.[0]?.text ?? '';
     check(
       r?.result?.isError === true &&
-        /不在白名單/.test(text) &&
+        /not whitelisted/.test(text) &&
         !text.includes('RAW-VALUE-SHOULD-NOT-PASS'),
       'A9 env 越界 → 白名單拒＋值零洩露',
       text,
@@ -460,7 +460,7 @@ async function innerMain() {
     const posts = stubW.countPaths((p) => p === '/api/sreq');
     await stubW.close();
     check(
-      r?.result?.isError === true && /公鑰/.test(text) && !/\/sreq\/\?s=/.test(text),
+      r?.result?.isError === true && /public key/.test(text) && !/\/sreq\/\?s=/.test(text),
       'A16 wrong-key fill_url → isError＋訊息點名公鑰＋零連結（零 /sreq/?s=）',
       text,
     );

@@ -39,7 +39,7 @@
   "mcpServers": {
     "tacet-secret": {
       "command": "npx",
-      "args": ["-y", "@tacet-ink/journal-mcp@0.11.7"]
+      "args": ["-y", "@tacet-ink/journal-mcp@0.11.8"]
     }
   }
 }
@@ -48,7 +48,7 @@
 ### Claude Code
 
 ```sh
-claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.7
+claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.8
 ```
 
 ### Cursor
@@ -62,7 +62,7 @@ claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.7
 
 ```
 .claude-plugin/plugin.json    plugin manifest（name、version、description）
-.mcp.json                     MCP server 設定：npx 固定到本套件的確切版本（0.11.7）
+.mcp.json                     MCP server 設定：npx 固定到本套件的確切版本（0.11.8）
 skills/tacet-secret/SKILL.md  給模型的使用指引
 ```
 
@@ -72,7 +72,7 @@ plugin 一律透過 `npx` 啟動已發佈、固定版本的套件；repo 中沒�
 ### 直接執行
 
 ```sh
-npx -y @tacet-ink/journal-mcp@0.11.7
+npx -y @tacet-ink/journal-mcp@0.11.8
 # stdin/stdout：以換行分隔的 JSON-RPC；stderr：日誌
 ```
 

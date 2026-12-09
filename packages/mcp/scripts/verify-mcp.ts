@@ -25,6 +25,8 @@
  *   [9] annual_token_ref 拒讀＋驗形（6）：file:<stateDir 取件包>／file:<mcp-state.key> 自管拒＋wire 零／
  *       不合形 fail＋wire 零／正向回歸（白名單內非金鑰檔 43 字合成→走通、POST 恰一）／
  *       env: 參照值不合形 fail 權杖形＋wire 零＋值零回顯／非參照值毒化→不回顯拒＋結果文字零含該值
+ *   [10] 零中日字元（5）：回模型失敗文字零 CJK（每條附路徑錨）：RefError 拒讀／token 驗形拒／
+ *       網路拒連（127.0.0.1:1）／N3 不符（毒 sums）／verify 判定面 MISMATCH（runVerify 文字）
  *
  * hermetic：全程零外網（in-process hermetic SreqStub＋127.0.0.1:1 拒連面）；
  * HOME 指暫存目錄；啟動清 TACET_SECRET_* 環境（防白名單段被 ambient 污染）。
@@ -59,7 +61,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 6 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 6, 10: 5 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -430,7 +432,7 @@ const r = await handleRequestTool(
 const text = r.kind === 'result' ? r.text : JSON.stringify(r);
 const apiCalls = stub.countPaths((p) => p === '/api/sreq');
 const poisonInSrc = fs.readFileSync(REFS, 'utf8').includes(${JSON.stringify(TOOTH2_POISON_ANCHOR)});
-if (r.kind === 'result' && r.isError === true && /不在白名單/.test(text) && apiCalls === 0) {
+if (r.kind === 'result' && r.isError === true && /not whitelisted/.test(text) && apiCalls === 0) {
   console.log('TOOTH2-OK（pristine 不變量：越界 env 參照 → 白名單拒、零 API）');
   await stub.close();
   process.exit(0);
@@ -652,7 +654,7 @@ process.exit(1);
   {
     const { handleRequestTool } = await import('../src/request-tool.ts');
     const MARK = 'SYNTH';
-    const RESERVED_RE = /不供參照讀取/;
+    const RESERVED_RE = /never read as a reference/;
     const posts = () => stub.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
     const anyReq = () => stub.reqLog.length; // 全請求數（GET+POST——拒讀/驗形負向鐵齒：連 N3 核對都零）
     const textOf = (r: Awaited<ReturnType<typeof handleRequestTool>>) => (r.kind === 'result' ? r.text : JSON.stringify(r));
@@ -725,7 +727,7 @@ process.exit(1);
     }
     const t9c = r9c ? textOf(r9c) : '';
     check(
-      !!r9c && r9c.kind === 'result' && r9c.isError === true && /權杖形/.test(t9c) && !t9c.includes(MARK) && d9c === 0,
+      !!r9c && r9c.kind === 'result' && r9c.isError === true && /wrong shape/.test(t9c) && !t9c.includes(MARK) && d9c === 0,
       '9c annual token 不合形（合引用）→fail 權杖形＋wire 零＋值零回顯',
       { post: d9c, text: t9c.slice(0, 160) },
     );
@@ -749,7 +751,7 @@ process.exit(1);
     }
     const t9e = r9e ? textOf(r9e) : '';
     check(
-      !!r9e && r9e.kind === 'result' && r9e.isError === true && /權杖形/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)) && !t9e.includes('TACET_SECRET_PROBE_ANN'),
+      !!r9e && r9e.kind === 'result' && r9e.isError === true && /wrong shape/.test(t9e) && d9e === 0 && !t9e.includes('B'.repeat(42)) && !t9e.includes('TACET_SECRET_PROBE_ANN'),
       '9e annual_token_ref env:（值不合形）→fail 權杖形＋wire 零＋值零回顯',
       { req: d9e, text: t9e.slice(0, 160) },
     );
@@ -765,6 +767,92 @@ process.exit(1);
         anyReq() === p9f && !t9f.includes(POISON_REF),
       '9f annual_token_ref 非參照值毒化→fail 不回顯＋wire 零＋結果文字零含該值',
       { req: anyReq() - p9f, text: t9f.slice(0, 160) },
+    );
+  }
+
+  // [10] 零中日字元：回模型失敗文字（tools/call content[0].text 同位元組）（5）
+  // 每條＝路徑錨（證明該失敗路徑確實產出文字——空文字不得白綠）＋零 CJK 掃描。
+  secOpen(10, '零中日字元（回模型失敗文字）');
+  {
+    // 零中日字元定義鏡像 cli scripts/lib/scan-src-strings.ts:13 CJK_RE（ranges 保持同步）
+    const CJK_RE = /[\u3000-\u303F\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF\u3040-\u309F\u30A0-\u30FF]/;
+    const { handleRequestTool } = await import('../src/request-tool.ts');
+    const { handleVerifyTool } = await import('../src/verify-tool.ts');
+    const posts = () => stub.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
+    const anyReq = () => stub.reqLog.length;
+    const textOf = (r: Awaited<ReturnType<typeof handleRequestTool>>) => (r.kind === 'result' ? r.text : JSON.stringify(r));
+    const LINK_RE = /\/sreq\/\?s=/;
+    const callReq = (args: Record<string, unknown>) =>
+      handleRequestTool(args, 'modern', { elicitation: { url: false } }, null);
+
+    // 10a RefError 拒讀：stateDir 內取件包形檔（內容無關）
+    const sd = path.join(TMP_HOME, '.tacet-secret');
+    const bundle10 = path.join(sd, `${'e'.repeat(32)}.retrieve.json`);
+    fs.writeFileSync(bundle10, '{"v":1,"note":"placeholder bundle"}\n', { mode: 0o600 });
+    let r10a: Awaited<ReturnType<typeof handleRequestTool>> | null = null;
+    let d10a = -1;
+    try {
+      const p0 = anyReq();
+      r10a = await callReq({ base, sums: SUMS_OK, annual: true, annual_token_ref: `file:${bundle10}` });
+      d10a = anyReq() - p0;
+    } finally {
+      fs.rmSync(bundle10, { force: true });
+    }
+    const t10a = r10a ? textOf(r10a) : '';
+    check(
+      !!r10a && r10a.kind === 'result' && r10a.isError === true && /never read as a reference/.test(t10a) &&
+        !CJK_RE.test(t10a) && d10a === 0,
+      '10a RefError 拒讀（stateDir 取件包參照）→fail 文字零中日字元＋wire 零',
+      { req: d10a, text: t10a.slice(0, 160) },
+    );
+
+    // 10b token 驗形拒：env 白名單預設前綴放行＋值 42 字不合形
+    process.env['TACET_SECRET_PROBE_CJK'] = 'B'.repeat(42);
+    let r10b: Awaited<ReturnType<typeof handleRequestTool>> | null = null;
+    let d10b = -1;
+    try {
+      const p0 = anyReq();
+      r10b = await callReq({ base, sums: SUMS_OK, annual: true, annual_token_ref: 'env:TACET_SECRET_PROBE_CJK' });
+      d10b = anyReq() - p0;
+    } finally {
+      delete process.env['TACET_SECRET_PROBE_CJK'];
+    }
+    const t10b = r10b ? textOf(r10b) : '';
+    check(
+      !!r10b && r10b.kind === 'result' && r10b.isError === true && /wrong shape/.test(t10b) &&
+        !CJK_RE.test(t10b) && !t10b.includes('B'.repeat(42)) && d10b === 0,
+      '10b token 驗形拒（env 42 字不合形）→fail 文字零中日字元＋值零回顯',
+      { req: d10b, text: t10b.slice(0, 160) },
+    );
+
+    // 10c 網路拒連：127.0.0.1:1 拒連面（hermetic，立即拒）
+    const p10c = posts();
+    const r10c = await callReq({ base: 'http://127.0.0.1:1', sums: SUMS_OK });
+    const t10c = textOf(r10c);
+    check(
+      r10c.kind === 'result' && r10c.isError === true && /Page check stopped/.test(t10c) && /live-fetch-fail/.test(t10c) &&
+        !CJK_RE.test(t10c) && !LINK_RE.test(t10c) && posts() === p10c,
+      '10c 網路拒連（127.0.0.1:1）→Page check stopped 文字零中日字元＋零連結',
+      { post: posts() - p10c, text: t10c.slice(0, 160) },
+    );
+
+    // 10d N3 不符：毒 sums（sreq sha 改一字）
+    const p10d = posts();
+    const r10d = await callReq({ base, sums: SUMS_POISON });
+    const t10d = textOf(r10d);
+    check(
+      r10d.kind === 'result' && r10d.isError === true && /Page check stopped/.test(t10d) && /sha256 mismatch/.test(t10d) &&
+        !CJK_RE.test(t10d) && !LINK_RE.test(t10d) && posts() === p10d,
+      '10d N3 不符（毒 sums）→停止文字零中日字元＋零連結＋零 POST',
+      { post: posts() - p10d, text: t10d.slice(0, 160) },
+    );
+
+    // 10e verify 判定面：MISMATCH 是 verdict（isError false——語義不變），runVerify 文字原樣回模型
+    const v = await handleVerifyTool({ base, sums: SUMS_POISON });
+    check(
+      v.isError === false && /MISMATCH/.test(v.text) && !CJK_RE.test(v.text) && v.text.length > 0,
+      '10e verify 判定面（毒 sums→MISMATCH）→runVerify 回傳文字零中日字元',
+      { isError: v.isError, text: v.text.slice(0, 160) },
     );
   }
 
