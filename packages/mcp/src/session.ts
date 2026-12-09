@@ -115,7 +115,7 @@ export class McpSession {
     if (!meta) {
       throw new ProtocolError(
         ERR_INVALID_REQUEST,
-        'modern 請求必帶 _meta（io.modelcontextprotocol/protocolVersion＋clientCapabilities）；legacy 客戶端請先發 initialize',
+        'modern requests must carry _meta (io.modelcontextprotocol/protocolVersion + clientCapabilities); legacy clients must send initialize first',
       );
     }
     const pv = meta[META_PROTOCOL_VERSION];
@@ -123,16 +123,16 @@ export class McpSession {
     if (typeof pv !== 'string' || caps === undefined) {
       throw new ProtocolError(
         ERR_INVALID_PARAMS,
-        `_meta 必帶 ${META_PROTOCOL_VERSION}（string）與 ${META_CLIENT_CAPABILITIES}（object）`,
+        `_meta must carry ${META_PROTOCOL_VERSION} (string) and ${META_CLIENT_CAPABILITIES} (object)`,
       );
     }
     if (typeof caps !== 'object' || caps === null || Array.isArray(caps)) {
-      throw new ProtocolError(ERR_INVALID_PARAMS, `${META_CLIENT_CAPABILITIES} 需為物件`);
+      throw new ProtocolError(ERR_INVALID_PARAMS, `${META_CLIENT_CAPABILITIES} must be an object`);
     }
     if (pv !== PROTO_MODERN) {
       throw new ProtocolError(
         ERR_UNSUPPORTED_VERSION,
-        `不支持的協議版本：${pv}`,
+        `unsupported protocol version: ${pv}`,
         { supported: [PROTO_MODERN], requested: pv },
       );
     }
@@ -183,7 +183,7 @@ export class McpSession {
     if (pv === PROTO_MODERN) {
       throw new ProtocolError(
         ERR_INVALID_PARAMS,
-        `${PROTO_MODERN} 走 stateless 流程（per-request _meta 或 server/discover）；initialize 僅 legacy 語義`,
+        `${PROTO_MODERN} uses the stateless flow (per-request _meta or server/discover); initialize has legacy semantics only`,
       );
     }
     const negotiated = (LEGACY_VERSIONS as readonly string[]).includes(pv) ? pv : LEGACY_LATEST;
@@ -207,7 +207,7 @@ export class McpSession {
         : undefined;
     if (name !== 'request' && name !== 'verify') {
       return this.wrapToolResult(ctx, {
-        content: [{ type: 'text', text: `unknown tool: ${name}（本 server 提供 request／verify）` }],
+        content: [{ type: 'text', text: `unknown tool: ${name} (this server provides request and verify)` }],
         isError: true,
       });
     }

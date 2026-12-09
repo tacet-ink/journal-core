@@ -44,7 +44,7 @@ Requires Node.js ≥ 24.7.0. The server is started with `npx`; nothing else to i
   "mcpServers": {
     "tacet-secret": {
       "command": "npx",
-      "args": ["-y", "@tacet-ink/journal-mcp@0.11.6"]
+      "args": ["-y", "@tacet-ink/journal-mcp@0.11.7"]
     }
   }
 }
@@ -53,7 +53,7 @@ Requires Node.js ≥ 24.7.0. The server is started with `npx`; nothing else to i
 ### Claude Code
 
 ```sh
-claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.6
+claude mcp add tacet-secret -- npx -y @tacet-ink/journal-mcp@0.11.7
 ```
 
 ### Cursor
@@ -68,7 +68,7 @@ This package is also a Claude Code plugin:
 
 ```
 .claude-plugin/plugin.json    plugin manifest (name, version, description)
-.mcp.json                     MCP server config: npx pinned to this package's exact version (0.11.6)
+.mcp.json                     MCP server config: npx pinned to this package's exact version (0.11.7)
 skills/tacet-secret/SKILL.md  usage guide for the model
 ```
 
@@ -78,7 +78,7 @@ has no `dist/`. To check the plugin shape: `claude plugin validate --strict pack
 ### Run it directly
 
 ```sh
-npx -y @tacet-ink/journal-mcp@0.11.6
+npx -y @tacet-ink/journal-mcp@0.11.7
 # stdin/stdout: newline-delimited JSON-RPC; stderr: logs
 ```
 

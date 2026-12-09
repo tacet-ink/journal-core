@@ -282,8 +282,8 @@ async function main(): Promise<void> {
     check(
       r?.result?.resultType === 'complete' &&
         r.result.isError === false &&
-        /填寫連結/.test(text) &&
-        /已寫入/.test(text) &&
+        /Fill-in link/.test(text) &&
+        /written to/.test(text) &&
         !!tok &&
         !text.includes(tok) &&
         !text.includes('&t=') &&
@@ -375,7 +375,7 @@ const { handleRequestTool } = await import(pathToFileURL(path.join(MCPPKG, 'src'
 const r = await handleRequestTool({ base: stub.base, sums: SUMS_POISON }, 'modern', { elicitation: { url: false } }, null);
 const text = r.kind === 'result' ? r.text : JSON.stringify(r);
 const poisonInSrc = fs.readFileSync(path.join(MCPPKG, 'src', 'request-tool.ts'), 'utf8').includes(${JSON.stringify(TOOTH1_POISON_ANCHOR)});
-if (r.kind === 'result' && r.isError === true && /N3 停止/.test(text) && !/\\/sreq\\/\\?s=/.test(text)) {
+if (r.kind === 'result' && r.isError === true && /N3 stop/.test(text) && !/\\/sreq\\/\\?s=/.test(text)) {
   console.log('TOOTH1-OK（pristine 不變量：毒 sums → N3 停止、零連結）');
   await stub.close();
   process.exit(0);

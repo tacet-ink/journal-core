@@ -19,7 +19,7 @@ export async function handleVerifyTool(rawArgs: Record<string, unknown> | undefi
     const u = new URL(base);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('proto');
   } catch {
-    return { isError: true, text: `base 形態錯：${base}（需 http/https URL）` };
+    return { isError: true, text: `malformed base: ${base} (expected an http/https URL)` };
   }
   const sums = typeof args.sums === 'string' && args.sums.length > 0 ? args.sums : DEFAULT_SUMS_URL;
   const r = await runVerify({ base, sums, json: false });

@@ -76,17 +76,17 @@ function baseFrom(args: Record<string, unknown>): string {
     if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('proto');
     return b;
   } catch {
-    throw new Error(`base 形態錯：${b}（需 http/https URL）`);
+    throw new Error(`malformed base: ${b} (expected an http/https URL)`);
   }
 }
 
 /** 交付文本共用的 tail（fill 連結＋bundle 路徑＋R1 邊界提醒） */
 function deliveryTail(st: StatePayload): string {
   return [
-    '填寫連結（只帶公鑰，可貼給對方填寫）：',
+    'Fill-in link (carries only the public key; safe to paste to the other party):',
     st.fill_link,
-    `取回連結已寫入 ${st.out_path}（chmod 600；帶私鑰與 token——勿貼進對話）`,
-    '提醒：拿到填寫連結的人都能先填——只交給你確認過的對象（R1 W1/C1 邊界）。',
+    `Retrieve link written to ${st.out_path} (chmod 600; carries the private key and token; do not paste it into the chat)`,
+    'Reminder: anyone who gets the fill-in link can fill it in first; send it only to someone you have verified (R1 W1/C1 boundary).',
   ].join('\n');
 }
 
@@ -109,40 +109,40 @@ async function handleRetry(
   retry: RetryInfo,
 ): Promise<RequestOutcome> {
   if (!retry.requestState) {
-    return fail('重試缺 requestState——本 server 不處理不可識別狀態；請重新發 request');
+    return fail('retry is missing requestState; this server does not process unidentifiable state; please send a new request');
   }
   let expected: string;
   try {
     expected = await canonicalDigest({ name: 'request', arguments: args });
   } catch {
-    return fail('重試參數無法摘要（形態錯）——請重新發 request');
+    return fail('retry arguments cannot be digested (malformed); please send a new request');
   }
   const v = await verifyState(retry.requestState, expected);
   if (!v.ok) {
-    const zh: Record<string, string> = {
-      format: '形態錯',
-      mac: '完整性（HMAC）不符',
-      expired: `已過期（TTL ${Math.round(STATE_TTL_MS / 60000)} 分鐘）`,
-      principal: 'principal 不符',
-      digest: '重試參數與原請求不符（digest mismatch）',
+    const labels: Record<string, string> = {
+      format: 'malformed',
+      mac: 'integrity (HMAC) mismatch',
+      expired: `expired (TTL ${Math.round(STATE_TTL_MS / 60000)} minutes)`,
+      principal: 'principal mismatch',
+      digest: 'retry arguments differ from the original request (digest mismatch)',
     };
     return fail(
-      `requestState 驗證失敗（${zh[v.reason] ?? v.reason}）——本 server 不處理未驗證狀態；請重新發 request`,
+      `requestState verification failed (${labels[v.reason] ?? v.reason}); this server does not process unverified state; please send a new request`,
     );
   }
   const st = v.payload;
   const resp = retry.inputResponses ? retry.inputResponses['fill'] : undefined;
   if (!resp || typeof resp.action !== 'string') {
-    return fail('重試缺 inputResponses.fill（client 的 elicitation 回應）');
+    return fail('retry is missing inputResponses.fill (the client elicitation response)');
   }
   if (resp.action === 'decline' || resp.action === 'cancel') {
-    const word = resp.action === 'decline' ? '拒絕' : '取消';
+    const word = resp.action === 'decline' ? 'declined' : 'cancelled';
     return {
       kind: 'result',
       isError: false,
       text:
-        `客戶端未開填充頁（使用者${word}）——降級貼連結主路徑（連結只帶公鑰，可交對方）：\n` +
-        `slot ${st.slot_id}（tier ${st.tier}，到期 ${new Date(st.exp).toISOString()}）\n` +
+        `The client did not open the fill-in page (user ${word}); falling back to the paste-link main path (the link carries only the public key and can be handed to the other party):\n` +
+        `slot ${st.slot_id} (tier ${st.tier}, expires ${new Date(st.exp).toISOString()})\n` +
         deliveryTail(st),
     };
   }
@@ -151,13 +151,13 @@ async function handleRetry(
       kind: 'result',
       isError: false,
       text:
-        '填充頁已由客戶端打開（使用者同意；MCP URL elicitation 增強面）。接下來：\n' +
-        `1. 把填寫連結交給你確認過的對象（只帶公鑰，可安全貼普通聊天）：\n${st.fill_link}\n` +
-        `2. 對方填完後經取回連結取回（已寫入 ${st.out_path}（600）；帶私鑰＋token——勿貼進對話）\n` +
-        '3. 站點狀態可用 verify 工具查（SHA256SUMS 四方帳）',
+        'The fill-in page was opened by the client (user accepted; MCP URL elicitation enhanced surface). Next steps:\n' +
+        `1. Hand the fill-in link to someone you have verified (carries only the public key; safe to paste in ordinary chat):\n${st.fill_link}\n` +
+        `2. After they finish, retrieve via the retrieve link (written to ${st.out_path} (600); carries the private key and token; do not paste it into the chat)\n` +
+        '3. Check the site state with the verify tool (SHA256SUMS four-way ledger)',
     };
   }
-  return fail(`無法辨識的回應 action：${String(resp.action)}（預期 accept/decline/cancel）`);
+  return fail(`unrecognized response action: ${String(resp.action)} (expected accept/decline/cancel)`);
 }
 
 async function handleFresh(
@@ -178,12 +178,12 @@ async function handleFresh(
   let annualToken: string | null = null;
   if (tier === 'annual') {
     if (typeof args.annual_token_ref !== 'string' || args.annual_token_ref.length === 0) {
-      return fail('annual 層需 annual_token_ref（env:NAME 或 file:PATH 參照；值不入本對話）');
+      return fail('the annual tier requires annual_token_ref (env:NAME or file:PATH reference; the value never enters this chat)');
     }
     const ref = parseRef(args.annual_token_ref);
     if (!ref) {
       return fail(
-        `annual_token_ref 需為 env:NAME 或 file:PATH 參照（值不入本對話）：${args.annual_token_ref}`,
+        `annual_token_ref must be an env:NAME or file:PATH reference (the value never enters this chat): ${args.annual_token_ref}`,
       );
     }
     try {
@@ -202,23 +202,23 @@ async function handleFresh(
   const n3: N3Result = await n3Gate(base, sums);
   if (!n3.match) {
     const lines = [
-      'N3 停止：/sreq 頁與公開 repo SHA256SUMS 不符（或取不到）——不交連結、不開 slot。',
+      'N3 stop: the /sreq page does not match the public repo SHA256SUMS (or could not be fetched); hands out no link, opens no slot.',
       `  live:   ${n3.url}`,
     ];
     if (n3.liveSha) lines.push(`  live sha256:   ${n3.liveSha}`);
     if (n3.sumsSha) lines.push(`  sums sha256:   ${n3.sumsSha}`);
     lines.push(`  reason: ${n3.reason} — ${n3.detail}`);
-    lines.push('  信任錨＝公開 repo 所在的 GitHub；此停止是 N3 防線正常運作。');
+    lines.push('  Trust anchor: the GitHub hosting the public repo; this stop is the N3 defense working as designed.');
     return fail(lines.join('\n'));
   }
   const n3Line = n3.liveSha
-    ? `N3 ok: /sreq sha256 與 SHA256SUMS 一致（${n3.liveSha.slice(0, 12)}…）`
-    : 'N3 ok: /sreq sha256 與 SHA256SUMS 一致';
+    ? `N3 ok: /sreq sha256 matches SHA256SUMS (${n3.liveSha.slice(0, 12)}…)`
+    : 'N3 ok: /sreq sha256 matches SHA256SUMS';
 
   // ttl（同 CLI 語義：14d 需 annual）
   const ttl = (typeof args.ttl === 'string' && args.ttl.length > 0 ? args.ttl : '7d') as TtlChoice;
   if (!(TTL_CHOICES as readonly string[]).includes(ttl)) {
-    return fail(`ttl 需為 ${TTL_CHOICES.join('/')} 之一（得 ${ttl}）`);
+    return fail(`ttl must be one of ${TTL_CHOICES.join('/')} (got ${ttl})`);
   }
   let ttlMs: number;
   try {
@@ -232,7 +232,7 @@ async function handleFresh(
   let preOutPath: string | null = null;
   if (args.out !== undefined) {
     if (typeof args.out !== 'string' || args.out.length === 0) {
-      return fail('out 需為路徑（PATH 或 file:PATH）');
+      return fail('out must be a path (PATH or file:PATH)');
     }
     try {
       preOutPath = resolveOutPath(args.out, null);
@@ -266,11 +266,11 @@ async function handleFresh(
       } catch {
         /* 非 JSON 錯誤體＝原樣 */
       }
-      return fail(`開 slot 失敗：HTTP ${res.status} — ${msg.slice(0, 300)}`);
+      return fail(`slot open failed: HTTP ${res.status}; ${msg.slice(0, 300)}`);
     }
     slot = JSON.parse(text) as Record<string, unknown>;
   } catch (e) {
-    return fail(`開 slot 失敗（網路）：${e instanceof Error ? e.message : String(e)}`);
+    return fail(`slot open failed (network): ${e instanceof Error ? e.message : String(e)}`);
   }
   const need: Array<[string, (v: unknown) => boolean]> = [
     ['slot_id', (v) => typeof v === 'string' && /^[0-9a-f]{32}$/.test(v)],
@@ -282,7 +282,7 @@ async function handleFresh(
   ];
   for (const [k, f] of need) {
     if (!f(slot[k])) {
-      return fail(`server 回應形狀不符（${k} 缺/錯）——誠實停止（不組裝連結）。`);
+      return fail(`server response shape mismatch (${k} missing or wrong); honest stop (no link assembled).`);
     }
   }
   // 連結核驗＋組裝（cli verifySreqSlotLinks 單一真源）：origin＝N3 實抓 origin；
@@ -290,7 +290,7 @@ async function handleFresh(
   const origin = new URL(n3.url).origin;
   const chk = verifySreqSlotLinks(origin, slot as unknown as SreqSlotLike, pubJwk, privJwk);
   if (!chk.ok) {
-    return fail(`server 回應 URL 欄位不合 canonical 形（${chk.reason}）——誠實停止（不組裝連結）。`);
+    return fail(`server response URL field is not canonical (${chk.reason}); honest stop (no link assembled).`);
   }
   const fillLink = chk.fillLink;
   const retrieveLink = chk.retrieveLink;
@@ -307,7 +307,7 @@ async function handleFresh(
     opened_at: Date.now(),
     slot_nonce: slotNonce,
     retrieve_link: retrieveLink,
-    note: 'retrieve_link 含 A 端私鑰（fragment #k=）與取回 token（&t=）——只供本地取回，勿貼進對話。',
+    note: 'retrieve_link carries the A-side private key (fragment #k=) and the retrieve token (&t=); for local retrieval only; do not paste it into the chat.',
   };
   let outPath: string;
   try {
@@ -343,8 +343,8 @@ async function handleFresh(
           params: {
             mode: 'url',
             message:
-              '請打開這個填寫連結填入祕密。連結只帶公鑰（安全）；內容不經本對話與本 server。' +
-              '填完即可關閉頁面；agent 會等你確認後才取回。',
+              'Open this fill-in link to fill in the secret. The link carries only the public key (safe); the content never passes through this chat or this server. ' +
+              'You may close the page once it is filled in; the agent retrieves only after you confirm.',
             url: fillLink,
           },
         },
@@ -356,7 +356,7 @@ async function handleFresh(
     kind: 'result',
     isError: false,
     text:
-      `${n3Line}\nslot ${slotId}（tier ${tier}，到期 ${new Date(exp).toISOString()}）\n` +
+      `${n3Line}\nslot ${slotId} (tier ${tier}, expires ${new Date(exp).toISOString()})\n` +
       deliveryTail({
         v: 1,
         tool: 'request',
