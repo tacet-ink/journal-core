@@ -72,7 +72,7 @@ export async function verifyPinLock2KatProd(): Promise<boolean> {
 }
 
 /** jr3p.（Argon2id pinlock 降參檔）參數（2026-12 參數重談 re-scope；chris 1212 裁「a」拆卡）：
- *  m=64MiB（65536 KiB）、t=1、p=1。動機：jr2p. 256MiB 實測 CPU 6x 解鎖中位 4862ms＞2s 帽（a286
+ *  m=64MiB（65536 KiB）、t=1、p=1。動機：jr2p. 256MiB 實測 CPU 6x 解鎖中位 4862ms＞2s 帽（2026-12 參數重談
  *  乙段停手量測），本檔目標常態解鎖 ≤1.5s（測試機 CPU 6x 基準、中位）。舊前綴 jr2p. 凍結不動
  *  （256MiB KAT 保留；§7.1 參數凍結律：改參數＝換新前綴、帶內版本化——jr2p./jr3p. 並存各凍各 KAT）。
  *  t/p 與 jr2p. 同檔（迭代維已在下限；並行維禁＝hash-wasm Argon2 契約，argon-worker.ts 檔頭）。 */
@@ -124,7 +124,7 @@ export interface PinLockConfig {
   pinLock2?: string;
   /** jr3p.（Argon2id pinlock 降參檔，2026-12 參數重談 re-scope）前綴，如 'jr3p.'. 未配置 = jr3p. API 拒絕、
    *  jr1p./jr2p. 面零變（cfg 選配律）。降參動機：jr2p. 256MiB 實測 CPU 6x 解鎖中位 4862ms＞2s 帽
-   * （a286 乙段停手量測）→ 本檔目標常態解鎖 ≤1.5s（測試機 CPU 6x 基準）。 */
+   * （2026-12 參數重談乙段停手量測）→ 本檔目標常態解鎖 ≤1.5s（測試機 CPU 6x 基準）。 */
   pinLock3?: string;
   /** jr2q.（WebAuthn PRF 合成 pinlock）前綴，如 'jr2q.'. 未配置 = jr2q. API 拒絕（整面退場），jr1p./jr2p. 面零變（cfg 選配律）。 */
   pinLockPrf?: string;

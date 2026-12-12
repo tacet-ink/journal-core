@@ -343,7 +343,7 @@ wire    = 'jr3p.' + b64(pinSalt[16] ‖ iv[12] ‖ GCM(KEK, UTF8(hex(noteKey)), 
 ```
 
 - 入口：`wrapNoteKeyPinLock3(cfg, noteKey, pin)`；解鎖路由 `unwrapNoteKeyPinLock3`（同 §4.14 cfg）。
-- **動機（實測）**：jr2p. 256MiB 檔測試機 CPU 6x 解鎖中位 4862ms＞2s 帽（a286 乙段停手量測、
+- **動機（實測）**：jr2p. 256MiB 檔測試機 CPU 6x 解鎖中位 4862ms＞2s 帽（2026-12 參數重談乙段停手量測、
   chris 1212 裁拆卡 re-scope）；64MiB/t=1/p=1 同方法學實測中位 1201ms／max 1261ms（N=20）→
   常態解鎖 ≤1.5s 目標達成（中位餘裕 20%）。
 - **讀舊寫新**：路由依前綴分派：`jr3p.` → 降參檔路徑（GCM 失敗回 null）；`jr1p.` → 回落路徑＋

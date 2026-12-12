@@ -17,7 +17,7 @@ config 欄（選配律；未配置＝API 拒絕、jr1p./jr2p. 面零變）。pay
 KAT/verify 經 `./client/pinlock` 子路徑（`PINLOCK3_KAT`／`PINLOCK3_KAT_EXPECTED`／
 `verifyPinLock3KatProd`；jr2p. 同形）。
 
-**Why 降參** — jr2p. 256MiB 檔實測 CPU 6x 解鎖中位 4862ms＞2s 帽（a286 乙段停手）；64MiB/t=1/p=1
+**Why 降參** — jr2p. 256MiB 檔實測 CPU 6x 解鎖中位 4862ms＞2s 帽（2026-12 參數重談乙段停手）；64MiB/t=1/p=1
 實測中位 1201ms／max 1261ms（N=20、inline 官方方法學、256ctl 錨對帳 −1.4%）→ 常態解鎖 ≤1.5s
 目標達標（中位餘裕 20%）。離線爆破帳：1500–6000 猜/s（GPU 單卡、§7.1 基線 t=3 速率 ×3 線性）；
 6 位純數字 ≈3–11 分鐘、10 位 ≈19–77 天（算式見 format-spec §4.14.1）。
