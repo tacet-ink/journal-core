@@ -5,6 +5,28 @@
 日期取各版 release commit 的實際日期：0.1.3 起有 tag（v0.1.3…），取 tag 指向 commit 的日期；
 0.1.0–0.1.2 無 tag（publish-on-tag 慣例 v0.1.3 才確立），取該版版號 bump commit 的日期。
 
+## [0.12.0] — 2026-12-12
+
+**Added** — `jr3p.` 本機 PIN 鎖定（Argon2id 降參檔）家族（2026-12 參數重談；chris 1212 裁「a」拆卡
+re-scope）：`wrapNoteKeyPinLock3`／`unwrapNoteKeyPinLock3`／`isPinLockWrap3`（root 匯出）＋
+`PINLOCK3_MEMORY_KIB`(65536)／`PINLOCK3_ITERATIONS`(1)／`PINLOCK3_PARALLELISM`(1)＋`pinLock3`
+config 欄（選配律；未配置＝API 拒絕、jr1p./jr2p. 面零變）。payload 108B 與 jr1p./jr2p. 同構
+（salt-embedded）；參數不由 payload 編碼、前綴即唯一版本化面（§4.14 凍結律「改參數＝換新前綴」
+實作）。解鎖路由三路分派：`jr3p.` → 降參檔；`jr1p.` → 回落＋`upgraded=true`（同 PIN rewrap
+觸發面）；`jr2p.` → 舊檔讀取（256MiB 凍結並存；生產存量零＝defensive 面、不觸發二段跳）。
+KAT/verify 經 `./client/pinlock` 子路徑（`PINLOCK3_KAT`／`PINLOCK3_KAT_EXPECTED`／
+`verifyPinLock3KatProd`；jr2p. 同形）。
+
+**Why 降參** — jr2p. 256MiB 檔實測 CPU 6x 解鎖中位 4862ms＞2s 帽（a286 乙段停手）；64MiB/t=1/p=1
+實測中位 1201ms／max 1261ms（N=20、inline 官方方法學、256ctl 錨對帳 −1.4%）→ 常態解鎖 ≤1.5s
+目標達標（中位餘裕 20%）。離線爆破帳：1500–6000 猜/s（GPU 單卡、§7.1 基線 t=3 速率 ×3 線性）；
+6 位純數字 ≈3–11 分鐘、10 位 ≈19–77 天（算式見 format-spec §4.14.1）。
+
+**Gates** — verify [26] 新 1＝pinlock3_kat 對帳＋欄位名檢查擴 pinlock3_kat 群；[32] 新 6＝參數凍結／
+包裹面／fail-closed／前綴分派（三路）／rewrap 動線／pinLock3 未配置面。閘帳 743→750。向量全量再生
+（families 20；pinlock3_kat verify_ok=true）。docs 同步＝format-spec §7.1/§4.14.1/§7.2＋
+prefix-reference/README.zh-TW 普查算式＋operations/README.zh-TW 帳值。
+
 ## [0.11.1] — 2026-11-22
 
 **Added** — `rateKeyV1(normalized)`（root 匯出；`./server/ratelimit` 子路徑同帶）：限流鍵雜湊原語

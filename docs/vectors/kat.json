@@ -1,6 +1,6 @@
 {
   "format": "journal-core-vectors/1",
-  "package_version": "0.11.0",
+  "package_version": "0.12.0",
   "spec": "docs/format-spec.md",
   "generator": "scripts/generate-vectors.ts",
   "note": "Frozen evidence generated once by calling the real primitives; not recomputed in CI (random iv/salt). Verify gate [26] checks presence and shape only.",
@@ -37,6 +37,17 @@
     "password": "2580ab",
     "salt": "tacet-pinlock-v1:00000000000000000000000000000000",
     "expected_kek_hex": "aa6eacc6e786b3e7464afd7db13d17a5a1f9a20d9ba19cdf6d763c37ffe77137",
+    "verify_ok": true
+  },
+  "pinlock3_kat": {
+    "algorithm": "Argon2id",
+    "version": "0x13",
+    "memory_kib": 65536,
+    "iterations": 1,
+    "parallelism": 1,
+    "password": "2580ab",
+    "salt": "tacet-pinlock-v1:00000000000000000000000000000000",
+    "expected_kek_hex": "ee73252385b7a19b66db6b01c42ca88b4b78468432fb81a38364c4d63132bb68",
     "verify_ok": true
   },
   "pinlockprf_kat": {

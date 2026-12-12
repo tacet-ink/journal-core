@@ -179,7 +179,7 @@ npm workspaces `packages/*`：
 
 前綴就是版本契約：payload 的佈局和 KDF 由前綴決定，升級就是換新前綴。所有前綴都可以設定（透過 config 傳入）；舊前綴永遠解得開，既有前綴的意義絕不在原地改變。
 
-下表列出 Tacet 部署實例的 17 列前綴。權威的已出貨清單是[格式規格](https://github.com/tacet-ink/journal-core/blob/main/docs/format-spec.md)裡的家族表：19 列表格列，涵蓋 18 個不同的資料前綴（`jr1w.` 密語包裹佔兩個世代列；第二列是復原套件未設定時的形式，已併入下表 `jr1r.` 列的註記）。部署算式：17＝19 − `jr2p.` 一列（Argon2id 快速 PIN 鎖，0.5.0 起以選用函式庫元件提供，附凍結 KAT 向量）− `jr1w.` 第二世代一列。閘對照前綴 `jr1g.` 不佔任何一張表的列（閘自造的前綴，用來驗證品牌參數化本身）；設計中的金鑰輪替家族（`jr2b.<kid>.`／`jr2c.<kid>.`／`jr2d.<kid>.`，三個前綴）規格在[金鑰輪替設計](https://github.com/tacet-ink/journal-core/blob/main/docs/rotation-design.md)、不屬於任何已出貨的世代表。測試向量在 [docs/vectors/](https://github.com/tacet-ink/journal-core/tree/main/docs/vectors)（真原語產生的凍結證據；驗證閘檢查其存在性與字形）。
+下表列出 Tacet 部署實例的 17 列前綴。權威的已出貨清單是[格式規格](https://github.com/tacet-ink/journal-core/blob/main/docs/format-spec.md)裡的家族表：20 列表格列，涵蓋 19 個不同的資料前綴（`jr1w.` 密語包裹佔兩個世代列；第二列是復原套件未設定時的形式，已併入下表 `jr1r.` 列的註記）。部署算式：17＝20 − `jr2p.` 一列（Argon2id 快速 PIN 鎖，0.5.0 起以選用函式庫元件提供，附凍結 KAT 向量）− `jr3p.` 一列（Argon2id 降參 PIN 鎖，0.12.0 起以選用函式庫元件提供，附凍結 KAT 向量）− `jr1w.` 第二世代一列。閘對照前綴 `jr1g.` 不佔任何一張表的列（閘自造的前綴，用來驗證品牌參數化本身）；設計中的金鑰輪替家族（`jr2b.<kid>.`／`jr2c.<kid>.`／`jr2d.<kid>.`，三個前綴）規格在[金鑰輪替設計](https://github.com/tacet-ink/journal-core/blob/main/docs/rotation-design.md)、不屬於任何已出貨的世代表。測試向量在 [docs/vectors/](https://github.com/tacet-ink/journal-core/tree/main/docs/vectors)（真原語產生的凍結證據；驗證閘檢查其存在性與字形）。
 
 ### 前綴家族（Tacet 部署實例）
 
@@ -230,14 +230,14 @@ npm workspaces `packages/*`：
 ```sh
 git clone https://github.com/tacet-ink/journal-core.git && cd journal-core
 npm ci --ignore-scripts
-npm run verify   # 完整斷言套件（撰寫當下 743 條），全綠，直接對真正的模組執行（不用 mock）
+npm run verify   # 完整斷言套件（撰寫當下 750 條），全綠，直接對真正的模組執行（不用 mock）
 ```
 
 驗證閘需要這個 repo 的 checkout；0.3.4 起發佈的套件只含 dist（沒有驗證閘、沒有 `src/`、沒有 `scripts/`）。原始碼 checkout 也可以用 `node --experimental-strip-types` 直接執行 `src/`。
 
 ### 涵蓋範圍
 
-`npm run verify` 對真正的模組執行完整斷言套件（撰寫當下 743 條），不用鏡像也不用 mock；限流器那一句 `UPSERT…RETURNING` 直接在真的 SQLite 上執行。涵蓋：
+`npm run verify` 對真正的模組執行完整斷言套件（撰寫當下 750 條），不用鏡像也不用 mock；限流器那一句 `UPSERT…RETURNING` 直接在真的 SQLite 上執行。涵蓋：
 
 - **核心密碼學：** 加解密往返、AAD 防搬移、可匯出性、時代隔離、跨前綴家族隔離、payload 竄改、RFC 9106 KAT，以及與 @scure/bip39 對照 200 組向量的 BIP39 比對。
 - **伺服器端：** `inboundCipher`／`validWrappedKey`／`pickKeyPackage`／`checkRate`／`timingSafeEq`，加上 pinlock 的每一個函式。

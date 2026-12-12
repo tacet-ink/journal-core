@@ -86,6 +86,7 @@ payload 三種布局：
 | `jr4d.` | PIN 第二因子合鑰（密語正規化 v3） | salt-embedded | 108 | Argon2id×2（pass 段 NFKC） → HKDF-SHA256 | `notekey2` |
 | `jr1p.` | 本機 PIN 鎖定 | salt-embedded | 108 | PBKDF2-SHA256 600000 | 呼叫端 config（Tacet＝`notekey-pinlock`） |
 | `jr2p.` | 本機 PIN 鎖定（Argon2id fast 檔） | salt-embedded | 108 | Argon2id m=262144 KiB t=1 p=1（參數凍結 KAT `pinlock2_kat`） | 呼叫端 config（同 `jr1p.`，AAD 不變） |
+| `jr3p.` | 本機 PIN 鎖定（Argon2id 降參檔） | salt-embedded | 108 | Argon2id m=65536 KiB t=1 p=1（參數凍結 KAT `pinlock3_kat`） | 呼叫端 config（同 `jr1p.`，AAD 不變） |
 | `jr5s.` | 一次性密語密文（/secret 方案 B） | content-stamp | 29+n | 無（key＝S raw 32B 外部；n≥1，29B tag-only 拒） | `jr5s:<id>`（id＝sha256Hex(b64url(S)) 前 32 hex） |
 | `jr5e.` | ECDH 單向封裝（request-secret） | ecdh-envelope | 93+n | ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) | 呼叫端傳入（部署形 `jr5e:<slot_id>`） |
 
@@ -333,6 +334,27 @@ wire    = 'jr2p.' + b64(pinSalt[16] ‖ iv[12] ‖ GCM(KEK, UTF8(hex(noteKey)), 
 - 與 `jr1p.` 的分工：`jr1p.` 刻意 PBKDF2（解鎖即時性）；`jr2p.` 是強度升檔面（離線爆破
   成本乘數），兩前綴並存期以讀舊寫新收斂。
 
+#### 4.14.1 `jr3p.` 本機 PIN 鎖定（Argon2id 降參檔；2026-12 參數重談）
+
+```
+pinSalt = random(16)              // 內嵌；與 jr1p./jr2p. 同構（salt-embedded 族）
+KEK     = Argon2id(UTF8(normalizePin(pin)), UTF8(pinLockSaltPrefix ‖ hex(pinSalt)), 65536 KiB, 1, 1)   // nonextractable
+wire    = 'jr3p.' + b64(pinSalt[16] ‖ iv[12] ‖ GCM(KEK, UTF8(hex(noteKey)), UTF8(pinLockAad)))          // payload 108B
+```
+
+- 入口：`wrapNoteKeyPinLock3(cfg, noteKey, pin)`；解鎖路由 `unwrapNoteKeyPinLock3`（同 §4.14 cfg）。
+- **動機（實測）**：jr2p. 256MiB 檔測試機 CPU 6x 解鎖中位 4862ms＞2s 帽（a286 乙段停手量測、
+  chris 1212 裁拆卡 re-scope）；64MiB/t=1/p=1 同方法學實測中位 1201ms／max 1261ms（N=20）→
+  常態解鎖 ≤1.5s 目標達成（中位餘裕 20%）。
+- **讀舊寫新**：路由依前綴分派：`jr3p.` → 降參檔路徑（GCM 失敗回 null）；`jr1p.` → 回落路徑＋
+  `upgraded=true`（且 `pinLock3` 已配置）＝呼叫端同 PIN 重包 `jr3p.` 回寫一次的觸發面；`jr2p.` →
+  舊檔讀取（256MiB 凍結參數；生產存量為零——defensive 面，`upgraded=false` 不觸發二段升級跳）。
+- 參數凍結律：降參檔（64MiB/t=1/p=1）參數凍結進 KAT 向量（`pinlock3_kat`）；改參數＝換新前綴，
+  帶內版本化（§4.14 律同源）。jr2p. 256MiB 檔凍結並存（各凍各 KAT、互不覆盖）。
+- 與 `jr2p.` 的分工：`jr2p.`＝強度升檔面（256MiB）；`jr3p.`＝常態面（64MiB，解鎖延遲預算優先）。
+  離線爆破帳：§7.1 基線 64MiB/t=3 ≈500–2000 猜/s（GPU 單卡實測速率）→ t=1 線性 3×＝1500–6000
+  猜/s；6 位純數字 ≈3–11 分鐘、10 位純數字 ≈19–77 天（算式見交件單；多卡按比例更快）。
+
 ### 4.15 `jr5s.` 一次性密語密文（/secret 方案 B）
 
 ```
@@ -427,6 +449,7 @@ content 家族以 `inputs.plaintext`／`inputs.aad` 解密須得回原文。
 | `rfc9106` | Argon2id RFC 9106 §5.3 參數：`rfc9106.algorithm`、`rfc9106.version`、`rfc9106.memory_kib`、`rfc9106.iterations`、`rfc9106.parallelism`、`rfc9106.tag_len`、`rfc9106.password_hex`、`rfc9106.salt_hex`、`rfc9106.secret`／`rfc9106.associated_data`（恆 null），與 `rfc9106.expected_tag_hex` |
 | `argon_prod` | 正式參數 KAT（prod 參數 m=64MiB t=3 p=1，只在 node 驗證閘執行；瀏覽器端受載入延遲限制，KAT 維持 `rfc9106` 小參數）：`argon_prod.algorithm`、`argon_prod.version`、`argon_prod.memory_kib`、`argon_prod.iterations`、`argon_prod.parallelism`、`argon_prod.tag_len`、`argon_prod.password`（確定性測試輸入，非生產密語）、`argon_prod.salt_hex`（恆 16B 0x00）、與 `argon_prod.expected_tag_hex` |
 | `pinlock2_kat` | jr2p. fast 檔參數凍結 KAT（rotation-design §7.1；與 `argon_prod` 同一形式；只在 node 驗證閘執行）：`pinlock2_kat.algorithm`、`pinlock2_kat.version`、`pinlock2_kat.memory_kib`（262144＝256MiB）、`pinlock2_kat.iterations`（t=1）、`pinlock2_kat.parallelism`（p=1）、`pinlock2_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlock2_kat.salt`（pinLockSaltPrefix ‖ 16B 0x00 hex）、`pinlock2_kat.expected_kek_hex`（KEK 32B）與 `pinlock2_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
+| `pinlock3_kat` | jr3p. 降參檔參數凍結 KAT（2026-12 參數重談；與 `pinlock2_kat` 同一形式；只在 node 驗證閘執行）：`pinlock3_kat.algorithm`、`pinlock3_kat.version`、`pinlock3_kat.memory_kib`（65536＝64MiB）、`pinlock3_kat.iterations`（t=1）、`pinlock3_kat.parallelism`（p=1）、`pinlock3_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlock3_kat.salt`（pinLockSaltPrefix ‖ 16B 0x00 hex）、`pinlock3_kat.expected_kek_hex`（KEK 32B）與 `pinlock3_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
 | `pinlockprf_kat` | jr2q. HKDF 合成凍結 KAT（rotation-design §7.3；只在 node 驗證閘執行）：`pinlockprf_kat.algorithm`（HKDF-SHA256(ikm=prfOutput‖Argon2id)）、`pinlockprf_kat.memory_kib`（262144＝Argon2id 腿承襲 pinlock2 檔位 256MiB）、`pinlockprf_kat.iterations`（t=1）、`pinlockprf_kat.parallelism`（p=1）、`pinlockprf_kat.password`（確定性測試 PIN，非生產 PIN）、`pinlockprf_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprf_kat.pin_salt_prefix`（Argon 腿 salt 前綴）、`pinlockprf_kat.pin_salt_hex`（16B 0x00；HKDF salt＝裸 hex 串）、`pinlockprf_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprf_kat.prefix`（`jr2q.`）、`pinlockprf_kat.expected_kek_hex`（KEK 32B）與 `pinlockprf_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
 | `pinlockprfsolo_kat` | jr2r. 單因子純 PRF 凍結 KAT（單因子模式：PIN 恆可跳過；只在 node 驗證閘執行）：`pinlockprfsolo_kat.algorithm`（HKDF-SHA256(ikm=prfOutput)；純 PRF 兩 32B 腿、Argon2id 腿移除）、`pinlockprfsolo_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprfsolo_kat.pin_salt_hex`（16B 0x00；HKDF salt＝裸 hex 串，同合成形的鹽形）、`pinlockprfsolo_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprfsolo_kat.prefix`（`jr2r.`）、`pinlockprfsolo_kat.expected_kek_hex`（KEK 32B）與 `pinlockprfsolo_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
 | `jr5s_kat` | jr5s. 凍結 KAT（參照實作＝node:crypto 直接計算＋/secret 頁向量對拍；只在 node 驗證閘執行）：`jr5s_kat.algorithm`（AES-256-GCM；key＝S raw 32B 外部；plain＝0x73 ‖ UTF8(明文)；AAD 綁 locator）、`jr5s_kat.prefix`（`jr5s.`）、`jr5s_kat.aad_domain`（`jr5s:`）、`jr5s_kat.tag_byte_hex`（`73`）、`jr5s_kat.key_hex`（S 32B 合成定值）、`jr5s_kat.key_b64url`、`jr5s_kat.id`（locator 32 hex）、`jr5s_kat.aad`（`jr5s:<id>`）、`jr5s_kat.iv_hex`（12B）、`jr5s_kat.plaintext`（含多字元＋emoji 樣本）、`jr5s_kat.wire`（凍結線上形）、`jr5s_kat.wire_chars`、`jr5s_kat.blob_bytes`（b64url 解碼後位元組數）、`jr5s_kat.ct_hex`（ct 25B；對應 GCM 明文 `0x73 ‖ UTF8(明文)`）、`jr5s_kat.gcm_tag_hex` 與 `jr5s_kat.negatives`（竄改負向量 `n1_tag_flip`／`n2_ct_flip`／`n3_cross_id_aad`／`n4_wrong_key`／`n5_stamp_mismatch`／`n6_padding`／`n7_below_min`，皆須 open→null） |

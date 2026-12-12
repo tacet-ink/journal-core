@@ -71,6 +71,39 @@ export async function verifyPinLock2KatProd(): Promise<boolean> {
   }
 }
 
+/** jr3p.（Argon2id pinlock 降參檔）參數（2026-12 參數重談 re-scope；chris 1212 裁「a」拆卡）：
+ *  m=64MiB（65536 KiB）、t=1、p=1。動機：jr2p. 256MiB 實測 CPU 6x 解鎖中位 4862ms＞2s 帽（a286
+ *  乙段停手量測），本檔目標常態解鎖 ≤1.5s（測試機 CPU 6x 基準、中位）。舊前綴 jr2p. 凍結不動
+ *  （256MiB KAT 保留；§7.1 參數凍結律：改參數＝換新前綴、帶內版本化——jr2p./jr3p. 並存各凍各 KAT）。
+ *  t/p 與 jr2p. 同檔（迭代維已在下限；並行維禁＝hash-wasm Argon2 契約，argon-worker.ts 檔頭）。 */
+export const PINLOCK3_MEMORY_KIB = 65536; // 64 MiB
+export const PINLOCK3_ITERATIONS = 1; // t
+export const PINLOCK3_PARALLELISM = 1; // p
+
+/** jr3p. 參數凍結 KAT（PINLOCK2_KAT 同構；凍結值由 scripts/generate-vectors.ts 呼叫真原語產生）。 */
+export const PINLOCK3_KAT = Object.freeze({
+  password: '2580ab',
+  salt: 'tacet-pinlock-v1:' + '00'.repeat(16),
+  memoryKib: PINLOCK3_MEMORY_KIB,
+  iterations: PINLOCK3_ITERATIONS,
+  parallelism: PINLOCK3_PARALLELISM,
+} as const);
+
+/** 凍結值（kat.json pinlock3_kat.expected_kek_hex 同源；node 真原語產生）。 */
+export const PINLOCK3_KAT_EXPECTED =
+  'ee73252385b7a19b66db6b01c42ca88b4b78468432fb81a38364c4d63132bb68';
+
+/** jr3p. 降參檔 KAT（verifyPinLock2KatProd 同形）：驗證當前載體對**凍結降參檔參數**的推導＝凍結值。 */
+export async function verifyPinLock3KatProd(): Promise<boolean> {
+  const k = PINLOCK3_KAT;
+  try {
+    const raw = await deriveArgon2id(k.password, new TextEncoder().encode(k.salt), k.memoryKib, k.iterations, k.parallelism);
+    return toHex(raw) === PINLOCK3_KAT_EXPECTED;
+  } catch {
+    return false;
+  }
+}
+
 const SALT_LEN = 16;
 const IV_LEN = 12;
 /** pinSalt(16) + iv(12) + ct(hex 字串 64B + GCM tag 16B) = 108B 固定（jr1p./jr2p. 同構）。 */
@@ -89,6 +122,10 @@ export interface PinLockConfig {
   pinLockAad?: string;
   /** jr2p.（Argon2id pinlock）前綴，如 'jr2p.'. 未配置 = jr2p. API 拒絕，jr1p. 面零變。 */
   pinLock2?: string;
+  /** jr3p.（Argon2id pinlock 降參檔，2026-12 參數重談 re-scope）前綴，如 'jr3p.'. 未配置 = jr3p. API 拒絕、
+   *  jr1p./jr2p. 面零變（cfg 選配律）。降參動機：jr2p. 256MiB 實測 CPU 6x 解鎖中位 4862ms＞2s 帽
+   * （a286 乙段停手量測）→ 本檔目標常態解鎖 ≤1.5s（測試機 CPU 6x 基準）。 */
+  pinLock3?: string;
   /** jr2q.（WebAuthn PRF 合成 pinlock）前綴，如 'jr2q.'. 未配置 = jr2q. API 拒絕（整面退場），jr1p./jr2p. 面零變（cfg 選配律）。 */
   pinLockPrf?: string;
   /** jr2r.（單因子 PRF 形 pinlock；2026-11-11 用戶裁定 (a)：PIN 恆可跳過）前綴，如 'jr2r.'. 未配置 = jr2r. API 拒絕（整面退場），jr1p./jr2p./jr2q. 面零變（cfg 選配律）。 */
@@ -253,6 +290,96 @@ export async function unwrapNoteKeyPinLock2(
 /** jr2p. 前綴判定（lock-store 分流/形狀面用；cfg 未配置恆 false）。 */
 export function isPinLockWrap2(wrapped: string, cfg: PinLockConfig): boolean {
   return !!cfg.pinLock2 && wrapped.startsWith(cfg.pinLock2);
+}
+
+// ── jr3p.（Argon2id pinlock 降參檔；2026-12 參數重談 re-scope——常態解鎖 ≤1.5s 目標（CPU 6x 基準））──
+
+/** jr3p. KEK 推導（deriveLockKekArgon 同構；參數＝PINLOCK3_* 降參檔常數）。 */
+async function deriveLockKekArgon3(pinNorm: string, pinSalt: Uint8Array, cfg: PinLockConfig): Promise<CryptoKey> {
+  if (!cfg.pinLockSaltPrefix || !cfg.pinLockAad) throw new Error('ERR_PINLOCK3_NOT_CONFIGURED');
+  // 無載體（未注入 loader 且非 node）時 throw＝禁 fallback 鐵律（argon2.ts 同律）。
+  const raw = await deriveArgon2id(
+    pinNorm,
+    new TextEncoder().encode(cfg.pinLockSaltPrefix + toHex(pinSalt)),
+    PINLOCK3_MEMORY_KIB,
+    PINLOCK3_ITERATIONS,
+    PINLOCK3_PARALLELISM,
+  );
+  return crypto.subtle.importKey('raw', raw as BufferSource, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+/** jr3p. 包裹：payload 結構與 jr1p./jr2p. 同構（嵌 salt 家族 108B）；KEK＝Argon2id 降參檔推導。
+ *  前綴版本化律同源 jr2p.：payload 不編參數、參數由前綴唯一決定（帶內版本化）。 */
+export async function wrapNoteKeyPinLock3(cfg: PinLockConfig, noteKey: CryptoKey, pin: string): Promise<string> {
+  if (!cfg.pinLock3 || !cfg.pinLockSaltPrefix || !cfg.pinLockAad) throw new Error('ERR_PINLOCK3_NOT_CONFIGURED');
+  const pinNorm = normalizePin(pin);
+  if (!pinNorm) throw new Error('ERR_PINLOCK_EMPTY');
+  const pinSalt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+  const kek = await deriveLockKekArgon3(pinNorm, pinSalt, cfg);
+  const rawHex = toHex(new Uint8Array(await crypto.subtle.exportKey('raw', noteKey)));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const ct = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(cfg.pinLockAad) as BufferSource },
+    kek,
+    new TextEncoder().encode(rawHex) as BufferSource,
+  ));
+  const payload = new Uint8Array(PAYLOAD_LEN);
+  payload.set(pinSalt, 0);
+  payload.set(iv, SALT_LEN);
+  payload.set(ct, SALT_LEN + IV_LEN);
+  return cfg.pinLock3 + b64(payload);
+}
+
+/** jr3p. 拆包（blob 直解；unwrapPinLock2Blob 同 strict）。 */
+async function unwrapPinLock3Blob(cfg: PinLockConfig, wrapped: string, pin: string): Promise<CryptoKey | null> {
+  try {
+    if (!cfg.pinLock3 || !cfg.pinLockSaltPrefix || !cfg.pinLockAad) return null;
+    if (!wrapped.startsWith(cfg.pinLock3)) return null;
+    const payload = unb64(wrapped.slice(cfg.pinLock3.length));
+    if (payload.length !== PAYLOAD_LEN) return null;
+    const pinSalt = payload.slice(0, SALT_LEN);
+    const ivPrefixedCt = payload.slice(SALT_LEN);
+    const pinNorm = normalizePin(pin);
+    if (!pinNorm) return null;
+    const kek = await deriveLockKekArgon3(pinNorm, pinSalt, cfg);
+    const rawHex = await decryptWithKey(kek, ivPrefixedCt, cfg.pinLockAad);
+    if (!rawHex || rawHex.length !== 64 || !/^[0-9a-f]+$/.test(rawHex)) return null;
+    return importAesGcm(hexToBytes(rawHex), true);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * jr3p./jr1p./jr2p. 解鎖路由（讀舊寫新＋2026-12 參數重談 降參檔）：**前綴分派、非 KDF 失敗重試**——
+ * - `jr3p.` → 降參檔路徑（常態）；GCM 失敗回 null；
+ * - `jr1p.` → jr1p. fallback 路徑＋`upgraded=true`（pinLock3 配置時）＝呼叫端 rewrap 觸發面（同 PIN 重包到 jr3p.）；
+ * - `jr2p.` → 舊參數檔讀取（256MiB 凍結參數；生產存量為零——Stage B 接線未併 main——defensive 讀取面；
+ *   `upgraded=false` 不觸發二段升級跳：jr2p.→jr3p. 遷移面不在零存量假設內，若來日現形另卡）；
+ * - 皆非前綴 = { key: null, upgraded: false }（fail-closed，不 throw）。
+ * 實作者不得省 jr1p. fallback（省＝既有 PIN 使用者被鎖死）。
+ */
+export async function unwrapNoteKeyPinLock3(
+  cfg: PinLockConfig,
+  wrapped: string,
+  pin: string,
+): Promise<{ key: CryptoKey | null; upgraded: boolean }> {
+  if (cfg.pinLock3 && wrapped.startsWith(cfg.pinLock3)) {
+    return { key: await unwrapPinLock3Blob(cfg, wrapped, pin), upgraded: false };
+  }
+  if (cfg.pinLock && wrapped.startsWith(cfg.pinLock)) {
+    const key = await unwrapNoteKeyPinLock(cfg, wrapped, pin);
+    return { key, upgraded: key !== null && cfg.pinLock3 !== undefined };
+  }
+  if (cfg.pinLock2 && wrapped.startsWith(cfg.pinLock2)) {
+    return { key: await unwrapPinLock2Blob(cfg, wrapped, pin), upgraded: false };
+  }
+  return { key: null, upgraded: false };
+}
+
+/** jr3p. 前綴判定（lock-store 分流/形狀面用；cfg 未配置恆 false）。 */
+export function isPinLockWrap3(wrapped: string, cfg: PinLockConfig): boolean {
+  return !!cfg.pinLock3 && wrapped.startsWith(cfg.pinLock3);
 }
 
 // ── jr2q.（WebAuthn PRF 形 pinlock，rotation-design §7.3 定稿；PRF 4/4 真機矩陣 2026-11-10 收齊） ──

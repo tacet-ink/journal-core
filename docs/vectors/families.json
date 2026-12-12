@@ -1,6 +1,6 @@
 {
   "format": "journal-core-vectors/1",
-  "package_version": "0.11.0",
+  "package_version": "0.12.0",
   "spec": "docs/format-spec.md",
   "generator": "scripts/generate-vectors.ts",
   "note": "Frozen evidence generated once by calling the real primitives; not recomputed in CI (random iv/salt). Verify gate [26] checks presence and shape only.",
@@ -18,26 +18,26 @@
         "identity": "acct-aaaaaaaaaaaaaaaa",
         "key_hex": "ea50fc9b0196cfd3b25b4e518f431aa3bf50c1cfe92cd9f15b441e2ec7517e71"
       },
-      "wire": "jr1u.gWyTmj60EiJddn/opTg+yJ9lyklqHRZa9+DMy67gUqr8CXkx9CF83nWiWPN34wQpddbaRfWrqQ==",
+      "wire": "jr1u.RBtRi8FF+pOBEsn/PUZMEkxjB7b9vkuwbEfr+OtPg14w2rdh+zZTsJqdbvYK7UhGCt4VzVUTeQ==",
       "payload_len": 55,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "816c939a3eb412225d767fe8"
+          "hex": "441b518bc145fa938112c9ff"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 27,
-          "hex": "a5383ec89f65ca496a1d165af7e0cccbaee052aafc097931f4217c"
+          "hex": "3d464c124c6307b6fdbe4bb06c47ebf8eb4f835e30dab761fb3653"
         },
         {
           "name": "tag",
           "offset": 39,
           "len": 16,
-          "hex": "de75a258f377e3042975d6da45f5aba9"
+          "hex": "b09a9d6ef60aed48460ade15cd551379"
         }
       ]
     },
@@ -52,26 +52,26 @@
         "aad": "noteId:n1",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1b.APT9E6tNQ1Q4KtdRYUTHGvkWUriju61h6vG9Tvn9OlAbfr/Jw7dBmXNkZZ788Ogw1Glp+A5Sfg==",
+      "wire": "jr1b.i9xtBqQ+YKbxNYpLEdIh2vEDyHj5gi7yZmePzbwyu8edqIIup0c950NkGLfHuV2GuWj/kUIfhg==",
       "payload_len": 55,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "00f4fd13ab4d4354382ad751"
+          "hex": "8bdc6d06a43e60a6f1358a4b"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 27,
-          "hex": "6144c71af91652b8a3bbad61eaf1bd4ef9fd3a501b7ebfc9c3b741"
+          "hex": "11d221daf103c878f9822ef266678fcdbc32bbc79da8822ea7473d"
         },
         {
           "name": "tag",
           "offset": 39,
           "len": 16,
-          "hex": "997364659efcf0e830d46969f80e527e"
+          "hex": "e7436418b7c7b95d86b968ff91421f86"
         }
       ]
     },
@@ -86,26 +86,26 @@
         "aad": "jr1a:note-abc:att-001",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1c.yFiTa0zoL3RRSO5y+WlhNyz7IHkFPDTfZMJxGRAVBuDm6/OF0QGNpan8taQiDa8Imq1QU+IEKikzDZgyb96TRFF7yykxHMcHbJGpq+BgfB1irjxV9ZZac6DPaN0=",
+      "wire": "jr1c.Z/piWBUsxSb5XnxsAqfy+cS3tZz2ga0bNY599AEhTmdU5ZMa71/vD18a5QNq2cuIzTk9rtkDKZnh3IPuAluvSYISTRWF5bMwDv3GLBXbJjpY18dca+KPeOd/Iqc=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "c858936b4ce82f745148ee72"
+          "hex": "67fa6258152cc526f95e7c6c"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "f96961372cfb2079053c34df64c27119101506e0e6ebf385d1018da5a9fcb5a4220daf089aad5053e2042a29330d98326fde9344517bcb29311cc7076c91a9ab"
+          "hex": "02a7f2f9c4b7b59cf681ad1b358e7df401214e6754e5931aef5fef0f5f1ae5036ad9cb88cd393daed9032999e1dc83ee025baf4982124d1585e5b3300efdc62c"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "e0607c1d62ae3c55f5965a73a0cf68dd"
+          "hex": "15db263a58d7c75c6be28f78e77f22a7"
         }
       ]
     },
@@ -120,26 +120,26 @@
         "aad": "note-abc",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1d.n7ZgZTQ2tX8BGn9Hazt5cw+MoX7Rr4tGNWXqyzhl0vtZmo95mDzq/Q0J4uYZZjylvQshV3F6S4W/HYiPIMpxKJyHeTj9+ga0",
+      "wire": "jr1d.sdC2wKnLDqC58jfnyBYzYLI6iEh+X/wCJjlFuVk+m9BEoSYxgcBtFV/8hzfdBJFnbxdwPFzypnYa6GVA0lAokZ7nzCv0EGgj",
       "payload_len": 72,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "9fb660653436b57f011a7f47"
+          "hex": "b1d0b6c0a9cb0ea0b9f237e7"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 44,
-          "hex": "6b3b79730f8ca17ed1af8b463565eacb3865d2fb599a8f79983ceafd0d09e2e619663ca5bd0b2157717a4b85"
+          "hex": "c8163360b23a88487e5ffc02263945b9593e9bd044a1263181c06d155ffc8737dd0491676f17703c5cf2a676"
         },
         {
           "name": "tag",
           "offset": 56,
           "len": 16,
-          "hex": "bf1d888f20ca71289c877938fdfa06b4"
+          "hex": "1ae86540d25028919ee7cc2bf4106823"
         }
       ]
     },
@@ -151,29 +151,29 @@
       "aad": "notekey",
       "inputs": {
         "passphrase": "correct-horse-battery-staple-42",
-        "salt_hex": "c809b7ff7e18a5639e0bee0f13535c1d",
+        "salt_hex": "54a9e127de2f3574dad8ee8e558a7d36",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1w.ZBUqxBTwB8h/iC1M6uxvbZBZOkspgNPhGwQfGDnD88EdkdnT4NwawLPh48T0dEzXMr6BixTHf7323Z+vKi7GCcLSlYIQbAIntwBi25veHU0tPxNCE1QJWOWF1yo=",
+      "wire": "jr1w.+5gWThpgthJCjKEoBaLU0n39peiXqF6jMDhJ/fhaLrkEG1XgutabcdffispEfKIotUjj/5adBWDfYWP4sYR5YEQE0+iWAvBqYrj7BaRbe9UUDS37AUC+pRh9L2Y=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "64152ac414f007c87f882d4c"
+          "hex": "fb98164e1a60b612428ca128"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "eaec6f6d90593a4b2980d3e11b041f1839c3f3c11d91d9d3e0dc1ac0b3e1e3c4f4744cd732be818b14c77fbdf6dd9faf2a2ec609c2d29582106c0227b70062db"
+          "hex": "05a2d4d27dfda5e897a85ea3303849fdf85a2eb9041b55e0bad69b71d7df8aca447ca228b548e3ff969d0560df6163f8b18479604404d3e89602f06a62b8fb05"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "9bde1d4d2d3f134213540958e585d72a"
+          "hex": "a45b7bd5140d2dfb0140bea5187d2f66"
         }
       ]
     },
@@ -189,26 +189,26 @@
         "identity": "acct-aaaaaaaaaaaaaaaa",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1w.7SVq8BynOzx0ob6iu+jHor3XH2rH/mb8ii/RmJYHHorGqVUfRqtwhpdNqyFPZZxMjOb0ywu1FHki0YaF+8gqd2VM5g5QHNiVl4iy5O/xk75eqzr92WAuc4b+hjI=",
+      "wire": "jr1w.muKfoDg+O0QrG+f3OxPElQ4jvQCqE843/qsYEOigGZRhPVaDJzMnBsGoP4NKnAkyr2ec4z9TL2KiGLTmuTvUde+q4LQB+KJEH+Otsic3pxsPtx2tlE0F85UxTNQ=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "ed256af01ca73b3c74a1bea2"
+          "hex": "9ae29fa0383e3b442b1be7f7"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "bbe8c7a2bdd71f6ac7fe66fc8a2fd19896071e8ac6a9551f46ab7086974dab214f659c4c8ce6f4cb0bb5147922d18685fbc82a77654ce60e501cd8959788b2e4"
+          "hex": "3b13c4950e23bd00aa13ce37feab1810e8a01994613d568327332706c1a83f834a9c0932af679ce33f532f62a218b4e6b93bd475efaae0b401f8a2441fe3adb2"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "eff193be5eab3afdd9602e7386fe8632"
+          "hex": "2737a71b0fb71dad944d05f395314cd4"
         }
       ]
     },
@@ -225,26 +225,26 @@
         "hkdf_info": "journal-kek-rec-v1:jr1r.",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1r.HIJA2IFSFdUL9xqH16Nyri2wvcy5BZUvePjy+Key4MGCMX9SOpnDYVUfw3cCVYsZF5ULDkif6WvY8k5F46nyo/ZvrQJc5cXsfImBCyq8U/+7H+DwQXnc9T5yhbU=",
+      "wire": "jr1r.aOQME7pqcUSHFOdcNdLZDxjXm5V8a+Fx9umY1Y7j1iRMiLl1vx/eXKYj7/QbRuS+I6v7FYvf7JnaZ0hY+lhxyrBrZP2rIyBVe2E9FyelFA7Qy1r/u1Jef0G40yY=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "1c8240d8815215d50bf71a87"
+          "hex": "68e40c13ba6a71448714e75c"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "d7a372ae2db0bdccb905952f78f8f2f8a7b2e0c182317f523a99c361551fc37702558b1917950b0e489fe96bd8f24e45e3a9f2a3f66fad025ce5c5ec7c89810b"
+          "hex": "35d2d90f18d79b957c6be171f6e998d58ee3d6244c88b975bf1fde5ca623eff41b46e4be23abfb158bdfec99da674858fa5871cab06b64fdab2320557b613d17"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "2abc53ffbb1fe0f04179dcf53e7285b5"
+          "hex": "27a5140ed0cb5affbb525e7f41b8d326"
         }
       ]
     },
@@ -260,26 +260,26 @@
         "storage_key": "tacet_notekey:acct-localwrap-vector",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1l.EoDwxQkrtjuy7jp0BeVu5D8+rzmVBXR5A8OkKva6NTqMnkJ6krVEboS2St1ccjrmPNM7BM5+se223E3LOTDGtMTLKH/3v0I7yT6U5DV5d+VEvPJfi1eH2/UYzyg=",
+      "wire": "jr1l.ceZC8gRfWwyONBhylKMSFDmYy1z4m/o4W96RuAtOu5uBVMDVagDcGlZtpNjf7Q97nXVDIyTIgB4vVYMj9rb81ZhJoRw1AyRqec/7C1om9elYS3nGXbAzBj/hUUg=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "1280f0c5092bb63bb2ee3a74"
+          "hex": "71e642f2045f5b0c8e341872"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "05e56ee43f3eaf399505747903c3a42af6ba353a8c9e427a92b5446e84b64add5c723ae63cd33b04ce7eb1edb6dc4dcb3930c6b4c4cb287ff7bf423bc93e94e4"
+          "hex": "94a312143998cb5cf89bfa385bde91b80b4ebb9b8154c0d56a00dc1a566da4d8dfed0f7b9d75432324c8801e2f558323f6b6fcd59849a11c3503246a79cffb0b"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "357977e544bcf25f8b5787dbf518cf28"
+          "hex": "5a26f5e9584b79c65db033063fe15148"
         }
       ]
     },
@@ -291,29 +291,29 @@
       "aad": "notekey-share",
       "inputs": {
         "share_passphrase": "share-link-passphrase-42",
-        "salt_hex": "d60931590091688d1cc82387f62f407a",
+        "salt_hex": "0953353cd64635bc30018b74525c613a",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jrsw.hwSo5KDl3F/LQ5zLdpbbou/JUOmbh+vv06e0/1XDF1/L0Z2GpUNWbyWtus3Zb99o8aIWJ1+OEPTUEhr8zOb/bk5yoSJQwJXQs/pGAALMs7++RpweyE8dojBZWuk=",
+      "wire": "jrsw.U4ss5/LEZQFAQlOG5CrNOiue27jR8ZUk6waGyS/Ktf+U8NHeJ/jGNqt7YAxOwbcMADjt3s9dOPOeToUgbRxIW+oOV8o4n+B1gAEAPAYeHM59bROiRTf7/e8eVeM=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "8704a8e4a0e5dc5fcb439ccb"
+          "hex": "538b2ce7f2c4650140425386"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "7696dba2efc950e99b87ebefd3a7b4ff55c3175fcbd19d86a543566f25adbacdd96fdf68f1a216275f8e10f4d4121afccce6ff6e4e72a12250c095d0b3fa4600"
+          "hex": "e42acd3a2b9edbb8d1f19524eb0686c92fcab5ff94f0d1de27f8c636ab7b600c4ec1b70c0038eddecf5d38f39e4e85206d1c485bea0e57ca389fe0758001003c"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "02ccb3bfbe469c1ec84f1da230595ae9"
+          "hex": "061e1cce7d6d13a24537fbfdef1e55e3"
         }
       ]
     },
@@ -325,29 +325,29 @@
       "aad": "notekey",
       "inputs": {
         "passphrase": "correct-horse-battery-staple-42",
-        "salt_hex": "425458b3cb6bac5f0a8b0c107c042532",
+        "salt_hex": "13aea871691cb0f3e72ddf1310baffa2",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr3w.m6hNwo6/UXumyuGgB3vUT9QVrPDJS41y1buaZNLZCYh/bUnzXzh+vLYJxu1uIAvdE0K1xGZ3RWYU5hlEXfGnYKfHajtISR2XevM+iQWtQhbY2mgZoLN116l7+14=",
+      "wire": "jr3w.17JlSrk+SgHaZOijUswOHIQ7Hp5d2ZJSl3muNIiv/Ce85gSSddliU2yTFydfrVmEMB59dZa20TITgWTKkOfQry70F/jfl27ffBE7yBhM7Ua+cD67UlLkmu1U2Gs=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "9ba84dc28ebf517ba6cae1a0"
+          "hex": "d7b2654ab93e4a01da64e8a3"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "077bd44fd415acf0c94b8d72d5bb9a64d2d909887f6d49f35f387ebcb609c6ed6e200bdd1342b5c46677456614e619445df1a760a7c76a3b48491d977af33e89"
+          "hex": "52cc0e1c843b1e9e5dd992529779ae3488affc27bce6049275d962536c9317275fad5984301e7d7596b6d132138164ca90e7d0af2ef417f8df976edf7c113bc8"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "05ad4216d8da6819a0b375d7a97bfb5e"
+          "hex": "184ced46be703ebb5252e49aed54d86b"
         }
       ]
     },
@@ -360,29 +360,29 @@
       "inputs": {
         "passphrase": "ｖ３－ｇｅｎｅｒａｔｉｏｎ－ｐａｓｓｐｈｒａｓｅ－４２",
         "passphrase_nfkc": "v3-generation-passphrase-42",
-        "salt_hex": "069af3d49768606090eede121ee788cd",
+        "salt_hex": "a9c512f4df22f44f5bee0e632f56d96b",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr4w.JYPWdVHqZn9wTp+lH2IrTjzIC+BsJD5tT2DLCzv3C4sDav/Mm3ZEn0EpMUj8Q1LhmImWZFhXfEJROltcSWD2/3EYUxZziG/bDed570rkx+wyUbkMWoJ8AyII6tE=",
+      "wire": "jr4w.FVnwdiraPCl3vSIjq7vnYnaqysmBna8YDdfwHKeTLJe5i7WJdQGXzOcLGjIO/wW72dI1x9bRhOiSoBwRiUALarZOVBI1a//EXo96LngszzQXWGapyztw9oh2QHc=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "2583d67551ea667f704e9fa5"
+          "hex": "1559f0762ada3c2977bd2223"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "1f622b4e3cc80be06c243e6d4f60cb0b3bf70b8b036affcc9b76449f41293148fc4352e19889966458577c42513a5b5c4960f6ff7118531673886fdb0de779ef"
+          "hex": "abbbe76276aacac9819daf180dd7f01ca7932c97b98bb589750197cce70b1a320eff05bbd9d235c7d6d184e892a01c1189400b6ab64e5412356bffc45e8f7a2e"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "4ae4c7ec3251b90c5a827c032208ead1"
+          "hex": "782ccf34175866a9cb3b70f688764077"
         }
       ]
     },
@@ -394,29 +394,29 @@
       "aad": "notekey-share",
       "inputs": {
         "share_passphrase": "share-link-passphrase-42",
-        "salt_hex": "ee69e6860ad85b6ba08e7cd1cc4a46d3",
+        "salt_hex": "fd357e35c35cf3baf7f610b4d5201335",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr3s.AGz84Ynu1wXdEkd6wphRDf9orb4nD7SYu2seEXw7e+nFNuugXx8mR7893OeAO6QsF7Ru95413jn439NpVh9ojBemJBGs3b5QIR5tYl6ILlD0F54xznmzeHQxX28=",
+      "wire": "jr3s.5i4Xf1zxuoawgayo+OHHnTYyr8sKwiaBz+Qi+wy/46/6BxSgmUdG6iKbK3YVurqbhadN6Rii8wA8N14tBWxOIJqB6rg3ffXgxq8TM4OoZpMU7760eCNhHKG9W+w=",
       "payload_len": 92,
       "fields": [
         {
           "name": "iv",
           "offset": 0,
           "len": 12,
-          "hex": "006cfce189eed705dd12477a"
+          "hex": "e62e177f5cf1ba86b081aca8"
         },
         {
           "name": "ct",
           "offset": 12,
           "len": 64,
-          "hex": "c298510dff68adbe270fb498bb6b1e117c3b7be9c536eba05f1f2647bf3ddce7803ba42c17b46ef79e35de39f8dfd369561f688c17a62411acddbe50211e6d62"
+          "hex": "f8e1c79d3632afcb0ac22681cfe422fb0cbfe3affa0714a0994746ea229b2b7615baba9b85a74de918a2f3003c375e2d056c4e209a81eab8377df5e0c6af1333"
         },
         {
           "name": "tag",
           "offset": 76,
           "len": 16,
-          "hex": "5e882e50f4179e31ce79b37874315f6f"
+          "hex": "83a8669314efbeb47823611ca1bd5bec"
         }
       ]
     },
@@ -431,35 +431,35 @@
         "pin": "2580ab",
         "pinSaltPrefix": "tacet-note-pin1:",
         "hkdf_info": "journal-kek2-v1:jr2w.",
-        "salt1_hex": "b654800c31a7c509a5b6180945607ec3",
+        "salt1_hex": "95ecafcefc8112a014587e0345ac0004",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr2w.Pghzd7OGSz0sl31edjv/1Dp7csSwjKqNjZM8XMf8aUjY6UbB5owqkv2Hmn69rpmQu/pzXrWUFVwU6aWzoytaFrP8Kb22znUFZgDgaf9j5zg2mjtl3J8bxLtGUjnppQs9tjQMR6ENSNN9sPWh",
+      "wire": "jr2w.4VFvCC5WDWa6LYswEgBUXsRhLJNlqwSTTdJaMbUNB4WPEN0Fl/FkQIN6HwrpP0L6fMUCrCVVwLRqL2ZamOMZAPs7e2KTZ1Hi2By03p5+hIamRetCxLadUl86qnsTtDf5qnj6O7hsTFwwHj4t",
       "payload_len": 108,
       "fields": [
         {
           "name": "pinSalt",
           "offset": 0,
           "len": 16,
-          "hex": "3e087377b3864b3d2c977d5e763bffd4"
+          "hex": "e1516f082e560d66ba2d8b301200545e"
         },
         {
           "name": "iv",
           "offset": 16,
           "len": 12,
-          "hex": "3a7b72c4b08caa8d8d933c5c"
+          "hex": "c4612c9365ab04934dd25a31"
         },
         {
           "name": "ct",
           "offset": 28,
           "len": 64,
-          "hex": "c7fc6948d8e946c1e68c2a92fd879a7ebdae9990bbfa735eb594155c14e9a5b3a32b5a16b3fc29bdb6ce75056600e069ff63e738369a3b65dc9f1bc4bb465239"
+          "hex": "b50d07858f10dd0597f16440837a1f0ae93f42fa7cc502ac2555c0b46a2f665a98e31900fb3b7b62936751e2d81cb4de9e7e8486a645eb42c4b69d525f3aaa7b"
         },
         {
           "name": "tag",
           "offset": 92,
           "len": 16,
-          "hex": "e9a50b3db6340c47a10d48d37db0f5a1"
+          "hex": "13b437f9aa78fa3bb86c4c5c301e3e2d"
         }
       ]
     },
@@ -474,35 +474,35 @@
         "pin": "2580ab",
         "pinSalt3Prefix": "tacet-note-pin3:",
         "hkdf_info": "journal-kek2-v1:jr3d.",
-        "salt1_hex": "f90927982a22228aa5bf2f6c5f953f65",
+        "salt1_hex": "97f5ddc76bfe208dfb32e4c0bdce4b40",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr3d.oJRPfXB2lRTz4gMnJhABfvUuS+K1HdanmThAPKNWUZZR+Qmh640G7pjwURaPDZDAA0dP2dLDWoylMT+TIofb6zhneqGebWEvPFuolu0J/rxKXbSLwzbYXCatO67R9b5rbCTD8Q5Qt5+xiCD/",
+      "wire": "jr3d.pGfxew8RD1Gqd+7yucpqKG7p7L4imMug/s7fgynTCbC0/rMovh9Ay5UVxhQ24Ws+SkXDlw+ZrAf6NC3luwn6vDANejGZhAl1IyLKh4pnpBSJGnBEJdjk/hZhyDZj5z7t1fMFe/463IWud71l",
       "payload_len": 108,
       "fields": [
         {
           "name": "pinSalt",
           "offset": 0,
           "len": 16,
-          "hex": "a0944f7d70769514f3e203272610017e"
+          "hex": "a467f17b0f110f51aa77eef2b9ca6a28"
         },
         {
           "name": "iv",
           "offset": 16,
           "len": 12,
-          "hex": "f52e4be2b51dd6a79938403c"
+          "hex": "6ee9ecbe2298cba0fecedf83"
         },
         {
           "name": "ct",
           "offset": 28,
           "len": 64,
-          "hex": "a356519651f909a1eb8d06ee98f051168f0d90c003474fd9d2c35a8ca5313f932287dbeb38677aa19e6d612f3c5ba896ed09febc4a5db48bc336d85c26ad3bae"
+          "hex": "29d309b0b4feb328be1f40cb9515c61436e16b3e4a45c3970f99ac07fa342de5bb09fabc300d7a31998409752322ca878a67a414891a704425d8e4fe1661c836"
         },
         {
           "name": "tag",
           "offset": 92,
           "len": 16,
-          "hex": "d1f5be6b6c24c3f10e50b79fb18820ff"
+          "hex": "63e73eedd5f3057bfe3adc85ae77bd65"
         }
       ]
     },
@@ -518,35 +518,35 @@
         "pin": "2580ab",
         "pinSalt3Prefix": "tacet-note-pin3:",
         "hkdf_info": "journal-kek2-v1:jr4d.",
-        "salt1_hex": "6a879a7c6f4215e187e219089a299c4c",
+        "salt1_hex": "039787075c59ecc434bb0012c52b8684",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr4d.NxRPQtV0K7Ijz8Un0mUDE/RVFxLUfKEilYFMEsS9E9tuY5kclEP8XKmE8wc1m1J9sXXiSO6xnA0FgXy+7t9mbR5i3bWPYl9VmDm0g4vWqB6hq/1xvKuFkhuSjJAP8BBdK39YEGoqpBvkFuHZ",
+      "wire": "jr4d.J0SCSmK1bsFMMNd/GscDIofiG8cTVLHkkL6m5jDWwqmfKg7IkOksW8o8GEkXXvUS8pLXZVuvgIJabeEuBOHFFU08H46USfH9SfUr+Y6hVls9jI78JFOLfIDzKl2f5vkgfCoblBb6eQAAuCSe",
       "payload_len": 108,
       "fields": [
         {
           "name": "pinSalt",
           "offset": 0,
           "len": 16,
-          "hex": "37144f42d5742bb223cfc527d2650313"
+          "hex": "2744824a62b56ec14c30d77f1ac70322"
         },
         {
           "name": "iv",
           "offset": 16,
           "len": 12,
-          "hex": "f4551712d47ca12295814c12"
+          "hex": "87e21bc71354b1e490bea6e6"
         },
         {
           "name": "ct",
           "offset": 28,
           "len": 64,
-          "hex": "c4bd13db6e63991c9443fc5ca984f307359b527db175e248eeb19c0d05817cbeeedf666d1e62ddb58f625f559839b4838bd6a81ea1abfd71bcab85921b928c90"
+          "hex": "30d6c2a99f2a0ec890e92c5bca3c1849175ef512f292d7655baf80825a6de12e04e1c5154d3c1f8e9449f1fd49f52bf98ea1565b3d8c8efc24538b7c80f32a5d"
         },
         {
           "name": "tag",
           "offset": 92,
           "len": 16,
-          "hex": "0ff0105d2b7f58106a2aa41be416e1d9"
+          "hex": "9fe6f9207c2a1b9416fa790000b8249e"
         }
       ]
     },
@@ -561,32 +561,32 @@
         "pinLockSaltPrefix": "tacet-pinlock-v1:",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr1p.EvucRTqMtKBqO05nFvfmHq0uLnb0n1JDSVHjiYyQC+OtxL2Jk70K5x0qzojWAvch7Q4lrzvADs8nxF97kp1fvLJrLEA9BqKKaW2BVIW4SEtG9FpUMD9gAU3OIXu6M+53JYG/11H3gwFyiXot",
+      "wire": "jr1p.oFI07Gq3Bx8Qm3iyzLL35UW/x8AksoxWwupZ9XwK7AiYmLH7y+13zYYwiVHC64ZseTbmJgzmypE1GD9kcl1xNIS7nzPtdWk8VPweN43XIxzmGXpxT04PfTzk+TfIdks49TFIVyN94sTNfv+8",
       "payload_len": 108,
       "fields": [
         {
           "name": "pinSalt",
           "offset": 0,
           "len": 16,
-          "hex": "12fb9c453a8cb4a06a3b4e6716f7e61e"
+          "hex": "a05234ec6ab7071f109b78b2ccb2f7e5"
         },
         {
           "name": "iv",
           "offset": 16,
           "len": 12,
-          "hex": "ad2e2e76f49f52434951e389"
+          "hex": "45bfc7c024b28c56c2ea59f5"
         },
         {
           "name": "ct",
           "offset": 28,
           "len": 64,
-          "hex": "8c900be3adc4bd8993bd0ae71d2ace88d602f721ed0e25af3bc00ecf27c45f7b929d5fbcb26b2c403d06a28a696d815485b8484b46f45a54303f60014dce217b"
+          "hex": "7c0aec089898b1fbcbed77cd86308951c2eb866c7936e6260ce6ca9135183f64725d713484bb9f33ed75693c54fc1e378dd7231ce6197a714f4e0f7d3ce4f937"
         },
         {
           "name": "tag",
           "offset": 92,
           "len": 16,
-          "hex": "ba33ee772581bfd751f7830172897a2d"
+          "hex": "c8764b38f5314857237de2c4cd7effbc"
         }
       ]
     },
@@ -601,32 +601,72 @@
         "pinLockSaltPrefix": "tacet-pinlock-v1:",
         "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
       },
-      "wire": "jr2p.RxX4fH6WCJVfnNd0kcEBrm8uL490q/wcyG1A+jwO3edaKkYKX9jPVk+vIJGkm/zs+9DDtNVsavCwkMk1f7dEo4d6mByTeItwCaf2mpcvOQQry6SnwqgCepL0uuH+a4YZaEZKvK2eXOoNQZKC",
+      "wire": "jr2p.BNGagBol+jJuY4nTD4WPw958UApjkB1asvJWRK/m7pow/+/7hevu75PrZuHsoPlr7BkNt4NNwowlA1kqGmS5gkhmqVsNp+67j3nWMgXJlsg8aVneemdBIF1ctadM0tLLiFKx+lbLciSxU53x",
       "payload_len": 108,
       "fields": [
         {
           "name": "pinSalt",
           "offset": 0,
           "len": 16,
-          "hex": "4715f87c7e9608955f9cd77491c101ae"
+          "hex": "04d19a801a25fa326e6389d30f858fc3"
         },
         {
           "name": "iv",
           "offset": 16,
           "len": 12,
-          "hex": "6f2e2f8f74abfc1cc86d40fa"
+          "hex": "de7c500a63901d5ab2f25644"
         },
         {
           "name": "ct",
           "offset": 28,
           "len": 64,
-          "hex": "3c0edde75a2a460a5fd8cf564faf2091a49bfcecfbd0c3b4d56c6af0b090c9357fb744a3877a981c93788b7009a7f69a972f39042bcba4a7c2a8027a92f4bae1"
+          "hex": "afe6ee9a30ffeffb85ebeeef93eb66e1eca0f96bec190db7834dc28c2503592a1a64b9824866a95b0da7eebb8f79d63205c996c83c6959de7a6741205d5cb5a7"
         },
         {
           "name": "tag",
           "offset": 92,
           "len": 16,
-          "hex": "fe6b861968464abcad9e5cea0d419282"
+          "hex": "4cd2d2cb8852b1fa56cb7224b1539df1"
+        }
+      ]
+    },
+    {
+      "prefix": "jr3p.",
+      "family": "本機 PIN 鎖定（Argon2id 降參檔）",
+      "layout": "salt-embedded",
+      "kdf": "Argon2id(normalizePin(pin), UTF8(pinLockSaltPrefix ‖ hex(pinSalt)), m=65536KiB t=1 p=1)",
+      "aad": "notekey-pinlock",
+      "inputs": {
+        "pin": "135790",
+        "pinLockSaltPrefix": "tacet-pinlock-v1:",
+        "note_key_hex": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      "wire": "jr3p.PPibpmbdjnGpNT1GwL1jzytXnCNN1CCnmzOfEPCcXqS+eURPfyJKC2T+RoWpqbIkWXc0KKr7sZXycwRm51vfNWfPJ8nEPbICbLI/+r3fsOR68gbXA3GFQ9+bvP6olyL/cYUU2IJciINhH3Fh",
+      "payload_len": 108,
+      "fields": [
+        {
+          "name": "pinSalt",
+          "offset": 0,
+          "len": 16,
+          "hex": "3cf89ba666dd8e71a9353d46c0bd63cf"
+        },
+        {
+          "name": "iv",
+          "offset": 16,
+          "len": 12,
+          "hex": "2b579c234dd420a79b339f10"
+        },
+        {
+          "name": "ct",
+          "offset": 28,
+          "len": 64,
+          "hex": "f09c5ea4be79444f7f224a0b64fe4685a9a9b22459773428aafbb195f2730466e75bdf3567cf27c9c43db2026cb23ffabddfb0e47af206d703718543df9bbcfe"
+        },
+        {
+          "name": "tag",
+          "offset": 92,
+          "len": 16,
+          "hex": "a89722ff718514d8825c8883611f7161"
         }
       ]
     },
