@@ -28,7 +28,7 @@ import {
   ARGON_MEMORY_KIB, ARGON_ITERATIONS, ARGON_PARALLELISM, ARGON_TAG_LEN, PH1_V2_SALT, PH1_V3_SALT,
   type Argon3Config,
 } from '../src/client/argon2.ts';
-import { wrapNoteKeyPinLock, unwrapNoteKeyPinLock, wrapNoteKeyPinLock2, unwrapNoteKeyPinLock2, PINLOCK_ITERATIONS, PINLOCK2_KAT, PINLOCK2_KAT_EXPECTED, verifyPinLock2KatProd, PINLOCKPRF_KAT, PINLOCKPRF_KAT_EXPECTED, verifyPinLockPrfKatProd, PINLOCKPRFSOLO_KAT, PINLOCKPRFSOLO_KAT_EXPECTED, verifyPinLockPrfSoloKatProd, type PinLockConfig } from '../src/client/pinlock.ts';
+import { wrapNoteKeyPinLock, unwrapNoteKeyPinLock, wrapNoteKeyPinLock2, unwrapNoteKeyPinLock2, wrapNoteKeyPinLock3, unwrapNoteKeyPinLock3, PINLOCK_ITERATIONS, PINLOCK2_KAT, PINLOCK2_KAT_EXPECTED, verifyPinLock2KatProd, PINLOCK3_KAT, PINLOCK3_KAT_EXPECTED, verifyPinLock3KatProd, PINLOCKPRF_KAT, PINLOCKPRF_KAT_EXPECTED, verifyPinLockPrfKatProd, PINLOCKPRFSOLO_KAT, PINLOCKPRFSOLO_KAT_EXPECTED, verifyPinLockPrfSoloKatProd, type PinLockConfig } from '../src/client/pinlock.ts';
 import { PBKDF2_ITERATIONS, PIN_PBKDF2_ITERATIONS } from '../src/client/note-crypto.ts';
 import type { KeyStore } from '../src/client/keys.ts';
 import * as bip from '../src/client/bip39.ts';
@@ -198,7 +198,7 @@ const CFG: NoteCryptoConfig = {
 };
 const CFG_REC: NoteCryptoConfig = { ...CFG, wrapRec: 'jr1r.', recKekHkdf: 'jr1r.', recKekSalt: KAT20.recSalt };
 const ARGON: Argon3Config = { wrap3: 'jr3w.', wrapDual3: 'jr3d.', pinSalt3Prefix: 'tacet-note-pin3:', wrapShare3: 'jr3s.', wrap4: 'jr4w.', wrapDual4: 'jr4d.' };
-const PINLOCK: PinLockConfig = { pinLock: 'jr1p.', pinLock2: 'jr2p.', pinLockSaltPrefix: 'tacet-pinlock-v1:', pinLockAad: 'notekey-pinlock' };
+const PINLOCK: PinLockConfig = { pinLock: 'jr1p.', pinLock2: 'jr2p.', pinLock3: 'jr3p.', pinLockSaltPrefix: 'tacet-pinlock-v1:', pinLockAad: 'notekey-pinlock' };
 
 const NOTE_KEY_HEX = KAT17.raw; // c3×32（閘 KAT 母型）
 const noteKey = await importAesGcm(hexToBytes(NOTE_KEY_HEX), true);
@@ -353,6 +353,11 @@ async function rawOfGuest(): Promise<string> {
     `Argon2id(normalizePin(pin), UTF8(pinLockSaltPrefix ‖ hex(pinSalt)), m=${PINLOCK2_KAT.memoryKib}KiB t=${PINLOCK2_KAT.iterations} p=${PINLOCK2_KAT.parallelism})`, PINLOCK.pinLockAad!,
     { pin: lockPin, pinLockSaltPrefix: PINLOCK.pinLockSaltPrefix, note_key_hex: NOTE_KEY_HEX }, lock2,
     async () => keyIs((await unwrapNoteKeyPinLock2(PINLOCK, lock2, lockPin)).key));
+  const lock3 = await wrapNoteKeyPinLock3(PINLOCK, noteKey, lockPin);
+  await family('jr3p.', '本機 PIN 鎖定（Argon2id 降參檔）', 'salt-embedded',
+    `Argon2id(normalizePin(pin), UTF8(pinLockSaltPrefix ‖ hex(pinSalt)), m=${PINLOCK3_KAT.memoryKib}KiB t=${PINLOCK3_KAT.iterations} p=${PINLOCK3_KAT.parallelism})`, PINLOCK.pinLockAad!,
+    { pin: lockPin, pinLockSaltPrefix: PINLOCK.pinLockSaltPrefix, note_key_hex: NOTE_KEY_HEX }, lock3,
+    async () => keyIs((await unwrapNoteKeyPinLock3(PINLOCK, lock3, lockPin)).key));
 }
 
 // secret 家族（R3a core 收編；b64url 無 padding 正形；/secret 頁零動——向量對拍守門）
@@ -460,6 +465,13 @@ write('kat.json', {
     password: PINLOCK2_KAT.password, salt: PINLOCK2_KAT.salt,
     expected_kek_hex: PINLOCK2_KAT_EXPECTED,
     verify_ok: await verifyPinLock2KatProd(),
+  },
+  pinlock3_kat: { // jr3p. 降參檔參數凍結 KAT（2026-12 參數重談 re-scope；PINLOCK2_KAT 同構；僅 node 閘面跑）
+    algorithm: 'Argon2id', version: '0x13', memory_kib: PINLOCK3_KAT.memoryKib, iterations: PINLOCK3_KAT.iterations,
+    parallelism: PINLOCK3_KAT.parallelism,
+    password: PINLOCK3_KAT.password, salt: PINLOCK3_KAT.salt,
+    expected_kek_hex: PINLOCK3_KAT_EXPECTED,
+    verify_ok: await verifyPinLock3KatProd(),
   },
   pinlockprf_kat: { // jr2q. HKDF 合成凍結 KAT（rotation-design §7.3；R7a 併案；僅 node 閘面跑）
     algorithm: 'HKDF-SHA256(ikm=prfOutput‖Argon2id)', memory_kib: PINLOCKPRF_KAT.memoryKib, iterations: PINLOCKPRF_KAT.iterations,

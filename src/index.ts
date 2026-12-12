@@ -98,6 +98,9 @@ export {
   wrapNoteKeyPinLock2,
   unwrapNoteKeyPinLock2,
   isPinLockWrap2,
+  wrapNoteKeyPinLock3,
+  unwrapNoteKeyPinLock3,
+  isPinLockWrap3,
   wrapNoteKeyPinLockPrf,
   unwrapNoteKeyPinLockPrf,
   isPinLockWrapPrf,
@@ -108,6 +111,9 @@ export {
   PINLOCK2_MEMORY_KIB,
   PINLOCK2_ITERATIONS,
   PINLOCK2_PARALLELISM,
+  PINLOCK3_MEMORY_KIB,
+  PINLOCK3_ITERATIONS,
+  PINLOCK3_PARALLELISM,
   type PinLockConfig,
 } from './client/pinlock.ts';
 export {

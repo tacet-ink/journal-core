@@ -127,6 +127,12 @@ import {
   PINLOCK2_KAT,
   PINLOCK2_KAT_EXPECTED,
   verifyPinLock2KatProd,
+  wrapNoteKeyPinLock3,
+  unwrapNoteKeyPinLock3,
+  isPinLockWrap3,
+  PINLOCK3_MEMORY_KIB,
+  PINLOCK3_KAT,
+  verifyPinLock3KatProd,
   wrapNoteKeyPinLockPrf,
   unwrapNoteKeyPinLockPrf,
   isPinLockWrapPrf,
@@ -319,6 +325,13 @@ async function A(name: string, cond: boolean | Promise<boolean>, detail = ''): P
 // 0.11.1 book 738→743（限流鍵雜湊化 rateKeyV1：[12] 69→74＝rateKeyV1 決定論凍結形／coarse≠fine
 // 雜湊恆異／'global' passthrough／bumpRate salt 有無差異／stored 鍵形 tr1:＋unknown 照雜湊入表 5 案；既有
 // [12]/[30] 查列鍵改 rateKeyV1 雜湊形（rework 淨 +0）；[12] in-gate 毒化樹補拷 hash.ts（ratelimit.ts 新 import））
+// 0.12.0 book 743→750（jr3p. 降參檔 pinlock 家族（2026-12 參數重談 re-scope；§7.1 參數凍結律「改參數＝換新
+// 前綴」實作面）：[26] 新 1＝pinlock3_kat 對帳（kat.json＝閘常數同源＋真原語重推導）＋欄位名檢查擴
+// pinlock3_kat 群；[32] 新 6＝參數凍結／包裹面／fail-closed／前綴分派（jr3p./jr1p./jr2p. 三路）／rewrap
+// 動線／pinLock3 未配置面；PINLOCK cfg 加 pinLock3（既有 jr1p./jr2p./jr2q./jr2r. 斷言面零變——router2
+// 與 PRF 家族各自獨立）；families.json +1（jr3p. wire 家族向量）＋vectors 全量再生（package_version
+// 0.12.0；隨機鹽家族 wire 刷新＝再生由產物，閘驗自我一致非可重現性）；docs 同步＝format-spec
+// §7.1/§4.14.1/§7.2＋prefix-reference/README.zh-TW 普查算式＋operations/README.zh-TW 帳值＋CHANGELOG）
 // 超額也 RED（J14b）＝帳面漂移任一面（過/欠）都紅，帳冊語意從「防欠」完整成「防漂移」。
 // 帳面語意契約（逐段「案 X/帳」對 secRan 執行值顯形）：全跑態執行 ≠ 帳＝帳面漂移 RED（過/欠雙面）。
 // 條件態未行使＝exemptUnder 逐段豁免面（非 skip 態、非帳面虛報；r2 MINOR-1 收窄——非整輪限定）：
@@ -333,7 +346,7 @@ async function A(name: string, cond: boolean | Promise<boolean>, detail = ''): P
 // for (const [k] of secRan) if (!secCases[k] && k !== 22) FAIL（負向斷言本體在 [25] 段
 //——secCases 全摘即 RED）；反向缺席段＝帳面誠實「案 0/N · skip」。
 // secCases 載體三群：[24]/[25] self-account＋--only 段存在面＋teeth（段帳由 secRan 執行自記）。
-const secCases: Record<number, number> = { 1: 3, 2: 9, 3: 9, 4: 4, 5: 3, 6: 20, 7: 28, 8: 8, 9: 22, 10: 5, 11: 41, 12: 74, 13: 39, 14: 18, 15: 59, 16: 21, 17: 14, 18: 39, 19: 17, 20: 47, 21: 21, 23: 23, 24: 5, 25: 5, 26: 13, 27: 23, 28: 11, 29: 8, 30: 21, 31: 14, 32: 106, 33: 13 };
+const secCases: Record<number, number> = { 1: 3, 2: 9, 3: 9, 4: 4, 5: 3, 6: 20, 7: 28, 8: 8, 9: 22, 10: 5, 11: 41, 12: 74, 13: 39, 14: 18, 15: 59, 16: 21, 17: 14, 18: 39, 19: 17, 20: 47, 21: 21, 23: 23, 24: 5, 25: 5, 26: 14, 27: 23, 28: 11, 29: 8, 30: 21, 31: 14, 32: 112, 33: 13 };
 // secOrder 上移＝[25] book 鍵雙向等值 teeth（第 5 案）在 [25] 段自承載——尾段帳面循環零動。
 const secOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33];
 function parseOnly(spec: string): { err: string | null; set: number[] } {
@@ -414,7 +427,7 @@ const recUnwrapped = await unwrapNoteKeyWithRecToken(TACET, wrappedRec, recToken
 const origRaw = hex(new Uint8Array(await crypto.subtle.exportKey('raw', noteKey)));
 // 本機鎖定 cfg（原 [12] 段內宣告——[32] pinlock2 跨段消費＝setup 恆跑群；--only 16 內層跑份
 // 不跑 [12] 但 [32] 段帳登記於 secCases 恆在＝POISON 內層 [16] 基準全綠前提需 PINLOCK 在場）。
-const PINLOCK: PinLockConfig = { pinLock: 'jr1p.', pinLock2: 'jr2p.', pinLockSaltPrefix: 'tacet-pinlock-v1:', pinLockAad: 'notekey-pinlock' };
+const PINLOCK: PinLockConfig = { pinLock: 'jr1p.', pinLock2: 'jr2p.', pinLock3: 'jr3p.', pinLockSaltPrefix: 'tacet-pinlock-v1:', pinLockAad: 'notekey-pinlock' };
 const localIdentity = 'acct-localwrap-test';
 const TACET2: NoteCryptoConfig = { ...TACET, wrapDual: 'jr2w.', pinSaltPrefix: 'tacet-note-pin1:' };
 const passD = 'dual-factor-passphrase-42';
@@ -3404,8 +3417,8 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
   const specRows26 = spec26.split('\n').filter((l) => /^\| `jr[0-9a-z]{2}\.`(（[^|]*）)? \|/.test(l) && /\| (content|content-stamp|salt-external|salt-embedded|ecdh-envelope) \|/.test(l));
   const specPrefixes26 = new Set(specRows26.map((l) => l.match(/^\| `(jr[0-9a-z]{2}\.)`/)![1]));
   const vecPrefixes26 = new Set(vecs26.map((v) => v.prefix));
-  await A('[26] 家族覆蓋雙向：規格家族表 19 列前綴集＝families.json 前綴集（18 前綴；jr1w. 兩世代各一組；R3a +2＝jr5s./jr5e. secret 家族）',
-    specRows26.length === 19 && vecs26.length === 19 && specPrefixes26.size === 18
+  await A('[26] 家族覆蓋雙向：規格家族表 20 列前綴集＝families.json 前綴集（19 前綴；jr1w. 兩世代各一組；R3a +2＝jr5s./jr5e. secret 家族；2026-12 參數重談 +1＝jr3p. 降參 PIN 鎖）',
+    specRows26.length === 20 && vecs26.length === 20 && specPrefixes26.size === 19
     && [...specPrefixes26].every((p) => vecPrefixes26.has(p)) && [...vecPrefixes26].every((p) => specPrefixes26.has(p)));
   const VKEYS26 = ['prefix', 'family', 'layout', 'kdf', 'aad', 'inputs', 'wire', 'payload_len', 'fields'];
   await A('[26] families 位元組 shape：payload_len＝wire b64 解碼真長；fields offset 連續、len 總和＝payload_len、hex 拼接＝payload 逐位元組',
@@ -3441,6 +3454,7 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
   const frozenKeys26 = keysOf26(kat26?.frozen_blobs), credKeys26 = keysOf26(kat26?.credentials), sampleKeys26 = keysOf26(bip26?.samples);
   const prodKeys26 = Object.keys((kat26?.argon_prod ?? {}) as object); // J14a：正式參數 KAT 向量
   const pl2Keys26 = Object.keys((kat26?.pinlock2_kat ?? {}) as object); // jr2p. fast 檔參數凍結 KAT（§7.1）
+  const pl3Keys26 = Object.keys((kat26?.pinlock3_kat ?? {}) as object); // jr3p. 降參檔參數凍結 KAT（2026-12 參數重談；§7.1 凍結律新前綴面）
   const prfKeys26 = Object.keys((kat26?.pinlockprf_kat ?? {}) as object); // jr2q. HKDF 合成凍結 KAT（§7.3；R7a）
   const soloKeys26 = Object.keys((kat26?.pinlockprfsolo_kat ?? {}) as object); // jr2r. 純 PRF 凍結 KAT（2026-11-11 用戶裁定 (a)）
   const srSKeys26 = Object.keys((kat26?.jr5s_kat ?? {}) as object); // jr5s. 凍結 KAT（R3a core 收編）
@@ -3450,11 +3464,12 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
   await A('[26] 欄位名對規格（限定形）：頂層欄＝§7 頭表／§7.1 vectors 表／§7.2 kat 表逐列；巢狀欄逐一以 `fields[].欄`／`rfc9106.欄`／`argon_prod.欄`／`frozen_blobs[].欄`／`credentials[].欄`／`samples[].欄` 出現在對應節（欄名集取自向量檔實鍵＋閘讀欄下限）',
     spec26.length > 0 && !!kat26 && !!bip26
     && HEAD26.every((k) => row26(s7h26, k)) && keysOf26(vecs26).every((k) => row26(s71_26, k)) && VKEYS26.every((k) => row26(s71_26, k))
-    && ['rfc9106', 'argon_prod', 'pinlock2_kat', 'pinlockprf_kat', 'pinlockprfsolo_kat', 'jr5s_kat', 'jr5e_kat', 'frozen_blobs', 'credentials'].every((k) => k in kat26! && row26(s72_26, k)) && 'samples' in bip26! && s73_26.includes('`samples`')
+    && ['rfc9106', 'argon_prod', 'pinlock2_kat', 'pinlock3_kat', 'pinlockprf_kat', 'pinlockprfsolo_kat', 'jr5s_kat', 'jr5e_kat', 'frozen_blobs', 'credentials'].every((k) => k in kat26! && row26(s72_26, k)) && 'samples' in bip26! && s73_26.includes('`samples`')
     && floor26(fieldKeys26, ['name', 'offset', 'len', 'hex']) && fieldKeys26.every((k) => s71_26.includes('`fields[].' + k + '`'))
     && floor26(rfcKeys26, ['memory_kib', 'iterations', 'parallelism', 'tag_len', 'password_hex', 'salt_hex', 'expected_tag_hex']) && rfcKeys26.every((k) => s72_26.includes('`rfc9106.' + k + '`'))
     && floor26(prodKeys26, ['memory_kib', 'iterations', 'parallelism', 'tag_len', 'password', 'salt_hex', 'expected_tag_hex']) && prodKeys26.every((k) => s72_26.includes('`argon_prod.' + k + '`'))
     && floor26(pl2Keys26, ['memory_kib', 'iterations', 'parallelism', 'password', 'salt', 'expected_kek_hex']) && pl2Keys26.every((k) => s72_26.includes('`pinlock2_kat.' + k + '`'))
+    && floor26(pl3Keys26, ['memory_kib', 'iterations', 'parallelism', 'password', 'salt', 'expected_kek_hex']) && pl3Keys26.every((k) => s72_26.includes('`pinlock3_kat.' + k + '`'))
     && floor26(prfKeys26, ['algorithm', 'memory_kib', 'iterations', 'parallelism', 'password', 'prf_output_hex', 'pin_salt_prefix', 'pin_salt_hex', 'info_prefix', 'prefix', 'expected_kek_hex']) && prfKeys26.every((k) => s72_26.includes('`pinlockprf_kat.' + k + '`'))
     && floor26(soloKeys26, ['algorithm', 'prf_output_hex', 'pin_salt_hex', 'info_prefix', 'prefix', 'expected_kek_hex']) && soloKeys26.every((k) => s72_26.includes('`pinlockprfsolo_kat.' + k + '`'))
     && floor26(srSKeys26, ['algorithm', 'prefix', 'aad_domain', 'tag_byte_hex', 'key_hex', 'key_b64url', 'id', 'aad', 'iv_hex', 'plaintext', 'wire', 'wire_chars', 'blob_bytes', 'ct_hex', 'gcm_tag_hex', 'negatives']) && srSKeys26.every((k) => s72_26.includes('`jr5s_kat.' + k + '`'))
@@ -3494,6 +3509,17 @@ secOpen(26, '[26] 格式規格＋測試向量（docs/format-spec.md＋docs/vecto
     && pl226.salt === pinlock26.PINLOCK2_KAT.salt
     && pl226.memory_kib === PINLOCK2_MEMORY_KIB
     && (await verifyPinLock2KatProd()));
+  // jr3p. 降參檔 KAT（2026-12 參數重談 re-scope；§7.1 參數凍結律「改參數＝換新前綴」實作面）：kat.json
+  // pinlock3_kat 對 pinlock.ts PINLOCK3_KAT／PINLOCK3_KAT_EXPECTED 同源（真原語重推導＝凍結值）。
+  const pl326 = (kat26?.pinlock3_kat ?? {}) as Record<string, unknown>;
+  const pl3K = pinlock26.PINLOCK3_KAT;
+  await A('[26] pinlock3_kat 對帳：expected_kek_hex＝PINLOCK3_KAT_EXPECTED、m/t/p/pwd/salt＝PINLOCK3_KAT（pinlock.ts 常數——verifyPinLock3KatProd／產生器同源）＋真原語重推導＝凍結值（載體正確性行為面）',
+    pinlock26.PINLOCK3_KAT_EXPECTED === pl326.expected_kek_hex
+    && pl326.memory_kib === pl3K.memoryKib && pl326.iterations === pl3K.iterations
+    && pl326.parallelism === pl3K.parallelism && pl326.password === pl3K.password
+    && pl326.salt === pl3K.salt
+    && pl326.memory_kib === PINLOCK3_MEMORY_KIB
+    && (await verifyPinLock3KatProd()));
   // jr2q.（rotation-design §7.3 定稿；R7a 併案）：kat.json pinlockprf_kat 對 pinlock.ts PINLOCKPRF_KAT／
   // PINLOCKPRF_KAT_EXPECTED 同源（真原語重推導＝凍結值——HKDF 合成面：ikm=prfOutput‖Argon2id 腿、
   // salt=hex(pinSalt) 裸鹽、info=journal-pinlock-prf-v1:<prefix>；改合成公式／鹽面／info 域＝換新前綴，本面翻紅）。
@@ -5627,6 +5653,48 @@ secOpen(32, '[32] 主鑰輪替原語族（kid 契約／jr2b. 族＋路由收口�
       const u1 = await unwrapNoteKeyPinLock2(bare, p1, pinD);
       return e === 'ERR_PINLOCK2_NOT_CONFIGURED' && u1.key !== null && u1.upgraded === false
         && isPinLockWrap2(p2blob, bare) === false && isPinLockWrap2(p2blob, PINLOCK) === true;
+    })());
+  // ⑤b jr3p. 降參檔 pinlock（2026-12 參數重談 re-scope；§7.1 參數凍結律「改參數＝換新前綴」實作面——
+  //     降參動機＝jr2p. 256MiB 實測 CPU 6x 解鎖中位 4862ms＞2s 帽；64MiB/t=1/p=1 實測 1201/1261ms）
+  await A('[32] pinlock3 參數凍結（2026-12 參數重談 降參檔）：PINLOCK3_MEMORY_KIB=65536（64MiB）/t=1/p=1＝PINLOCK3_KAT 同源＋verifyPinLock3KatProd 真原語重推導＝凍結值',
+    PINLOCK3_MEMORY_KIB === 65536 && PINLOCK3_KAT.memoryKib === 65536 && PINLOCK3_KAT.iterations === 1 && PINLOCK3_KAT.parallelism === 1
+    && (await verifyPinLock3KatProd()));
+  const p3blob = await wrapNoteKeyPinLock3(PINLOCK, heldKey, pinD);
+  await A('[32] jr3p. 包裹面：前綴 jr3p.＋payload 嚴格 108B（salt-embedded 同 jr1p.）＋unwrap 同 PIN 解回同鑰（extractable 鐵律 1）＋upgraded=false',
+    p3blob.startsWith('jr3p.') && unb64Mod(p3blob.slice(5)).length === 108
+    && (await (async () => { const u = await unwrapNoteKeyPinLock3(PINLOCK, p3blob, pinD); return u.upgraded === false && (await raw32(u.key)) === origRaw; })()));
+  await A('[32] jr3p. 解鎖 fail-closed：錯 PIN → null／空 PIN → null／PIN 正規化等價（全形＋大小寫）',
+    (await unwrapNoteKeyPinLock3(PINLOCK, p3blob, '999999')).key === null
+    && (await unwrapNoteKeyPinLock3(PINLOCK, p3blob, '  ')).key === null
+    && (await unwrapNoteKeyPinLock3(PINLOCK, p3blob, ' ２５８０ＡＢ ')).key !== null);
+  await A('[32] jr3p. 前綴分派（讀舊寫新）：jr1p. blob → upgraded=true（rewrap 觸發面）；jr2p. blob → 舊檔讀取（key 非 null、upgraded=false 不觸發二段跳——零存量 defensive 面）；junk → null',
+    (async () => {
+      const p1 = await wrapNoteKeyPinLock(PINLOCK, heldKey, pinD);
+      const u1 = await unwrapNoteKeyPinLock3(PINLOCK, p1, pinD);
+      const p2 = await wrapNoteKeyPinLock2(PINLOCK, heldKey, pinD);
+      const u2 = await unwrapNoteKeyPinLock3(PINLOCK, p2, pinD);
+      const junkP3 = p3blob.slice(0, 8) + 'AAAAAAAAAAAAAAAA';
+      return u1.upgraded === true && (await raw32(u1.key)) === origRaw
+        && u2.key !== null && u2.upgraded === false
+        && (await unwrapNoteKeyPinLock3(PINLOCK, junkP3, pinD)).key === null;
+    })());
+  await A('[32] jr3p. rewrap 動線：jr1p. 命中 → 同 PIN 重包 jr3p. → 新 blob 解回同鑰＋二次解鎖 upgraded=false（重包成功即止）',
+    (async () => {
+      const p1 = await wrapNoteKeyPinLock(PINLOCK, heldKey, pinD);
+      const hit = await unwrapNoteKeyPinLock3(PINLOCK, p1, pinD);
+      if (hit.key === null || !hit.upgraded) return false;
+      const rewrap = await wrapNoteKeyPinLock3(PINLOCK, hit.key, pinD);
+      const u2 = await unwrapNoteKeyPinLock3(PINLOCK, rewrap, pinD);
+      return rewrap.startsWith('jr3p.') && u2.upgraded === false && (await raw32(u2.key)) === origRaw;
+    })());
+  await A('[32] pinLock3 未配置面（兄弟 fork 選配律）：wrap → ERR_PINLOCK3_NOT_CONFIGURED；jr1p. blob unwrap 照走但 upgraded=false；isPinLockWrap3 恆 false',
+    (async () => {
+      const bare = { pinLock: 'jr1p.', pinLockSaltPrefix: PINLOCK.pinLockSaltPrefix, pinLockAad: PINLOCK.pinLockAad };
+      let e = ''; try { await wrapNoteKeyPinLock3(bare, heldKey, pinD); } catch (x) { e = (x as Error).message; }
+      const p1 = await wrapNoteKeyPinLock(PINLOCK, heldKey, pinD);
+      const u1 = await unwrapNoteKeyPinLock3(bare, p1, pinD);
+      return e === 'ERR_PINLOCK3_NOT_CONFIGURED' && u1.key !== null && u1.upgraded === false
+        && isPinLockWrap3(p3blob, bare) === false && isPinLockWrap3(p3blob, PINLOCK) === true;
     })());
   // ⑥ jr2q.（WebAuthn PRF 形 pinlock，rotation-design §7.3 定稿；R7a 併案）——原語簽名吃 prfOutput 參數（32B）；
   //    WebAuthn glue 不進 node KAT（R7b 接線卡）——合成面以注入 prfOutput 釘 KAT。opt-in 鐵律＝pinLockPrf

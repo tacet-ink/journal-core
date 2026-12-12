@@ -27,14 +27,14 @@ The tag scheme for multi-package releases (`<name>-v<version>`, package names mu
 ```sh
 git clone https://github.com/tacet-ink/journal-core.git && cd journal-core
 npm ci --ignore-scripts
-npm run verify   # full assertion suite (743 at the time of writing), all green, against the real modules (no mocks)
+npm run verify   # full assertion suite (750 at the time of writing), all green, against the real modules (no mocks)
 ```
 
 The verify gate needs this repo checkout; since 0.3.4 the published package is dist-only (no gate, no `src/`, no `scripts/`). A source checkout can also run `src/` directly with `node --experimental-strip-types`.
 
 ## Verification
 
-`npm run verify` runs the full assertion suite (743 assertions at the time of writing) against the real modules, not mirrors or mocks; the rate limiter's single `UPSERT…RETURNING` statement runs on real SQLite. What it covers:
+`npm run verify` runs the full assertion suite (750 assertions at the time of writing) against the real modules, not mirrors or mocks; the rate limiter's single `UPSERT…RETURNING` statement runs on real SQLite. What it covers:
 
 - **Core crypto:** roundtrips, AAD anti-shuffle, extractability, era isolation, cross-prefix family isolation, payload tampering, RFC 9106 KAT, a 200-vector BIP39 cross-check against @scure/bip39.
 - **Server side:** `inboundCipher` / `validWrappedKey` / `pickKeyPackage` / `checkRate` / `timingSafeEq`, plus every pinlock function.
