@@ -312,6 +312,7 @@ async function innerMain() {
     // ---- R4 fresh HOME 首跑（clean-HOME walkthrough；in-process——沙箱吞子程序環回）----
     {
       const freshHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tacet-cli-e2e-freshhome-'));
+      check(!fs.existsSync(path.join(freshHome, '.tacet-secret')), 'R4 首呼前置 stateDir 不存在（helper 預建＝毒化齒咬）');
       const prevHome = process.env.HOME;
       const prevUmask = process.umask();
       stub.reqLog.length = 0;

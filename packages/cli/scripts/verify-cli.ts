@@ -32,12 +32,13 @@
  *       咬字串 compare／nightly 尾巴）／dist 靜態齒（shebang 首行／下限 24.7.0 經 nodever 單一真源／
  *       英文錯誤語幹（零中文語幹）／動態 import('./cli.js')＋零 .ts 規格符／無靜態 import cli／閘前零依賴）／
  *       行為面 2（bin.js 無參數＋--help argv 透傳；帳數無條件、期望臂由 nodeMeets(目前 Node) 算）／
- *       package 面（engines 不在場＋bin＝./dist/bin.js）／README 版本需求面
- *   [10] fill_url canonical（19，JC3：server M2 fill_url＝相對 /sreq/?s=<id>&p=<b64url 公鑰 JWK>）：
+ *       package 面（engines 不在場＋bin＝dist/bin.js）／README 版本需求面
+ *   [10] fill_url canonical（22，JC3：server M2 fill_url＝相對 /sreq/?s=<id>&p=<b64url 公鑰 JWK>）：
  *       verifySreqSlotLinks 直呼——非規範欄序正向 2（欄比不比字串）／p 垃圾／p 非 JSON／p 帶 padding／
- *       x 非 43 字／crv 不符／x 異值／p 含 d／retrieve_url 竄改／絕對網址／//host／缺 p；
+ *       x 非 43 字／crv 不符／x 異值／p 含 d／ext 值異→拒／key_ops 值異→拒／retrieve_url 竄改／
+ *       絕對網址／//host／缺 p；
  *       runRequest×stub 毒態（wrong-key／absolute／host-rel／missing-p）：rc1＋零連結＋零新取件包＋
- *       POST 恰一；submit parseFillLink（query p= 收／舊形 #p= 收／query 優先／缺 p 拒）
+ *       POST 恰一；submit parseFillLink（query p= 收／舊形 #p= 收／並存異值拒（同值收）／缺 p 拒）
  *   [11] 參照拒讀自管金鑰/狀態檔＋annual token 驗形（15）：stateDir 取件包直呼 ref-file-reserved／
  *       runRequest annual file:<取件包> rc4＋wire 零＋lines/jsonOut 零標記／CLI 子程序 --json
  *       stdout+stderr 零標記／mcp-state.key（43 字合成內容）rc4 wire 零／stateDir/whitelist 拒／
@@ -95,7 +96,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 19, 11: 15, 12: 23, 13: 8, 14: 4 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 22, 11: 15, 12: 23, 13: 8, 14: 4 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -822,8 +823,8 @@ process.exit(0);
   // 9r package 面：engines 殘留→紅；bin 指向版本閘入口且 dist 在場
   const pkg9 = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
   check(
-    !('engines' in pkg9) && pkg9.bin?.['tacet-secret'] === './dist/bin.js' && fs.existsSync(path.join(PKG, pkg9.bin['tacet-secret'])),
-    "9r package 面（engines 不在場＋bin tacet-secret＝./dist/bin.js＋dist 檔在場）",
+    !('engines' in pkg9) && pkg9.bin?.['tacet-secret'] === 'dist/bin.js' && fs.existsSync(path.join(PKG, pkg9.bin['tacet-secret'])),
+    "9r package 面（engines 不在場＋bin tacet-secret＝dist/bin.js＋dist 檔在場）",
   );
   // 9s README face — anchor words: 「24.7.0」＋「runtime version gate」＋「`engines` removed」＋「dist/bin.js」
   check(
@@ -831,7 +832,7 @@ process.exit(0);
     '9s README 版本需求面（24.7.0＋執行時版本閘＋engines 已摘除＋dist/bin.js）',
   );
 
-  // ============ [10] fill_url canonical（19；JC3：server M2 fill_url query p=）============
+  // ============ [10] fill_url canonical（22；JC3：server M2 fill_url query p=）============
   secOpen(10, 'fill_url canonical');
   {
     const ORIGIN = 'https://tacet.example';
@@ -849,7 +850,7 @@ process.exit(0);
     const reasonOf = (c: Chk) => (c.ok ? '(ok)' : c.reason);
 
     // a) 欄序不比字串：本機公鑰以非規範欄序物件比對 canonical p=
-    const c10a = v(canonFill, { crv: pub.crv, x: pub.x, y: pub.y, kty: pub.kty });
+    const c10a = v(canonFill, { crv: pub.crv, x: pub.x, y: pub.y, ext: true, kty: pub.kty });
     const privBack = c10a.ok ? JSON.parse(Buffer.from(c10a.retrieveLink.split('#k=')[1] ?? '', 'base64url').toString('utf8')) : null;
     check(
       c10a.ok &&
@@ -857,7 +858,7 @@ process.exit(0);
         !c10a.fillLink.includes('#') &&
         c10a.retrieveLink.startsWith(`${ORIGIN}/sreq/?s=${sid}&t=${tok}#k=`) &&
         privBack?.d === (kp.privJwk as unknown as Record<string, string>).d,
-      `10a 非規範欄序 {crv,x,y,kty}→ok（fillLink＝origin＋fill_url 零 #；retrieveLink＝origin＋retrieve_url＋#k= 私鑰；${reasonOf(c10a)}）`,
+      `10a 非規範欄序 {crv,x,y,ext,kty}→ok（fillLink＝origin＋fill_url 零 #；retrieveLink＝origin＋retrieve_url＋#k= 私鑰；${reasonOf(c10a)}）`,
     );
     const c10b = v(canonFill, { ext: true, key_ops: [], y: pub.y, x: pub.x, crv: pub.crv, kty: pub.kty });
     check(c10b.ok, `10b ext/key_ops 前置欄序→ok（${reasonOf(c10b)}）`);
@@ -878,6 +879,10 @@ process.exit(0);
     check(!c10h.ok && /public key/.test(reasonOf(c10h)), `10h x 異值（wrong-key）→拒（${reasonOf(c10h)}）`);
     const c10i = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y, ext: true, d: 'D'.repeat(43) })}`);
     check(!c10i.ok, `10i p 含私鑰欄 d→拒（${reasonOf(c10i)}）`);
+    const c10i2 = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y, ext: false })}`);
+    check(!c10i2.ok && /public key/.test(reasonOf(c10i2)), `10i2 ext 值異（p= ext:false／本機 ext:true）→拒（${reasonOf(c10i2)}）`);
+    const c10i3 = v(`/sreq/?s=${sid}&p=${b64j({ kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y, ext: true, key_ops: ['deriveBogus'] })}`);
+    check(!c10i3.ok && /public key/.test(reasonOf(c10i3)), `10i3 key_ops 值異（p= ['deriveBogus']／本機 []）→拒（${reasonOf(c10i3)}）`);
 
     // c) retrieve_url 竄改／fill_url origin 劫持面／缺 p
     const c10j = v(canonFill, pub, `/sreq/?s=${sid}&t=${'U'.repeat(43)}`);
@@ -911,7 +916,7 @@ process.exit(0);
       );
     }
 
-    // submit parseFillLink：query p=（M2）收／舊形 #p= 收／query 優先於 fragment／缺 p 拒
+    // submit parseFillLink：query p=（M2）收／舊形 #p= 收／兩形並存異值拒（同值收）／缺 p 拒
     const pubP = b64j(pub);
     const okQ = parseFillLink(`${ORIGIN}/sreq/?s=${sid}&p=${canonP}`);
     const okF = parseFillLink(`${ORIGIN}/sreq/?s=${sid}#p=${pubP}`);
@@ -921,10 +926,12 @@ process.exit(0);
     check(
       !!okQ && okQ.slotId === sid && okQ.pubJwk.x === pub.x &&
         !!okF && okF.pubJwk.x === pub.x &&
-        !!both && both.pubJwk.x === pub.x &&
+        both === null &&
         noP === null,
-      '10r submit parseFillLink（query p= 收／舊形 #p= 收／query 優先於 #p=／缺 p 拒）',
+      '10r submit parseFillLink（query p= 收／舊形 #p= 收／並存異值→拒（null）／缺 p 拒）',
     );
+    const bothEq = parseFillLink(`${ORIGIN}/sreq/?s=${sid}&p=${canonP}#p=${canonP}`);
+    check(!!bothEq && bothEq.pubJwk.x === pub.x, '10r2 並存同值→收');
     // 填寫連結 p= 解碼＝規範欄序 JWK 字串（server 重組形；stub canonical 與真 route 同欄序）
     check(
       Buffer.from(canonP, 'base64url').toString('utf8') === `{"kty":"EC","crv":"P-256","x":"${pub.x}","y":"${pub.y}","ext":true}`,
