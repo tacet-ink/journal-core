@@ -45,9 +45,11 @@ export function parseFillLink(s: string): FillLinkParts | null {
   if (u.pathname !== '/sreq' && u.pathname !== '/sreq/') return null;
   const slotId = u.searchParams.get('s');
   if (!slotId || !/^[0-9a-f]{32}$/.test(slotId)) return null;
-  // M2 形＝query p=（優先）；舊形 fragment #p= 相容
+  // M2 形＝query p=；舊形 fragment #p= 相容；兩形並存必須同值，異值並存＝明示拒收（null→呼叫端用法錯）。
+  const q = u.searchParams.get('p');
   const pFrag = u.hash.startsWith('#p=') ? u.hash.slice('#p='.length) : null;
-  const p = u.searchParams.get('p') ?? pFrag;
+  if (q !== null && pFrag !== null && q !== pFrag) return null;
+  const p = q ?? pFrag;
   if (!p) return null;
   let jwk: unknown;
   try {

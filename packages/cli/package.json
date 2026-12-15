@@ -25,7 +25,7 @@
   },
   "type": "module",
   "bin": {
-    "tacet-secret": "./dist/bin.js"
+    "tacet-secret": "dist/bin.js"
   },
   "files": [
     "dist",

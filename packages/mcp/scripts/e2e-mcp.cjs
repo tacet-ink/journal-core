@@ -471,6 +471,7 @@ async function innerMain() {
   // 寫入面須先 mkdir 700 才載白名單：白名單先載＝空界線拒＝slot 已 POST 後才拒（slot 灼燒）。
   {
     const freshHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tacet-mcp-e2e-freshhome-'));
+    check(!fs.existsSync(path.join(freshHome, '.tacet-secret')), 'A-fresh 首呼前置 stateDir 不存在（helper 預建＝毒化齒咬）');
     const prevHome = process.env.HOME;
     const prevWl = process.env.TACET_SECRET_WHITELIST;
     let r = null;

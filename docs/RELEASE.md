@@ -44,7 +44,7 @@ Actions）：repository `tacet-ink/journal-core`、workflow `publish.yml`、envi
 | `@tacet-ink/journal-mcp` | 0.11.1 | `journal-mcp-v0.11.1` | 已上架 latest 0.11.1（11-29 11:48Z；provenance 在） | **首發完成**（cli 先綠 ✓；§4 registry 11-30 已登記） |
 | `@tacet-ink/journal-cli` | 0.12.2 | `journal-cli-v0.12.2` | 已上架（12-01 02:43Z；provenance 在） | request 填寫連結對齊伺服器端格式（fill_url query p=＋公鑰逐欄比對）；mcp dep ^0.12.2 必先可解析＝cli 先行 |
 | `@tacet-ink/journal-mcp` | 0.11.2 | `journal-mcp-v0.11.2` | 已上架 latest 0.11.2（12-01 09:23Z；provenance 在） | 同輪 request 對齊（共用函式）＋server.json/.mcp.json 同步 |
-| `@tacet-ink/journal-cli` | 0.12.3 | `journal-cli-v0.12.3` | 已上架（12-01 13:49Z；provenance 在） | writeRetrieveBundle 乾淨 HOME 首跑順序修正（mkdir 0700 先於 loadWhitelist＝MCP 預設路徑不再於 slot 已建後被白名單拒）；fresh e2e 兩條 |
+| `@tacet-ink/journal-cli` | 0.12.3 | `journal-cli-v0.12.3` | 已上架（12-01 13:49Z；provenance 在） | writeRetrieveBundle 乾淨 HOME 首跑順序修正（mkdir 0700 先於 loadWhitelist＝MCP 預設路徑不再於 slot 已建後被白名單拒）；fresh e2e 兩條。註：本版語意釘＝白名單項父目錄缺席時直呼 library 會自建後接受；產品動線（CLI/MCP 入口）恆拒，不受影響。 |
 | `@tacet-ink/journal-cli` | 0.12.4 | `journal-cli-v0.12.4` | 已上架（12-02 13:19Z；provenance 在） | request 參照面拒讀工具自管金鑰/狀態檔（拒絕優先於白名單）；submit 內容參照同面拒（舊手冊例把內容檔放 `~/.tacet-secret/` 者，升級後 rc4＝遷到一般路徑並入白名單）；annual token 送出前驗形（不合形於任何網路請求前拒）；兩面負向/正向測試補全 |
 | `@tacet-ink/journal-mcp` | 0.11.3 | `journal-mcp-v0.11.3` | 已上架 latest 0.11.3（12-02 13:22Z；provenance 在） | 與 cli 0.12.4 同一輪：request 拒讀工具自己管理的金鑰和狀態檔，送出前先檢查 token 格式（與 cli 共用同一組函式）；server.json/.mcp.json/plugin.json 同步。註：已上架的 0.11.2 依賴 ^0.12.2，新安裝會解析到 cli 0.12.4，所以同樣的拒讀保護會自動生效 |
 | `@tacet-ink/journal-cli` | 0.12.5 | `journal-cli-v0.12.5` | 已上架（12-03 01:09Z；provenance 在） | 對外文案面（README EN/zh-TW 重寫＋desc/keywords＋plugin/SKILL）；文案審查通過；這一版只發 npm，沒有登記到 MCP Registry |

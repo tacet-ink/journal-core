@@ -68,12 +68,14 @@ export interface SreqSlotLike {
   retrieve_url: string;
 }
 
-/** 本機 A 公鑰 JWK（只取 kty/crv/x/y 比對；欄序無關）。 */
+/** 本機 A 公鑰 JWK（比對 kty/crv/x/y＋ext／key_ops parity（p= 有帶才比）；欄序無關）。 */
 export interface SreqPubJwkLike {
   kty?: unknown;
   crv?: unknown;
   x?: unknown;
   y?: unknown;
+  ext?: unknown;
+  key_ops?: unknown;
 }
 
 export type SreqSlotLinkCheck =
@@ -86,6 +88,11 @@ const SREQ_B64URL_43_RE = /^[A-Za-z0-9_-]{43}$/;
 /** server validSreqAPubJwk 收的欄位集；p= 解碼物件出此集（如私鑰欄 d）＝拒。 */
 const SREQ_PUB_JWK_KEYS = new Set(['kty', 'crv', 'x', 'y', 'ext', 'key_ops']);
 
+function sameKeyOps(a: unknown, b: unknown): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b)) return false;
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 /**
  * server URL 欄核驗＋連結組裝（cli request 與 mcp request 工具共用的單一真源）。
  *
@@ -97,7 +104,7 @@ const SREQ_PUB_JWK_KEYS = new Set(['kty', 'crv', 'x', 'y', 'ext', 'key_ops']);
  *   2. fill_url 全錨相對形（絕對網址／//host／缺 p＝拒——origin 一律取呼叫端 N3 實抓值，
  *      server 欄位不得改寫 origin＝外洩通道封閉；禁 new URL(fill_url, base) 天真解法）
  *   3. p 解碼（b64url→JSON 物件）→ kty/crv/x/y 與本機公鑰逐欄相等（server 以規範欄序重組，
- *      故比欄不比字串）；x/y 須 43 字 b64url；kty/crv 須 EC/P-256
+ *      故比欄不比字串）；ext／key_ops parity（p= 有帶才比；key_ops 逐位）；x/y 須 43 字 b64url；kty/crv 須 EC/P-256
  * 通過：fillLink＝origin＋fill_url（公鑰在 query p=，零 fragment）；
  *       retrieveLink＝origin＋retrieve_url＋#k=<b64url 私鑰 JWK>（私鑰只在 fragment）。
  * 失敗 reason 不回顯 server 值與 token（stdout 紀律）。
@@ -147,9 +154,11 @@ export function verifySreqSlotLinks(
     got.kty === aPubJwk.kty &&
     got.crv === aPubJwk.crv &&
     got.x === aPubJwk.x &&
-    got.y === aPubJwk.y;
+    got.y === aPubJwk.y &&
+    ('ext' in got ? got.ext === aPubJwk.ext : true) &&
+    ('key_ops' in got ? sameKeyOps(got.key_ops, aPubJwk.key_ops) : true);
   if (!fieldsOk) {
-    return { ok: false, reason: 'fill_url p= public key does not match the local key pair field by field (kty/crv/x/y)' };
+    return { ok: false, reason: 'fill_url p= public key does not match the local key pair field by field (kty/crv/x/y/ext/key_ops)' };
   }
   return {
     ok: true,
