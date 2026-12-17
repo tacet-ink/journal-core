@@ -129,7 +129,7 @@ export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
   // 1. 填寫連結形檢（零 API）
   const parts = parseFillLink(o.fillLink);
   if (!parts) {
-    return { exit: 2, lines: [], stderr: ['submit rejected: the fill-in link has an invalid form (it must point at /sreq?s=<32 hex> and carry p=<b64url public key JWK>; query p= is preferred; the old #p= fragment form is still accepted)'] };
+    return { exit: 2, lines: [], stderr: ['submit rejected: the fill-in link has an invalid form (it must point at /sreq?s=<32 hex> and carry p=<b64url public key JWK>; query p= is preferred; the old #p= fragment form is still accepted; when both are present, they must carry the same value)'] };
   }
   // 2. 內容參照（白名單；值只進程序記憶體）
   const ref = parseRef(o.sourceRef);
