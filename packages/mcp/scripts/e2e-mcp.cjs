@@ -762,11 +762,18 @@ async function innerMain() {
         'V2e 0.11.8 request: server fill_url h= -> isError + its own non-canonical message (fails closed, zero link)',
         d.text,
       );
+      const d2 = await callWith(old.handleRequestTool, 'v2-hp');
+      check(
+        d2.r?.isError === true && OLD.test(d2.text) && !V2.test(d2.text) && !LINK.test(d2.text) && !d2.newBundle,
+        'V2e2 0.11.8 request: server fill_url v2-hp -> isError + its own non-canonical message (the old canonical check rejects the extra-parameter h=+p= shape too, zero link)',
+        d2.text,
+      );
       const e = await callWith(old.handleRequestTool, 'canonical');
-      check(e.r?.isError === false && FILL_RE.test(e.text), 'V2f 0.11.8 control: canonical v1 fill_url -> link handed out (the refusal is h=-specific)', e.text.slice(0, 200));
+      check(e.r?.isError === false && FILL_RE.test(e.text), 'V2f 0.11.8 control: canonical v1 fill_url -> link handed out (the 0.11.8 refusals above cover every v2 (h=) shape)', e.text.slice(0, 200));
     } else {
       check(false, 'V2e 0.11.8 request: h= refusal (previous version not installed)');
       check(false, 'V2f 0.11.8 control (previous version not installed)');
+      check(false, 'V2e2 0.11.8 request: v2-hp refusal (previous version not installed)');
     }
     fs.rmSync(prev.dir, { recursive: true, force: true });
     check(gitState() === tree0, 'V2g zero writes to the repo (git status unchanged by the scratch install)');

@@ -688,11 +688,15 @@ async function innerMain() {
       }
       check(prev.status === 0 && prevVer === '0.13.1' && fs.existsSync(prevBin), 'PV7 registry install @tacet-ink/journal-cli@0.13.1 into a scratch dir', `rc=${prev.status} ver=${prevVer} ${prev.err}`);
       const oH = runBin(prevBin, L.h);
-      check(oH.status === 2 && INVALID.test(oH.stderr) && !V2.test(oH.stderr), 'PV8 0.13.1 submit h= link -> rc2 + "has an invalid form" (fails closed)', show(oH));
+      check(oH.status === 2 && INVALID.test(oH.stderr) && !V2.test(oH.stderr), 'PV8 0.13.1 submit h=-only link -> rc2 + "has an invalid form" (fails closed; the visible cause is the missing p= the old v1 form check requires, not an h=-specific check)', show(oH));
       const oB = runBin(prevBin, L.badS);
       check(oB.status === 2 && INVALID.test(oB.stderr), 'PV9 0.13.1 companion tooth: malformed s= p= link -> rc2 invalid form', show(oB));
       const oP = runBin(prevBin, L.p);
-      check(oP.status === 3 && !INVALID.test(oP.stderr), 'PV10 0.13.1 control: valid v1 p= link accepted (rc3 non-TTY), so the h= refusal is h=-specific', show(oP));
+      check(oP.status === 3 && !INVALID.test(oP.stderr), 'PV10 0.13.1 control: valid v1 p= link accepted (rc3 non-TTY); the h=-only rc2 above is the missing-p= form check, not an h= check', show(oP));
+      const oHP = runBin(prevBin, L.hp);
+      check(oHP.status === 3 && !INVALID.test(oHP.stderr) && !V2.test(oHP.stderr), 'PV10b 0.13.1 decisive leg: a link carrying both p= and h= is parsed as a plain v1 request (rc3 non-TTY, same shape as PV10; the old parser ignores the non-empty h= and only the jr6e. request-format line stops it)', show(oHP));
+      const oEH = runBin(prevBin, L.pEmptyH);
+      check(oEH.status === 3 && !INVALID.test(oEH.stderr), 'PV10c 0.13.1 companion: a p= link with an empty h= also rides the v1 path (rc3, same shape)', show(oEH));
       fs.rmSync(prev.dir, { recursive: true, force: true });
       check(gitState() === tree0, 'PV11 zero writes to the repo (git status unchanged by the scratch install)');
     }
