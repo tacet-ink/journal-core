@@ -61,6 +61,7 @@ payload 三種布局：
 | `salt-embedded` | `pinSalt[16] ‖ iv[12] ‖ ct[64] ‖ tag[16]` | 恰 108 |
 | `content-stamp` | `iv[12] ‖ ct[n] ‖ tag[16]`（GCM 明文＝`0x73 ‖ UTF8(明文)`；解密後首位元組不符＝拒） | `28 + n`（n≥1；明文含 1B 標記） |
 | `ecdh-envelope` | `eph_pub[65] ‖ iv[12] ‖ ct[n] ‖ tag[16]` | `93 + n`（n＝明文 UTF-8 位元組數） |
+| `xwing-envelope` | `ct_x[1120] ‖ iv[12] ‖ ct[n] ‖ tag[16]` | `1148 + n`（n＝明文 UTF-8 位元組數；n≥1） |
 
 `salt-external`：鹽（若有）不在 payload 內，由呼叫端另存（如 `users.salt`／`shares.salt`）或由 config 承載。
 `salt-embedded`：16 位元組 pinSalt 內嵌 payload 頭（自描述），另可能有外置 `salt1`。
@@ -89,6 +90,7 @@ payload 三種布局：
 | `jr3p.` | 本機 PIN 鎖定（Argon2id 降參檔） | salt-embedded | 108 | Argon2id m=65536 KiB t=1 p=1（參數凍結 KAT `pinlock3_kat`） | 呼叫端 config（同 `jr1p.`，AAD 不變） |
 | `jr5s.` | 一次性密語密文（/secret 方案 B） | content-stamp | 29+n | 無（key＝S raw 32B 外部；n≥1，29B tag-only 拒） | `jr5s:<id>`（id＝sha256Hex(b64url(S)) 前 32 hex） |
 | `jr5e.` | ECDH 單向封裝（request-secret） | ecdh-envelope | 93+n | ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) | 呼叫端傳入（部署形 `jr5e:<slot_id>`） |
+| `jr6e.` | X-Wing 單向封裝（request-secret v2，ML-KEM-768+X25519；參數凍結 KAT `jr6e_kat`） | xwing-envelope | 1148+n | X-Wing shared(32B) ‖ HKDF-SHA256(salt＝th, info＝AAD) | 部署形 `jr6e:<slot_id>`（＝info） |
 
 驗證閘另以 `jr1g.` 當 guest 前綴對照組（驗證品牌參數化本身）；與 `jr1u.` 同一家族、同布局。
 
@@ -392,6 +394,45 @@ wire = 'jr5e.' + b64url(eph_pub[65] ‖ iv[12] ‖ GCM(key, UTF8(明文), AAD)) 
 - 入口：`sealEnvelope(plaintext, aPubJwk, ephPrivJwk, iv, aad)`／`openEnvelope(wire, aPrivJwk, aad)`／
   `newEphemeralJwk()`／`jwkPubRaw(jwk)`（`src/secret/jr5e.ts`；子路徑 `@tacet-ink/journal-core/secret/jr5e`）。
 
+### 4.17 `jr6e.` X-Wing 單向封裝（request-secret v2，ML-KEM-768＋X25519）
+
+```
+ekh      = SHA-256('jr6e:ek' ‖ ek_R[1216])                                  // 填寫連結 h= ＝ b64url(ekh) 43 字
+th       = SHA-256('jr6e:th' ‖ slot_id_raw[16] ‖ ek_R[1216] ‖ ct_x[1120])
+ss, ct_x = X-Wing encapsulate(ek_R, eseed[64])                              // ss 32B；ct_x 1120B
+key      = HKDF-SHA256(ikm＝ss[32], salt＝th[32], info＝AAD) → AES-256
+wire     = 'jr6e.' + b64url( ct_x[1120] ‖ iv[12] ‖ GCM(key, UTF8(明文), AAD) )   // payload 1148+n
+fp       = Crockford32( SHA-256('jr6e:fp' ‖ slot_id_raw[16] ‖ ct_x[1120])[0..80bit] )   // XXXX-XXXX-XXXX-XXXX
+```
+
+- 原語＝X-Wing 組合金鑰封裝（ML-KEM-768＋X25519；draft-connolly-cfrg-xwing-kem-11）。組合器照
+  上游 `ml_kem768_x25519` **原樣**（vendored @noble/post-quantum 為單一來源；零自寫組合器）。
+- keygen：`keygen(seed_R[32]) → (ek_R[1216], dk_R[32])`——dk_R 即 seed_R（32B，進領取連結
+  fragment）；底層展開私鑰（SHAKE256 96B）零 API 面不外流。
+- slot_id：雜湊/KDF 輸入一律 **16B raw** 固定長（線上表示層 32 個小寫 hex）；所有雜湊/KDF 輸入
+  皆定長欄位依序串接（零自訂長度編碼）。
+- 單向語意（v1 同構）：B（填表端）其 eseed 為隨機 64B（ML-KEM m[32] ‖ X25519 一次性私鑰[32]）
+  **用畢即棄**；解封端 A 之 seed_R 只在領取連結 fragment（43 字）；B 端零解封路徑。ek_R 伺服器
+  暫存、填寫頁以 `h=` 承諾比對（伺服器替換公鑰必被承諾揭穿）。
+- AEAD：info ＝ AAD 字面 `'jr6e:<slot_id>'`（兩者同字面）；salt ＝ th（對話摘要綁 slot‖ek‖ct——
+  承諾公鑰與密文同域收口）。
+- 公鑰 modulus 檢查：FIPS 203 §7.2 公鑰係數 `< q` 檢查融合於封裝輸入解碼——畸形 ek（任一 t̂
+  係數 ≥ 3329）於封裝時丟錯（fail-loud）；頁面 ekh 比對不符或封裝丟錯即停止，不送任何內容。
+- Implicit rejection：ML-KEM 竄改密文解封裝不丟錯（解回不同 ss）→ AEAD 認證層統一呈現 `null`；
+  錯 dk／錯 slot／錯 ek 同形皆 `null`。
+- 失敗契約：`openRequestBlob` 對 prefix 錯／b64url 形錯／長度窗（`1148+1` 起、終界 97148）／封裝／
+  GCM 認證／UTF-8 任何一環回 `null`；`sealRequestBlob` 壞輸入 fail-loud（TypeError）。
+- 長度帽：payload `1148+n`；free tier `n ≤ 24000`（payload ≤ 25148、wire ≤ 33536 字）；annual tier
+  `n ≤ 96000`（payload ≤ 97148、wire ≤ 129536 字）；`openRequestBlob` 只收全域帽（tier 收口由路由
+  層負責）。
+- 入口切割：正式入口 `generateRequestKeyPair()`／`sealRequestBlob(plaintext, ek, slotId, aad, iv)`／
+  `openRequestBlob(wire, seed, slotId, ek, aad)`（`src/secret/jr6e.ts`；子路徑
+  `@tacet-ink/journal-core/secret/jr6e`）——keygen 恆 CSPRNG、eseed 恆內部隨機（零注入面）。seed／
+  eseed 確定論入口（derandom）＝向量／閘專用，獨立子路徑 `@tacet-ink/journal-core/secret/jr6e/testing`
+  提供且不從正式入口匯出。
+- KAT：`jr6e_kat`（`docs/vectors/kat.json`；閘段 [34]/[35]）——含 X-Wing draft-11 Appendix C
+  外錨對拍、RFC 7748 X25519 對拍、S1 負例（係數 ≥ q）、S4 相異 seed/eseed 組。
+
 ## 5. 登入憑證（非前綴形，供第三方對帳）
 
 | 名稱 | 定義 | 輸出 |
@@ -431,13 +472,13 @@ PH1 鹽是 per-product 固定域鹽（PH2 UNIQUE 約束）；v2／v3 鹽域值�
 | --- | --- |
 | `prefix` | 前綴字面 |
 | `family` | 家族名 |
-| `layout` | `content`／`salt-external`／`salt-embedded` |
+| `layout` | `content`／`salt-external`／`salt-embedded`／`ecdh-envelope`／`xwing-envelope` |
 | `kdf` | KDF 敘述（同 §3） |
 | `aad` | AAD 字串 |
-| `inputs` | 產生時的輸入（密語、PIN、identity、config 欄、外置鹽 `salt_hex`／`salt1_hex`、`note_key_hex` 或 `plaintext`） |
+| `inputs` | 產生時的輸入（密語、PIN、identity、config 欄、外置鹽 `salt_hex`／`salt1_hex`、`note_key_hex`、`slot_id`／`ek`/`seed_r`／`eseed` 或 `plaintext`） |
 | `wire` | 完整線上字串（`prefix + b64(payload)`） |
 | `payload_len` | Base64 解碼後位元組數 |
-| `fields` | payload 欄位切分陣列，每項 `fields[].name`（`pinSalt`／`eph_pub`／`iv`／`ct`／`tag`）、`fields[].offset`、`fields[].len`、`fields[].hex`；`fields[].len` 總和＝`payload_len` |
+| `fields` | payload 欄位切分陣列，每項 `fields[].name`（`pinSalt`／`eph_pub`／`ct_xwing`／`iv`／`ct`／`tag`）、`fields[].offset`、`fields[].len`、`fields[].hex`；`fields[].len` 總和＝`payload_len` |
 
 金鑰包裹家族的 `inputs.note_key_hex` 固定 `c3`×32（與驗證閘 KAT 同一測試值），以此 wire 依本規格解包須得回之；
 content 家族以 `inputs.plaintext`／`inputs.aad` 解密須得回原文。
@@ -454,6 +495,9 @@ content 家族以 `inputs.plaintext`／`inputs.aad` 解密須得回原文。
 | `pinlockprfsolo_kat` | jr2r. 單因子純 PRF 凍結 KAT（單因子模式：PIN 恆可跳過；只在 node 驗證閘執行）：`pinlockprfsolo_kat.algorithm`（HKDF-SHA256(ikm=prfOutput)；純 PRF 兩 32B 腿、Argon2id 腿移除）、`pinlockprfsolo_kat.prf_output_hex`（凍結 prfOutput 32B 裝置輸出向量，'11'×32）、`pinlockprfsolo_kat.pin_salt_hex`（16B 0x00；HKDF salt＝裸 hex 串，同合成形的鹽形）、`pinlockprfsolo_kat.info_prefix`（`journal-pinlock-prf-v1:`）、`pinlockprfsolo_kat.prefix`（`jr2r.`）、`pinlockprfsolo_kat.expected_kek_hex`（KEK 32B）與 `pinlockprfsolo_kat.verify_ok`（產生時真原語重推導對凍結值的在場存證） |
 | `jr5s_kat` | jr5s. 凍結 KAT（參照實作＝node:crypto 直接計算＋/secret 頁向量對拍；只在 node 驗證閘執行）：`jr5s_kat.algorithm`（AES-256-GCM；key＝S raw 32B 外部；plain＝0x73 ‖ UTF8(明文)；AAD 綁 locator）、`jr5s_kat.prefix`（`jr5s.`）、`jr5s_kat.aad_domain`（`jr5s:`）、`jr5s_kat.tag_byte_hex`（`73`）、`jr5s_kat.key_hex`（S 32B 合成定值）、`jr5s_kat.key_b64url`、`jr5s_kat.id`（locator 32 hex）、`jr5s_kat.aad`（`jr5s:<id>`）、`jr5s_kat.iv_hex`（12B）、`jr5s_kat.plaintext`（含多字元＋emoji 樣本）、`jr5s_kat.wire`（凍結線上形）、`jr5s_kat.wire_chars`、`jr5s_kat.blob_bytes`（b64url 解碼後位元組數）、`jr5s_kat.ct_hex`（ct 25B；對應 GCM 明文 `0x73 ‖ UTF8(明文)`）、`jr5s_kat.gcm_tag_hex` 與 `jr5s_kat.negatives`（竄改負向量 `n1_tag_flip`／`n2_ct_flip`／`n3_cross_id_aad`／`n4_wrong_key`／`n5_stamp_mismatch`／`n6_padding`／`n7_below_min`，皆須 open→null） |
 | `jr5e_kat` | jr5e. 凍結 KAT（三方對照＝設計凍結值＋node:crypto 複算＋WebCrypto 兩步；只在 node 驗證閘執行）：`jr5e_kat.algorithm`（ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) → AES-256-GCM；無 tag-stamp）、`jr5e_kat.prefix`（`jr5e.`）、`jr5e_kat.curve`（`P-256`）、`jr5e_kat.slot_id`、`jr5e_kat.aad`、`jr5e_kat.a_priv_jwk`／`jr5e_kat.a_pub_jwk`／`jr5e_kat.eph_priv_jwk`（合成 JWK，d 為領取面載體形）、`jr5e_kat.eph_pub_raw_hex`（04‖x‖y 65B）、`jr5e_kat.iv_hex`、`jr5e_kat.plaintext`、`jr5e_kat.ikm_hex`（凍結共享點 32B）、`jr5e_kat.aes_key_hex`（凍結 HKDF 輸出 32B）、`jr5e_kat.blob`（凍結線上形）、`jr5e_kat.blob_bytes`、`jr5e_kat.wire_chars`、`jr5e_kat.ct_hex`、`jr5e_kat.gcm_tag_hex` 與 `jr5e_kat.negatives`（`n1_tag_byte_flip`／`n2_cross_slot_aad`／`n3_sealed_to_other_pub`／`n4_corrupt_eph_pub`，皆須 open→null） |
+| `jr6e_kat` | jr6e. 凍結 KAT（0.13.0 X-Wing request-secret v2；組合器＝@noble/post-quantum 0.8.0 `ml_kem768_x25519` 原樣；只在 node 驗證閘執行）：`jr6e_kat.algorithm`（ML-KEM-768 ‖ X25519（draft-connolly-cfrg-xwing-kem-11）HKDF-SHA256(salt＝th, info＝AAD) → AES-256-GCM）、`jr6e_kat.prefix`（`jr6e.`）、`jr6e_kat.slot_id`（16B raw hex）、`jr6e_kat.aad`（`jr6e:<slot_id>`）、`jr6e_kat.seed_r`（ML-KEM dk 種子 32B hex）、`jr6e_kat.eseed`（encapsulate 種子 64B hex）、`jr6e_kat.ek`（pk 1216B hex）、`jr6e_kat.ekh`（SHA-256(`jr6e:ek` ‖ ek) 32B hex）、`jr6e_kat.th`（SHA-256(`jr6e:th` ‖ slot ‖ ek ‖ ct_xwing) 32B hex）、`jr6e_kat.ss`（X-Wing 共享秘密 32B hex）、`jr6e_kat.ct_xwing`（X-Wing 密文 1120B hex）、`jr6e_kat.aead_key`（凍結 HKDF 輸出 32B hex）、`jr6e_kat.fp`（Crockford 分組 `XXXX-XXXX-XXXX-XXXX`）、`jr6e_kat.iv_hex`（12B）、`jr6e_kat.plaintext`、`jr6e_kat.ct_hex`、`jr6e_kat.gcm_tag_hex`、`jr6e_kat.blob`（凍結線上形）、`jr6e_kat.blob_bytes`、`jr6e_kat.wire_chars` 與 `jr6e_kat.negatives`（`n1_tag_byte_flip`／`n2_cross_slot_aad`／`n3_wrong_dk_seed`／`n4_below_min`，皆須 open→null） |
+| `jr6e_kat_v2` | jr6e. 同構第二向量（S4：seed/eseed/slot/iv/plaintext 全異；欄集同 `jr6e_kat.*`）：`jr6e_kat_v2.algorithm`、`jr6e_kat_v2.prefix`、`jr6e_kat_v2.slot_id`、`jr6e_kat_v2.aad`、`jr6e_kat_v2.seed_r`、`jr6e_kat_v2.eseed`、`jr6e_kat_v2.ek`、`jr6e_kat_v2.ekh`、`jr6e_kat_v2.th`、`jr6e_kat_v2.ss`、`jr6e_kat_v2.ct_xwing`、`jr6e_kat_v2.aead_key`、`jr6e_kat_v2.fp`、`jr6e_kat_v2.iv_hex`、`jr6e_kat_v2.plaintext`、`jr6e_kat_v2.ct_hex`、`jr6e_kat_v2.gcm_tag_hex`、`jr6e_kat_v2.blob`、`jr6e_kat_v2.blob_bytes`、`jr6e_kat_v2.wire_chars` 與 `jr6e_kat_v2.negatives`（同四負例，皆須 open→null） |
+| `jr6e_xwing_anchors` | jr6e. 外錨向量（draft-11 Appendix C 凍結重放＋RFC 7748 §5.2 X25519 對拍；vendored 原語重放）：`jr6e_xwing_anchors.algorithm`、`jr6e_xwing_anchors.xwing_draft`（`draft-connolly-cfrg-xwing-kem-11` Appendix C）、`jr6e_xwing_anchors.rfc`（RFC 7748 §5.2）、`jr6e_xwing_anchors.appendix_c`（三組：v1 `seed_hex`／`eseed_hex`／`pk_hex`／`ct_hex`／`ss_hex` 全值，v2／v3 `seed_hex`／`ss_hex`）與 `jr6e_xwing_anchors.rfc7748_x25519`（兩組 k/u/c 64hex） |
 | `frozen_blobs` | 驗證閘凍結 blob（`jr2w.`；`jr3w.`／`jr3d.`／`jr4w.`／`jr4d.`；`jr1r.`／`jr1w.` 復原舊契約）：`frozen_blobs[].prefix`、`frozen_blobs[].wire`、`frozen_blobs[].payload_len`、`frozen_blobs[].inputs`（解包輸入）、`frozen_blobs[].expected_note_key_hex`、`frozen_blobs[].source`（產生該 blob 的驗證閘段落） |
 | `credentials` | §5 憑證派生樣本：`credentials[].kind`、`credentials[].input`、`credentials[].input_nfkc`（僅 `ph1_v3`：`input` 經 `normalizePassphrase` 後的值）、`credentials[].salt`、`credentials[].expected_hex` |
 

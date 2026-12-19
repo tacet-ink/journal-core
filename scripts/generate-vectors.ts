@@ -160,9 +160,77 @@ const KAT_SR_E = {
     n4_corrupt_eph_pub: pickNeg(srE, 'n4_corrupt_eph_pub'),
   },
 };
+
+// ── jr6e. 凍結 KAT／外錨抽取（0.13.0 X-Wing request-secret v2；單一真相＝閘 KAT_JR6E_V1/V2＋外錨常數字面） ──
+type NegJr6e = { n1_tag_byte_flip: string; n2_cross_slot_aad: string; n3_wrong_dk_seed: string; n4_below_min: string };
+function jr6eKatOf(src: string, label: string): {
+  algorithm: string; prefix: string; slot_id: string; aad: string; seed_hex: string; eseed_hex: string;
+  ek_hex: string; ekh_hex: string; th_hex: string; ss_hex: string; ct_xwing_hex: string; ae_key_hex: string;
+  fp: string; iv_hex: string; plaintext: string; ct_hex: string; gcm_tag_hex: string; blob: string;
+  blob_bytes: number; wire_chars: number; negatives: NegJr6e;
+} {
+  const b = block('const ' + label + ': {');
+  const negatives: NegJr6e = {
+    n1_tag_byte_flip: pickNeg(b, 'n1_tag_byte_flip'),
+    n2_cross_slot_aad: pickNeg(b, 'n2_cross_slot_aad'),
+    n3_wrong_dk_seed: pickNeg(b, 'n3_wrong_dk_seed'),
+    n4_below_min: pickNeg(b, 'n4_below_min'),
+  };
+  return {
+    algorithm: pick(/algorithm: '([^']+)'/, label + '.algorithm', b),
+    prefix: pick(/prefix: '([^']+)'/, label + '.prefix', b),
+    slot_id: pick(/slot_id: '([0-9a-f]{32})'/, label + '.slot_id', b),
+    aad: pick(/aad: '([^']+)'/, label + '.aad', b),
+    seed_hex: pick(/seed_hex: '([0-9a-f]{64})'/, label + '.seed_hex', b),
+    eseed_hex: pick(/eseed_hex: '([0-9a-f]{128})'/, label + '.eseed_hex', b),
+    ek_hex: pick(/ek_hex: '([0-9a-f]{2432})'/, label + '.ek_hex', b),
+    ekh_hex: pick(/ekh_hex: '([0-9a-f]{64})'/, label + '.ekh_hex', b),
+    th_hex: pick(/th_hex: '([0-9a-f]{64})'/, label + '.th_hex', b),
+    ss_hex: pick(/ss_hex: '([0-9a-f]{64})'/, label + '.ss_hex', b),
+    ct_xwing_hex: pick(/ct_xwing_hex: '([0-9a-f]{2240})'/, label + '.ct_xwing_hex', b),
+    ae_key_hex: pick(/ae_key_hex: '([0-9a-f]{64})'/, label + '.ae_key_hex', b),
+    fp: pick(/fp: '([^']{19})'/, label + '.fp', b),
+    iv_hex: pick(/iv_hex: '([0-9a-f]{24})'/, label + '.iv_hex', b),
+    plaintext: pick(/plaintext: '([^']+)'/, label + '.plaintext', b),
+    ct_hex: pick(/ct_hex: '([0-9a-f]+)'/, label + '.ct_hex', b),
+    gcm_tag_hex: pick(/gcm_tag_hex: '([0-9a-f]{32})'/, label + '.gcm_tag_hex', b),
+    blob: pick(/blob: '([^']+)'/, label + '.blob', b),
+    blob_bytes: Number(pick(/blob_bytes: (\d+)/, label + '.blob_bytes', b)),
+    wire_chars: Number(pick(/wire_chars: (\d+)/, label + '.wire_chars', b)),
+    negatives,
+  };
+}
+const KAT_JR6E_V1 = jr6eKatOf(gateSrc, 'KAT_JR6E_V1');
+const KAT_JR6E_V2 = jr6eKatOf(gateSrc, 'KAT_JR6E_V2');
+const apc1 = block('const XWING_APPC_V1 = {');
+const apc2 = block('const XWING_APPC_V2 = {');
+const apc3 = block('const XWING_APPC_V3 = {');
+const XWING_APPC_V1 = {
+  seed_hex: pick(/seed_hex: '([0-9a-f]{64})'/, 'XWING_APPC_V1.seed_hex', apc1),
+  eseed_hex: pick(/eseed_hex: '([0-9a-f]{128})'/, 'XWING_APPC_V1.eseed_hex', apc1),
+  pk_hex: pick(/pk_hex: '([0-9a-f]{2432})'/, 'XWING_APPC_V1.pk_hex', apc1),
+  ct_hex: pick(/ct_hex: '([0-9a-f]{2240})'/, 'XWING_APPC_V1.ct_hex', apc1),
+  ss_hex: pick(/ss_hex: '([0-9a-f]{64})'/, 'XWING_APPC_V1.ss_hex', apc1),
+};
+const XWING_APPC_V2 = {
+  seed_hex: pick(/seed_hex: '([0-9a-f]{64})'/, 'XWING_APPC_V2.seed_hex', apc2),
+  eseed_hex: pick(/eseed_hex: '([0-9a-f]{128})'/, 'XWING_APPC_V2.eseed_hex', apc2),
+  ss_hex: pick(/ss_hex: '([0-9a-f]{64})'/, 'XWING_APPC_V2.ss_hex', apc2),
+};
+const XWING_APPC_V3 = {
+  seed_hex: pick(/seed_hex: '([0-9a-f]{64})'/, 'XWING_APPC_V3.seed_hex', apc3),
+  eseed_hex: pick(/eseed_hex: '([0-9a-f]{128})'/, 'XWING_APPC_V3.eseed_hex', apc3),
+  ss_hex: pick(/ss_hex: '([0-9a-f]{64})'/, 'XWING_APPC_V3.ss_hex', apc3),
+};
+const rfcArrSrc = gateSrc.slice(gateSrc.indexOf('const RFC7748_X25519_VECS'), gateSrc.indexOf('];', gateSrc.indexOf('const RFC7748_X25519_VECS')));
+const RFC7748_VECTORS = [...rfcArrSrc.matchAll(/k_hex: '([0-9a-f]{64})',\s*u_hex: '([0-9a-f]{64})',\s*c_hex: '([0-9a-f]{64})'/g)]
+  .map((m) => ({ k_hex: m[1], u_hex: m[2], c_hex: m[3] }));
+if (RFC7748_VECTORS.length !== 2) fail('RFC 7748 X25519 外錨向量抽取失敗（應 2 組）');
 const srModS = await import('../src/secret/jr5s.ts');
 const srModE = await import('../src/secret/jr5e.ts');
 const srUtil = await import('../src/secret/util.ts');
+const srMod6 = await import('../src/secret/jr6e.ts');
+const srMod6T = await import('../src/secret/jr6e/testing.ts');
 // 真原語重推導＝凍結值（載體正確性；改原語／改參數＝本面 fail）
 {
   const wireS = await srModS.jr5sEncrypt(KAT_SR_S.plaintext, hexToBytes(KAT_SR_S.key_hex), KAT_SR_S.id, hexToBytes(KAT_SR_S.iv_hex));
@@ -172,6 +240,15 @@ const srUtil = await import('../src/secret/util.ts');
   const blobE = await srModE.sealEnvelope(KAT_SR_E.plaintext, KAT_SR_E.a_pub_jwk, KAT_SR_E.eph_priv_jwk, hexToBytes(KAT_SR_E.iv_hex), KAT_SR_E.aad);
   if (blobE !== KAT_SR_E.blob) fail('jr5e. 真原語重推導 ≠ 凍結 blob（載體不正確）');
   if ((await srModE.openEnvelope(KAT_SR_E.blob, KAT_SR_E.a_priv_jwk, KAT_SR_E.aad)) !== KAT_SR_E.plaintext) fail('jr5e. 凍結 blob 解不開');
+  // jr6e. 面真原語重推導（derandom 入口；KAT 逐值綁閘常數——seed/eseed 全注入）
+  for (const [K6, tag6] of [[KAT_JR6E_V1, 'V1'], [KAT_JR6E_V2, 'V2']] as const) {
+    const key6 = srMod6T.generateRequestKeyPairDerandom(hexToBytes(K6.seed_hex));
+    if (toHex(key6.seed) !== K6.seed_hex || key6.pk.length !== srMod6.JR6E_EK_BYTES || toHex(key6.pk) !== K6.ek_hex) fail('jr6e. keygen 重推導 ≠ 凍結（' + tag6 + '）');
+    const w6 = await srMod6T.sealRequestBlobDerandom(K6.plaintext, key6.pk, hexToBytes(K6.slot_id), K6.aad, hexToBytes(K6.iv_hex), hexToBytes(K6.eseed_hex));
+    if (w6 !== K6.blob) fail('jr6e. 真原語重推導 ≠ 凍結 blob（' + tag6 + '）');
+    if ((await srMod6.openRequestBlob(K6.blob, key6.seed, hexToBytes(K6.slot_id), key6.pk, K6.aad)) !== K6.plaintext) fail('jr6e. 凍結 blob 解不開（' + tag6 + '）');
+    if (srUtil.b64urlDecode(K6.blob.slice(K6.prefix.length)).length !== K6.blob_bytes || K6.blob.length !== K6.wire_chars) fail('jr6e. 帳面（' + tag6 + ' blob_bytes/wire_chars）');
+  }
 }
 
 // ── 部署形 config（Tacet 實例前綴；與閘 TACET/TACET2/3/4/5 同值——自檢 unwrap 承載對帳） ──
@@ -219,7 +296,9 @@ function fieldsOf(layout: string, payload: Uint8Array): Field[] {
         ? [['iv', 12], ['ct', payload.length - 28], ['tag', 16]]
         : layout === 'ecdh-envelope'
           ? [['eph_pub', 65], ['iv', 12], ['ct', payload.length - 93], ['tag', 16]]
-          : [['iv', 12], ['ct', payload.length - 28], ['tag', 16]];
+          : layout === 'xwing-envelope'
+            ? [['ct_xwing', 1120], ['iv', 12], ['ct', payload.length - 1148], ['tag', 16]]
+            : [['iv', 12], ['ct', payload.length - 28], ['tag', 16]];
   const out: Field[] = [];
   let off = 0;
   for (const [name, len] of spans) {
@@ -237,11 +316,11 @@ async function family(
 ): Promise<void> {
   if (!wire.startsWith(prefix)) fail(`${prefix} 前綴不符：${wire.slice(0, 8)}`);
   if (!(await selfCheck())) fail(`${prefix}（${name}）自檢 unwrap/decrypt 失敗`);
-  // R3a：secret 家族（content-stamp/ecdh-envelope）正形＝b64url 無 padding（/secret 線上契約）——src/secret/util.ts 真原語解碼；舊家族＝b64 帶 padding。
-  const payload = (layout === 'content-stamp' || layout === 'ecdh-envelope')
+  // R3a：secret 家族（content-stamp/ecdh-envelope/xwing-envelope）正形＝b64url 無 padding（/secret 線上契約）——src/secret/util.ts 真原語解碼；舊家族＝b64 帶 padding。
+  const payload = (layout === 'content-stamp' || layout === 'ecdh-envelope' || layout === 'xwing-envelope')
     ? srUtil.b64urlDecode(wire.slice(prefix.length))
     : unb64(wire.slice(prefix.length));
-  const expectLen = layout === 'salt-embedded' ? 108 : layout === 'salt-external' ? 92 : layout === 'content-stamp' ? 29 + new TextEncoder().encode(String(inputs.plaintext)).length : layout === 'ecdh-envelope' ? 93 + new TextEncoder().encode(String(inputs.plaintext)).length : 28 + new TextEncoder().encode(String(inputs.plaintext)).length;
+  const expectLen = layout === 'salt-embedded' ? 108 : layout === 'salt-external' ? 92 : layout === 'content-stamp' ? 29 + new TextEncoder().encode(String(inputs.plaintext)).length : layout === 'ecdh-envelope' ? 93 + new TextEncoder().encode(String(inputs.plaintext)).length : layout === 'xwing-envelope' ? 1148 + new TextEncoder().encode(String(inputs.plaintext)).length : 28 + new TextEncoder().encode(String(inputs.plaintext)).length;
   if (payload.length !== expectLen) fail(`${prefix} payload ${payload.length}B ≠ 規格 ${expectLen}B`);
   families.push({ prefix, family: name, layout, kdf, aad: aadStr, inputs, wire, payload_len: payload.length, fields: fieldsOf(layout, payload) });
 }
@@ -372,6 +451,11 @@ async function rawOfGuest(): Promise<string> {
   await family('jr5e.', 'ECDH 單向封裝（request-secret）', 'ecdh-envelope', 'ECDH P-256 shared ‖ HKDF-SHA256(salt＝eph_pub raw 65B, info＝AAD) → AES-256-GCM', KAT_SR_E.aad,
     { plaintext: KAT_SR_E.plaintext, a_pub_jwk: KAT_SR_E.a_pub_jwk, eph_priv_jwk: KAT_SR_E.eph_priv_jwk, eph_pub_raw_hex: KAT_SR_E.eph_pub_raw_hex, slot_id: KAT_SR_E.slot_id, aad: KAT_SR_E.aad, iv_hex: KAT_SR_E.iv_hex }, blobE,
     async () => (await srModE.openEnvelope(blobE, KAT_SR_E.a_priv_jwk, KAT_SR_E.aad)) === KAT_SR_E.plaintext);
+  // jr6e. 家族（X-Wing request-secret v2；凍結 wire＝KAT_JR6E_V1.blob——真原語重推導已於上方驗證）
+  await family('jr6e.', 'X-Wing 單向封裝（request-secret v2）', 'xwing-envelope',
+    'X-Wing（ML-KEM-768 ‖ X25519 draft-connolly-cfrg-xwing-kem-11）HKDF-SHA256(salt＝th, info＝AAD) → AES-256-GCM', KAT_JR6E_V1.aad,
+    { plaintext: KAT_JR6E_V1.plaintext, slot_id: KAT_JR6E_V1.slot_id, ek: KAT_JR6E_V1.ek_hex, seed_r: KAT_JR6E_V1.seed_hex, eseed: KAT_JR6E_V1.eseed_hex, aad: KAT_JR6E_V1.aad, iv_hex: KAT_JR6E_V1.iv_hex }, KAT_JR6E_V1.blob,
+    async () => (await srMod6.openRequestBlob(KAT_JR6E_V1.blob, hexToBytes(KAT_JR6E_V1.seed_hex), hexToBytes(KAT_JR6E_V1.slot_id), hexToBytes(KAT_JR6E_V1.ek_hex), KAT_JR6E_V1.aad)) === KAT_JR6E_V1.plaintext);
 }
 
 // ── KAT ──────────────────────────────────────────────────────────────────────
@@ -508,6 +592,31 @@ write('kat.json', {
     blob: KAT_SR_E.blob, blob_bytes: srUtil.b64urlDecode(KAT_SR_E.blob.slice(5)).length, wire_chars: KAT_SR_E.blob.length,
     ct_hex: KAT_SR_E.ct_hex, gcm_tag_hex: KAT_SR_E.gcm_tag_hex,
     negatives: KAT_SR_E.negatives,
+  },
+  jr6e_kat: { // jr6e. 凍結 KAT（0.13.0 X-Wing request-secret v2；組合器＝@noble/post-quantum 0.8.0 原樣；僅 node 閘面跑）
+    algorithm: KAT_JR6E_V1.algorithm, prefix: KAT_JR6E_V1.prefix, slot_id: KAT_JR6E_V1.slot_id, aad: KAT_JR6E_V1.aad,
+    seed_r: KAT_JR6E_V1.seed_hex, eseed: KAT_JR6E_V1.eseed_hex, ek: KAT_JR6E_V1.ek_hex, ekh: KAT_JR6E_V1.ekh_hex,
+    th: KAT_JR6E_V1.th_hex, ss: KAT_JR6E_V1.ss_hex, ct_xwing: KAT_JR6E_V1.ct_xwing_hex, aead_key: KAT_JR6E_V1.ae_key_hex,
+    fp: KAT_JR6E_V1.fp, iv_hex: KAT_JR6E_V1.iv_hex, plaintext: KAT_JR6E_V1.plaintext,
+    ct_hex: KAT_JR6E_V1.ct_hex, gcm_tag_hex: KAT_JR6E_V1.gcm_tag_hex,
+    blob: KAT_JR6E_V1.blob, blob_bytes: srUtil.b64urlDecode(KAT_JR6E_V1.blob.slice(KAT_JR6E_V1.prefix.length)).length,
+    wire_chars: KAT_JR6E_V1.blob.length, negatives: KAT_JR6E_V1.negatives,
+  },
+  jr6e_kat_v2: { // jr6e. 第二向量（S4：seed/eseed/slot/iv/plaintext 全異；欄集同上）
+    algorithm: KAT_JR6E_V2.algorithm, prefix: KAT_JR6E_V2.prefix, slot_id: KAT_JR6E_V2.slot_id, aad: KAT_JR6E_V2.aad,
+    seed_r: KAT_JR6E_V2.seed_hex, eseed: KAT_JR6E_V2.eseed_hex, ek: KAT_JR6E_V2.ek_hex, ekh: KAT_JR6E_V2.ekh_hex,
+    th: KAT_JR6E_V2.th_hex, ss: KAT_JR6E_V2.ss_hex, ct_xwing: KAT_JR6E_V2.ct_xwing_hex, aead_key: KAT_JR6E_V2.ae_key_hex,
+    fp: KAT_JR6E_V2.fp, iv_hex: KAT_JR6E_V2.iv_hex, plaintext: KAT_JR6E_V2.plaintext,
+    ct_hex: KAT_JR6E_V2.ct_hex, gcm_tag_hex: KAT_JR6E_V2.gcm_tag_hex,
+    blob: KAT_JR6E_V2.blob, blob_bytes: srUtil.b64urlDecode(KAT_JR6E_V2.blob.slice(KAT_JR6E_V2.prefix.length)).length,
+    wire_chars: KAT_JR6E_V2.blob.length, negatives: KAT_JR6E_V2.negatives,
+  },
+  jr6e_xwing_anchors: { // 外錨向量：draft-11 Appendix C 凍結重放＋RFC 7748 §5.2（vendored 原語重放，verify [35]）
+    algorithm: 'X-Wing draft-connolly-cfrg-xwing-kem-11 Appendix C; RFC 7748 §5.2',
+    xwing_draft: 'draft-connolly-cfrg-xwing-kem-11',
+    rfc: 'RFC 7748 §5.2',
+    appendix_c: [XWING_APPC_V1, XWING_APPC_V2, XWING_APPC_V3],
+    rfc7748_x25519: RFC7748_VECTORS,
   },
   frozen_blobs: frozen,
   credentials,
