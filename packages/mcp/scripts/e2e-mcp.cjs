@@ -711,6 +711,67 @@ async function innerMain() {
     );
   }
 
+  // ---- V2 v2 (h=) server fill_url + previous version (0.11.8, registry) fail-closed ----
+  phase('V2 v2 (h=) response refusal + previous-version fail-closed');
+  {
+    const RF = require(path.join(PKG, '..', 'cli', 'scripts', 'lib', 'release-faces.cjs'));
+    const gitState = () => spawnSync('git', ['status', '--porcelain'], { cwd: PKG, encoding: 'utf8' }).stdout;
+    const tree0 = gitState();
+    const V2 = /the v2 \(h=\) form/;
+    const OLD = /server response URL field is not in canonical form/;
+    const LINK = /\/sreq\/\?s=/;
+    const bundlesV = () =>
+      fs.readdirSync(path.join(TMP.home, '.tacet-secret')).filter((f) => f.endsWith('.retrieve.json')).sort().join(',');
+    const callWith = async (handler, mode) => {
+      const s = await new SreqStub(TMP.pages, { fillUrlMode: mode }).listen();
+      const b0 = bundlesV();
+      let r = null;
+      try {
+        r = await handler({ base: s.base, sums: SUMS_FILE }, 'modern', { elicitation: { url: false } }, null);
+      } finally {
+        await s.close();
+      }
+      return { r, text: (r && r.text) || '', posts: s.countPaths((p) => p === '/api/sreq'), newBundle: bundlesV() !== b0 };
+    };
+    const { handleRequestTool } = await import(pathToFileURL(path.join(PKG, 'dist', 'request-tool.js')));
+    for (const [mode, label] of [['v2-h', 'V2a'], ['v2-hp', 'V2b']]) {
+      const a = await callWith(handleRequestTool, mode);
+      check(
+        a.r?.kind === 'result' && a.r.isError === true && V2.test(a.text) && !LINK.test(a.text) && a.posts === 1 && !a.newBundle,
+        `${label} current request: server fill_url ${mode} -> isError + the v2 (h=) sentence, zero link, zero bundle`,
+        a.text,
+      );
+    }
+    const c = await callWith(handleRequestTool, 'canonical');
+    check(c.r?.isError === false && FILL_RE.test(c.text) && !V2.test(c.text) && c.newBundle, 'V2c control: canonical v1 p= fill_url -> link handed out (v1 path unchanged)', c.text.slice(0, 200));
+    const prev = RF.installPrevious('@tacet-ink/journal-mcp@0.11.8', ORIG_HOME);
+    const prevPkg = path.join(prev.dir, 'node_modules', '@tacet-ink', 'journal-mcp');
+    let prevVer = null;
+    try {
+      prevVer = JSON.parse(fs.readFileSync(path.join(prevPkg, 'package.json'), 'utf8')).version;
+    } catch {
+      prevVer = null;
+    }
+    const prevTool = path.join(prevPkg, 'dist', 'request-tool.js');
+    check(prev.status === 0 && prevVer === '0.11.8' && fs.existsSync(prevTool), 'V2d registry install @tacet-ink/journal-mcp@0.11.8 into a scratch dir', `rc=${prev.status} ver=${prevVer} ${prev.err}`);
+    if (fs.existsSync(prevTool)) {
+      const old = await import(pathToFileURL(prevTool));
+      const d = await callWith(old.handleRequestTool, 'v2-h');
+      check(
+        d.r?.isError === true && OLD.test(d.text) && !V2.test(d.text) && !LINK.test(d.text) && !d.newBundle,
+        'V2e 0.11.8 request: server fill_url h= -> isError + its own non-canonical message (fails closed, zero link)',
+        d.text,
+      );
+      const e = await callWith(old.handleRequestTool, 'canonical');
+      check(e.r?.isError === false && FILL_RE.test(e.text), 'V2f 0.11.8 control: canonical v1 fill_url -> link handed out (the refusal is h=-specific)', e.text.slice(0, 200));
+    } else {
+      check(false, 'V2e 0.11.8 request: h= refusal (previous version not installed)');
+      check(false, 'V2f 0.11.8 control (previous version not installed)');
+    }
+    fs.rmSync(prev.dir, { recursive: true, force: true });
+    check(gitState() === tree0, 'V2g zero writes to the repo (git status unchanged by the scratch install)');
+  }
+
   await stub.close();
   process.env.HOME = ORIG_HOME;
 

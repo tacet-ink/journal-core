@@ -33,6 +33,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const PKG = path.resolve(__dirname, '..'); // packages/cli
+const ORIG_HOME_FOR_NPM = process.env.HOME; // captured before innerMain points HOME at a temp dir
 const CLI = path.join(PKG, 'dist', 'cli.js');
 const PYTHON3 = process.env.PYTHON3 || 'python3';
 const PTY_RUN = path.join(PKG, 'scripts', 'lib', 'pty-run.py');
@@ -628,6 +629,72 @@ async function innerMain() {
       check(r4.status === 0 && /send/.test(r4.stdout) && /--copy/.test(r4.stdout), 'SE7 send --help rc0＋usage（網路前攔截）', `rc=${r4.status}`);
       const r5 = child(['send', '--file', 'nonexistent-x.dat', '--yes'], { input: '' });
       check(r5.status === 4, 'SE7 --file 缺席 rc4（白名單面）', `rc=${r5.status}`);
+    }
+
+    // ---- PV v2 (h=) fill-link matrix + previous version (0.13.1, registry) fail-closed ----
+    phase('PV v2 (h=) refusal + previous-version fail-closed');
+    {
+      const RF = require(path.join(PKG, 'scripts', 'lib', 'release-faces.cjs'));
+      const gitState = () => spawnSync('git', ['status', '--porcelain'], { cwd: PKG, encoding: 'utf8' }).stdout;
+      const tree0 = gitState();
+      const slotHex = crypto.randomBytes(16).toString('hex');
+      const pub = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' });
+      const pQ = Buffer.from(JSON.stringify({ kty: pub.kty, crv: pub.crv, x: pub.x, y: pub.y }), 'utf8').toString('base64url');
+      const hQ = crypto.createHash('sha256').update(`v2-ek-${slotHex}`).digest('base64url');
+      const L = {
+        h: `${base}/sreq/?s=${slotHex}&h=${hQ}`,
+        hp: `${base}/sreq/?s=${slotHex}&p=${pQ}&h=${hQ}`,
+        p: `${base}/sreq/?s=${slotHex}&p=${pQ}`,
+        pEmptyH: `${base}/sreq/?s=${slotHex}&p=${pQ}&h=`,
+        badS: `${base}/sreq/?s=${slotHex.slice(1)}&p=${pQ}`,
+      };
+      const V2 = /the v2 \(h=\) form/;
+      const INVALID = /has an invalid form/;
+      const runBin = (bin, link) => {
+        const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tacet-pv-home-')); // fresh HOME per run
+        try {
+          return spawnSync(process.execPath, [bin, 'submit', link, 'env:TACET_SECRET_E2E_PV'], {
+            cwd: os.tmpdir(),
+            encoding: 'utf8',
+            timeout: 60_000,
+            input: '',
+            env: { ...process.env, HOME: home, TACET_SECRET_E2E_PV: 'pv-fixture-content' },
+          });
+        } finally {
+          fs.rmSync(home, { recursive: true, force: true });
+        }
+      };
+      const show = (r) => `rc=${r.status} err=${String(r.stderr).slice(0, 220)}`;
+      const req0 = stub.reqLog.length;
+      const cH = runBin(CLI, L.h);
+      check(cH.status === 2 && V2.test(cH.stderr) && !INVALID.test(cH.stderr), 'PV1 current submit h= link -> rc2 + the v2 (h=) sentence', show(cH));
+      const cHP = runBin(CLI, L.hp);
+      check(cHP.status === 2 && V2.test(cHP.stderr), 'PV2 current submit h=+p= link -> rc2 + the v2 (h=) sentence (h= present = v2 shape)', show(cHP));
+      const cP = runBin(CLI, L.p);
+      check(cP.status === 3 && !V2.test(cP.stderr) && !INVALID.test(cP.stderr), 'PV3 control: current submit valid v1 p= link -> rc3 non-TTY refusal (link accepted, not the v2 sentence)', show(cP));
+      const cE = runBin(CLI, L.pEmptyH);
+      check(cE.status === 3 && !V2.test(cE.stderr), 'PV4 current submit p= link with an empty h= -> falls through to v1 (rc3)', show(cE));
+      const cB = runBin(CLI, L.badS);
+      check(cB.status === 2 && INVALID.test(cB.stderr) && !V2.test(cB.stderr), 'PV5 current submit malformed s= -> rc2 generic invalid-form message (unchanged)', show(cB));
+      check(stub.reqLog.length === req0, 'PV6 current-binary matrix: zero API (stub request log unchanged)', `${stub.reqLog.length - req0} requests`);
+      const prev = RF.installPrevious('@tacet-ink/journal-cli@0.13.1', ORIG_HOME_FOR_NPM);
+      const prevPkg = path.join(prev.dir, 'node_modules', '@tacet-ink', 'journal-cli');
+      const prevBin = path.join(prevPkg, 'dist', 'bin.js');
+      let prevVer = null;
+      try {
+        prevVer = JSON.parse(fs.readFileSync(path.join(prevPkg, 'package.json'), 'utf8')).version;
+      } catch {
+        prevVer = null;
+      }
+      check(prev.status === 0 && prevVer === '0.13.1' && fs.existsSync(prevBin), 'PV7 registry install @tacet-ink/journal-cli@0.13.1 into a scratch dir', `rc=${prev.status} ver=${prevVer} ${prev.err}`);
+      const oH = runBin(prevBin, L.h);
+      check(oH.status === 2 && INVALID.test(oH.stderr) && !V2.test(oH.stderr), 'PV8 0.13.1 submit h= link -> rc2 + "has an invalid form" (fails closed)', show(oH));
+      const oB = runBin(prevBin, L.badS);
+      check(oB.status === 2 && INVALID.test(oB.stderr), 'PV9 0.13.1 companion tooth: malformed s= p= link -> rc2 invalid form', show(oB));
+      const oP = runBin(prevBin, L.p);
+      check(oP.status === 3 && !INVALID.test(oP.stderr), 'PV10 0.13.1 control: valid v1 p= link accepted (rc3 non-TTY), so the h= refusal is h=-specific', show(oP));
+      fs.rmSync(prev.dir, { recursive: true, force: true });
+      check(gitState() === tree0, 'PV11 zero writes to the repo (git status unchanged by the scratch install)');
     }
   } finally {
     await stub.close();

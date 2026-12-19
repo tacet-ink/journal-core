@@ -69,4 +69,24 @@ function packFileList(pkgDir) {
   }
 }
 
-module.exports = { INTERNAL_RE, CJK_RE, sumsCheck, sumsPins, sumsPoisonTooth, packFileList };
+/**
+ * installPrevious(spec, home): registry install of a published version into a fresh scratch dir
+ * (`npm install --prefix <tmp> <spec> --no-save --ignore-scripts`; zero writes to the repo).
+ * npm_* variables from the parent `npm run` are dropped (no workspace flags leak into the scratch
+ * install); HOME = the caller's original HOME so the user npm cache and config apply.
+ */
+function installPrevious(spec, home) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tacet-prev-'));
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) if (!/^npm_/i.test(k)) env[k] = v;
+  if (home) env.HOME = home;
+  const r = spawnSync('npm', ['install', '--prefix', dir, spec, '--no-save', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error'], {
+    cwd: dir,
+    encoding: 'utf8',
+    timeout: 300_000,
+    env,
+  });
+  return { dir, status: r.status, err: String(r.stderr || '').slice(-300) };
+}
+
+module.exports = { INTERNAL_RE, CJK_RE, sumsCheck, sumsPins, sumsPoisonTooth, packFileList, installPrevious };
