@@ -1,0 +1,16 @@
+# SHA256SUMS: pins for the committed files behind the two published package faces
+# (packages/cli = @tacet-ink/journal-cli, packages/mcp = @tacet-ink/journal-mcp) and the shared
+# test-vector face (docs/vectors). dist/ is a build output and is not committed, so it is not
+# pinnable here; package-lock.json is excluded on purpose (it churns with tooling).
+# Check at the repo root: sha256sum -c SHA256SUMS
+37cc6e4dc7da113d0c56f2a9c5180c6db74a2aff3d7bd701ec24d397743e0017  packages/cli/package.json
+18b47b324c6a0cef8191fcb8eaba8d4780e11328ad6ba98cd505ed60f173b385  packages/cli/README.md
+a570169df3573a79b9ffa325bb8d1f470ebcf97b4f276b6155e7757cd07b1b9d  packages/cli/LICENSE
+e6980a08f9dc5544d6ce5e3f04cd2372ce9c3bd41beed8b65393f55c459319b3  packages/mcp/package.json
+951fdd99c5a82d3171cd027e7ec569598690c5f0a452fbf672ebe798d143f3c7  packages/mcp/README.md
+a570169df3573a79b9ffa325bb8d1f470ebcf97b4f276b6155e7757cd07b1b9d  packages/mcp/LICENSE
+b185bb64429abe554fb7347e6fa294e08ede37f189b2bb65231c2af0c83eef6b  packages/mcp/.mcp.json
+87d9ad014e014ece08ecca9b8dd6b3f73b4ad7142f19d9cdf062a9174c6d3710  packages/mcp/.claude-plugin/plugin.json
+17b450acde32fba6efe857aa029fd2eea997ec6c5ca26c7da24832cdb62e4510  packages/mcp/skills/tacet-secret/SKILL.md
+005513fb925b77ee8ba01953d34bef673b38378e9aea2d7b3b36557f92e5cf89  docs/vectors/kat.json
+026edc79a2eb76a562351ddfee576f66415823fdc00c267b7297a504163ecbc9  docs/vectors/families.json

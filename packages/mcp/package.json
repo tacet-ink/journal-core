@@ -1,6 +1,6 @@
 {
   "name": "@tacet-ink/journal-mcp",
-  "version": "0.11.8",
+  "version": "0.12.0",
   "description": "Ask for passwords, API keys and tokens without pasting values into chat. Zero-knowledge, stdio only: MCP server that creates fill-in links (request) and verifies live pages against public SHA256SUMS (verify).",
   "keywords": [
     "mcp",
@@ -44,8 +44,8 @@
     "e2e": "node scripts/e2e-mcp.cjs"
   },
   "dependencies": {
-    "@tacet-ink/journal-core": "^0.11.0",
-    "@tacet-ink/journal-cli": "^0.13.1"
+    "@tacet-ink/journal-core": "^0.13.0",
+    "@tacet-ink/journal-cli": "^0.14.0"
   },
   "devDependencies": {
     "@types/node": "^26.0.0"
