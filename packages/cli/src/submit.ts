@@ -25,6 +25,7 @@ import {
   type JwkEC,
 } from '@tacet-ink/journal-core/secret/jr5e';
 import { RefError, parseRef, resolveRefValue } from './refs.ts';
+import { V2_SUBMIT_REFUSAL, isV2FillLink } from './request.ts';
 
 export interface FillLinkParts {
   slotId: string;
@@ -126,7 +127,11 @@ function readLineFromStdin(): Promise<string> {
 export async function runSubmit(o: SubmitOpts): Promise<SubmitOutcome> {
   const lines: string[] = [];
   const stderr: string[] = [];
-  // 1. 填寫連結形檢（零 API）
+  // 1. 填寫連結形檢（零 API）；v2 (h=) form is refused first with its own stable sentence
+  //    (parseFillLink and the v1 p= rules stay unchanged)
+  if (isV2FillLink(o.fillLink)) {
+    return { exit: 2, lines: [], stderr: [V2_SUBMIT_REFUSAL] };
+  }
   const parts = parseFillLink(o.fillLink);
   if (!parts) {
     return { exit: 2, lines: [], stderr: ['submit rejected: the fill-in link has an invalid form (it must point at /sreq?s=<32 hex> and carry p=<b64url public key JWK>; query p= is preferred; the old #p= fragment form is still accepted; when both are present, they must carry the same value)'] };

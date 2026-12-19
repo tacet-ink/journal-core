@@ -61,6 +61,12 @@
  *       →連結照印 stdout（19）。
  *   [14] src 字串英掃描閘（4）：src/*.ts 字串常值（排除註解、quote-aware 剝除）零中日文字元
  *       ＋零 em dash；毒化齒 S：refs.ts 塞回一句中文→掃描轉 RED（21）。
+ *   [15] jr6e read face + v2 (h=) refusal (8): runSelfTest 70 / jr6e group 43 all green; scratch
+ *       kat copy with one char flipped in jr6e_kat.blob -> RED; submit h= / h=+p= -> rc2 v2 sentence
+ *       zero API; empty h= falls through to v1; malformed s= keeps the generic message; request with
+ *       a v2-h / v2-hp server fill_url -> exit 1 v2 sentence, zero link, zero bundle.
+ *   [16] SHA256SUMS + pack face (5): repo-root `sha256sum -c` rc0; CLI faces pinned; scratch poison
+ *       (README + newline) -> RED; npm pack --dry-run file list zero internal tokens / zero CJK.
  *
  * hermetic：全段零外網（hermetic SreqStub／site-fixture＋127.0.0.1:1 不可達面）；HOME 指向 temp 目錄；
  * 啟動時清空環境 TACET_SECRET_*（防 ambient 污染白名單段）。
@@ -96,7 +102,7 @@ function check(cond: boolean, label: string): void {
 }
 
 // —— 段帳 ——
-const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 22, 11: 15, 12: 23, 13: 8, 14: 4 };
+const SEC_CASES: Record<number, number> = { 1: 9, 2: 7, 3: 5, 4: 4, 5: 11, 6: 6, 7: 8, 8: 18, 9: 19, 10: 22, 11: 15, 12: 23, 13: 8, 14: 4, 15: 8, 16: 5 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   secRan[sec] = 0;
@@ -355,7 +361,7 @@ async function main(): Promise<void> {
   const sp5a = fs.existsSync(distCli)
     ? spawnSync(process.execPath, [distCli, '--self-test'], { encoding: 'utf8', timeout: 180_000, env: { ...process.env, HOME: TMP_HOME } })
     : { status: 1, stdout: 'dist missing' };
-  check(sp5a.status === 0 && /SELF-TEST-OK/.test(sp5a.stdout ?? ''), `5a --self-test rc0（KAT 27 斷言；實際 rc=${sp5a.status}）`);
+  check(sp5a.status === 0 && /SELF-TEST-OK/.test(sp5a.stdout ?? ''), `5a --self-test rc0（KAT 70 斷言＝jr5e/jr5s 27＋jr6e 43；實際 rc=${sp5a.status}）`);
   const sp5b = spawnSync(process.execPath, [distCli], { encoding: 'utf8', timeout: 30_000 });
   check(sp5b.status === 2, '5b 無參數→rc2 用法');
   const sp5c = spawnSync(process.execPath, [distCli, 'frobnicate'], { encoding: 'utf8', timeout: 30_000 });
@@ -1551,6 +1557,83 @@ process.exit(0);
     21,
     14,
   );
+
+  // ============ [15] jr6e read face + v2 (h=) refusal (8) ============
+  secOpen(15, 'jr6e read face (KAT self-test) + v2 (h=) fill-link refusal');
+  {
+    const { runSelfTest, runJr6eSelfTest, corePackageRoot } = await import('../src/selftest.ts');
+    const full = await runSelfTest();
+    check(
+      full.ok && full.assertions === 70,
+      `15a runSelfTest all green, 70 assertions (jr5e/jr5s 27 unchanged + jr6e 43; got ok=${full.ok} n=${full.assertions}${full.failures.length > 0 ? ': ' + full.failures.slice(0, 2).join('; ') : ''})`,
+    );
+    const j6 = await runJr6eSelfTest();
+    check(j6.ok && j6.assertions === 43, `15b jr6e group alone all green, 43 assertions (got ok=${j6.ok} n=${j6.assertions})`);
+    const katP = JSON.parse(fs.readFileSync(path.join(corePackageRoot(), 'docs', 'vectors', 'kat.json'), 'utf8'));
+    const b15 = String(katP.jr6e_kat.blob);
+    katP.jr6e_kat.blob = b15.slice(0, 40) + (b15[40] === 'A' ? 'B' : 'A') + b15.slice(41);
+    const katPoison = path.join(TMP_HOME, 'kat-poison-jr6e.json');
+    fs.writeFileSync(katPoison, JSON.stringify(katP));
+    const jp = await runJr6eSelfTest({ katPath: katPoison });
+    check(
+      !jp.ok && jp.failures.some((f: string) => /^jr6e_kat derandom seal matches the KAT blob/.test(f)) && jp.failures.some((f: string) => /^jr6e_kat open restores/.test(f)),
+      `15c poison: one char flipped in a scratch copy of jr6e_kat.blob -> RED (${jp.failures.length} failures)`,
+    );
+    fs.rmSync(katPoison, { force: true });
+
+    const V2 = /the v2 \(h=\) form/;
+    const slot15 = 'ab'.repeat(16);
+    const pub15 = (await generateEnvelopeKeyPair()).pubJwk;
+    const p15 = Buffer.from(JSON.stringify({ kty: pub15.kty, crv: pub15.crv, x: pub15.x, y: pub15.y }), 'utf8').toString('base64url');
+    const h15 = 'H'.repeat(43);
+    const errOf = (r: { stderr?: string[] }) => (r.stderr ?? []).join('\n');
+    const req0 = stub.reqLog.length;
+    const sH = await runSubmit({ base, fillLink: `${base}/sreq/?s=${slot15}&h=${h15}`, sourceRef: 'env:TACET_SECRET_NONE', confirmInput: null, allowNonTty: false });
+    const sHP = await runSubmit({ base, fillLink: `${base}/sreq/?s=${slot15}&p=${p15}&h=${h15}`, sourceRef: 'env:TACET_SECRET_NONE', confirmInput: null, allowNonTty: false });
+    check(
+      sH.exit === 2 && V2.test(errOf(sH)) && sHP.exit === 2 && V2.test(errOf(sHP)) && stub.reqLog.length === req0,
+      '15d submit: h= link and h=+p= link -> exit 2 with the v2 (h=) sentence, zero API',
+    );
+    const sE = await runSubmit({ base, fillLink: `${base}/sreq/?s=${slot15}&p=${p15}&h=`, sourceRef: 'not-a-reference', confirmInput: null, allowNonTty: false });
+    check(
+      sE.exit === 2 && /content source must be a reference/.test(errOf(sE)) && !V2.test(errOf(sE)),
+      '15e submit: empty h= falls through to the v1 p= path (link accepted; stops at the reference check)',
+    );
+    const sB = await runSubmit({ base, fillLink: `${base}/sreq/?s=${slot15.slice(1)}&h=${h15}`, sourceRef: 'env:TACET_SECRET_NONE', confirmInput: null, allowNonTty: false });
+    check(sB.exit === 2 && /has an invalid form/.test(errOf(sB)) && !V2.test(errOf(sB)), '15f submit: h= with a malformed s= keeps the generic invalid-form message');
+    const bundles15 = () => fs.readdirSync(path.join(TMP_HOME, '.tacet-secret')).filter((f) => f.endsWith('.retrieve.json')).sort().join(',');
+    for (const [mode, label] of [['v2-h', '15g'], ['v2-hp', '15h']] as const) {
+      const stubV = await new SreqStub(PAGES, { fillUrlMode: mode }).listen();
+      const b0 = bundles15();
+      const rr = await runRequest({ base: stubV.base, sums: SUMS_OK, ttl: '7d', tier: 'free', annualTokenRef: null, out: null, json: false });
+      const posts = stubV.reqLog.filter((r: any) => r.method === 'POST' && r.path === '/api/sreq').length;
+      await stubV.close();
+      const txt = rr.lines.join('\n');
+      check(
+        rr.exit === 1 && V2.test(txt) && !/\/sreq\/\?s=/.test(txt) && posts === 1 && bundles15() === b0,
+        `${label} request: server fill_url in the ${mode} shape -> exit 1 with the v2 (h=) sentence, zero link, zero bundle (posts ${posts})`,
+      );
+    }
+  }
+
+  // ============ [16] SHA256SUMS pins + pack face (5) ============
+  secOpen(16, 'SHA256SUMS pins + npm pack face');
+  {
+    const RF = REQ(path.join(PKG, 'scripts', 'lib', 'release-faces.cjs'));
+    const ROOT16 = path.resolve(PKG, '..', '..');
+    const sc = RF.sumsCheck(ROOT16);
+    check(sc.status === 0, `16a sha256sum -c SHA256SUMS at the repo root rc0 (got rc=${sc.status}${sc.status !== 0 ? ': ' + String(sc.out).slice(0, 160) : ''})`);
+    const { pins, malformed } = RF.sumsPins(ROOT16);
+    const want16 = ['packages/cli/package.json', 'packages/cli/README.md', 'packages/cli/LICENSE'];
+    check(malformed === 0 && want16.every((w) => pins.includes(w)), `16b SHA256SUMS pins the CLI faces (${want16.join(', ')}; ${pins.length} pins, ${malformed} malformed)`);
+    const pt = RF.sumsPoisonTooth(ROOT16, 'packages/cli/README.md');
+    check(pt.pristine === 0 && pt.poisoned !== 0, `16c poison: scratch copy, packages/cli/README.md + one newline -> sha256sum -c RED (pristine rc=${pt.pristine}, poisoned rc=${pt.poisoned})`);
+    const pk = RF.packFileList(PKG);
+    const hits = pk.files.filter((f: string) => RF.INTERNAL_RE.test(f));
+    check(pk.status === 0 && pk.files.includes('dist/bin.js') && hits.length === 0, `16d npm pack --dry-run file list: zero internal tokens (${pk.files.length} files; hits ${hits.join(',') || 'none'})`);
+    const cjk = pk.files.filter((f: string) => RF.CJK_RE.test(f));
+    check(pk.status === 0 && pk.files.length > 0 && cjk.length === 0, `16e npm pack --dry-run file list: zero CJK characters (hits ${cjk.join(',') || 'none'})`);
+  }
 
   // ============ 帳面收口 ============
   await stub.close();

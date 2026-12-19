@@ -18,6 +18,8 @@
  *   absolute   https://attacker.example/sreq/?s=…&p=…（絕對網址＝origin 劫持面）
  *   host-rel   //attacker.example/sreq/?s=…&p=…（protocol-relative＝origin 劫持面）
  *   missing-p  /sreq/?s=<id>（M1 舊形，缺公鑰段）
+ *   v2-h       /sreq/?s=<id>&h=<43 b64url>（v2 (h=) form; this client version must refuse it）
+ *   v2-hp      /sreq/?s=<id>&p=<p>&h=<43 b64url>（h= present next to p= = still the v2 shape）
  */
 
 'use strict';
@@ -47,7 +49,7 @@ function confCodeOf(ephPubBytes, nonceHex) {
   return crypto.createHash('sha256').update(Buffer.concat([ephPubBytes, Buffer.from(nonceHex, 'hex')])).digest('hex').slice(0, 4);
 }
 
-const FILL_URL_MODES = ['canonical', 'wrong-key', 'absolute', 'host-rel', 'missing-p'];
+const FILL_URL_MODES = ['canonical', 'wrong-key', 'absolute', 'host-rel', 'missing-p', 'v2-h', 'v2-hp'];
 
 /**
  * 公鑰 JWK 規範形字串（對齊真後端 validSreqAPubJwk：欄序 kty,crv,x,y,ext；ext:true 在內）。
@@ -70,6 +72,10 @@ function fillUrlFor(mode, id, jwk) {
       return `//attacker.example/sreq/?s=${id}&p=${p}`;
     case 'missing-p':
       return `/sreq/?s=${id}`;
+    case 'v2-h':
+      return `/sreq/?s=${id}&h=${b64url(crypto.createHash('sha256').update(`v2-ek-${id}`).digest())}`;
+    case 'v2-hp':
+      return `/sreq/?s=${id}&p=${p}&h=${b64url(crypto.createHash('sha256').update(`v2-ek-${id}`).digest())}`;
     default:
       throw new Error(`stub: 未知 fillUrlMode ${mode}`);
   }

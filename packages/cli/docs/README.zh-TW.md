@@ -143,6 +143,12 @@ tacet-secret --self-test
 
 `verify-site` 有自己的 0/1/2 代碼（見〈[部署驗證（verify-site）](#部署驗證verify-site)〉）；該指令的用法錯誤同樣是 2。
 
+### v2（h=）填寫連結
+
+journal-cli 0.14.0 起支援 jr6e. 讀取：`--self-test` 以真正的 core 模組重放 jr6e KAT 與負向向量。
+`submit` 會以明確訊息拒絕 v2（h=）形式的填寫連結（exit 2）；請改在瀏覽器的 /sreq 頁面填寫。
+較舊版本同樣拒收 v2（h=）連結，顯示一般的格式錯誤訊息。
+
 ## 安全設計
 
 ### 交出連結前先檢查頁面

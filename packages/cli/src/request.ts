@@ -109,6 +109,34 @@ function sameKeyOps(a: unknown, b: unknown): boolean {
  *       retrieveLink＝origin＋retrieve_url＋#k=<b64url 私鑰 JWK>（私鑰只在 fragment）。
  * 失敗 reason 不回顯 server 值與 token（stdout 紀律）。
  */
+/**
+ * v2 (h=) fill-link shape: /sreq path, s=<32 hex>, non-empty query h= (with or without p=).
+ * This version fills and creates v1 (p=) links only; both receive faces (submit link, request
+ * server fill_url) refuse the v2 shape with a stable sentence. An empty h= is not the v2 shape
+ * (falls through to the unchanged v1 p= checks). `base` resolves a relative server fill_url.
+ */
+export function isV2FillLink(link: unknown, base?: string): boolean {
+  if (typeof link !== 'string') return false;
+  let u: URL;
+  try {
+    u = base === undefined ? new URL(link) : new URL(link, base);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  if (u.pathname !== '/sreq' && u.pathname !== '/sreq/') return false;
+  const s = u.searchParams.get('s');
+  if (!s || !SREQ_SLOT_ID_RE.test(s)) return false;
+  const h = u.searchParams.get('h');
+  return h !== null && h.length > 0;
+}
+
+/** Stable refusal sentences (test contract substring: `the v2 (h=) form`). */
+export const V2_SUBMIT_REFUSAL =
+  'submit rejected: this fill-in link is the v2 (h=) form; this CLI version fills only v1 (p=) links; fill the v2 link in the browser on the /sreq page';
+export const V2_REQUEST_REFUSAL =
+  'request stopped: the server returned a fill-in link in the v2 (h=) form; this version creates v1 (p=) requests only';
+
 export function verifySreqSlotLinks(
   origin: string,
   slot: SreqSlotLike,
@@ -277,6 +305,11 @@ export async function runRequest(o: RequestOpts): Promise<RequestOutcome> {
   // 7. 連結核驗＋組裝——origin＝N3 實抓 origin；server URL 欄只收相對 canonical 形（M2：
   //    fill_url 帶 query p= 公鑰段，解碼後逐欄比對本機公鑰）；不符即停、不組連結
   const origin = new URL(n3.url).origin; // N3 實抓 URL＝信任 origin
+  // v2 (h=) fill_url from the server: stop with the stable sentence, hand out nothing
+  if (isV2FillLink(slot.fill_url, origin)) {
+    lines.push(V2_REQUEST_REFUSAL);
+    return { exit: 1, lines };
+  }
   const chk = verifySreqSlotLinks(origin, slot, pubJwk, privJwk);
   if (!chk.ok) {
     lines.push(`The server response URL fields are not in canonical form (${chk.reason}). Stopped without building a link.`);

@@ -9,7 +9,7 @@
  *   send     — 本機明文→一次性祕密連結：stdin/--file/--env 三輸入（argv 明文一律拒）、
  *              jr5s 本機加密上傳（金鑰只在 fragment）；--copy/--out 模式 stdout 零連結
  *   verify-site — 任何人可自跑：公開部署紀錄最新一筆 manifest 對 live 站逐檔 sha256＋CSP
- *   --self-test — core 0.11.0 向量自檢（可選）
+ *   --self-test — core 向量自檢（jr5e/jr5s/jr6e；可選）
  *
  * exit code：0 ok；1 執行失敗（N3 不符／API 錯／verify MISMATCH）；2 用法錯；
  *            3 非 TTY 拒（submit/send）；4 參照／白名單拒；5 確認中止（submit/send）。
@@ -79,7 +79,7 @@ Usage:
       CSP probe failed); usage errors are also 2.
 
   tacet-secret --self-test
-      Self-check against the core 0.11.0 test vectors (jr5e/jr5s KAT + negative vectors;
+      Self-check against the core test vectors (jr5e/jr5s/jr6e KAT + negative vectors;
       runs the real modules, no mirrors).
 
 Defaults: --base https://tacet.ink; --sums = the public repo main/SHA256SUMS
@@ -224,7 +224,7 @@ async function main(): Promise<number> {
   if (args[0] === '--self-test') {
     const r = await runSelfTest();
     if (r.ok) {
-      process.stdout.write(`SELF-TEST-OK (${r.assertions} assertions; jr5e/jr5s KAT + negative vectors all passed)\n`);
+      process.stdout.write(`SELF-TEST-OK (${r.assertions} assertions; jr5e/jr5s/jr6e KAT + negative vectors all passed)\n`);
       return EXIT_OK;
     }
     for (const f of r.failures) process.stderr.write(`  ✗ ${f}\n`);
