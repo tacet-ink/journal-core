@@ -99,6 +99,14 @@
     "./secret/jr5e": {
       "types": "./dist/secret/jr5e.d.ts",
       "default": "./dist/secret/jr5e.js"
+    },
+    "./secret/jr6e": {
+      "types": "./dist/secret/jr6e.d.ts",
+      "default": "./dist/secret/jr6e.js"
+    },
+    "./secret/jr6e/testing": {
+      "types": "./dist/secret/jr6e/testing.d.ts",
+      "default": "./dist/secret/jr6e/testing.js"
     }
   },
   "files": [
@@ -112,7 +120,7 @@
     "node": ">=24.7.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-vendor-dist.cjs",
     "prepublishOnly": "npm run build",
     "verify": "node --experimental-strip-types scripts/verify-core-crypto.ts",
     "typecheck": "tsc -p .",
@@ -120,6 +128,9 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261010.1",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
     "@scure/bip39": "^2.4.0",
     "hash-wasm": "^4.12.0",
     "typescript": "~7.0.2"
