@@ -156,7 +156,7 @@ Usage errors there are also 2.
 
 journal-cli 0.14.0 adds jr6e. read support: `--self-test` replays the jr6e KAT and negative vectors through the real core modules.
 `submit` refuses fill-in links in the v2 (h=) form with a clear message (exit 2); fill those in the browser on the /sreq page.
-Older versions also refuse v2 (h=) links, with the generic invalid-form message.
+Older versions refuse h=-only links as invalid form (the v1 form check requires p=); a link carrying both p= and h= parses as a v1 request on older versions, and the jr6e. request-format check is the second line of defense.
 
 ## Security design
 
