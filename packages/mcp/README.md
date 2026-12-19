@@ -127,6 +127,12 @@ reports, per page, the live sha256, the published sha256, and the verdict. Argum
 
 A MISMATCH is a verdict, not a tool error (`isError` is always false).
 
+### v2 (h=) fill-in links
+
+journal-mcp 0.12.0 adds jr6e. read support (its verify gate replays the jr6e KAT through the journal-cli self-test runner).
+The `request` tool creates v1 (p=) requests only: if a server returns a fill-in link in the v2 (h=) form, the tool stops with an error and hands out nothing.
+Older versions also create v1 (p=) requests only.
+
 ## Why stdio only
 
 There is no remote transport. A remote server would have to handle keys or values on the server

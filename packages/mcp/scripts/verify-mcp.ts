@@ -10,6 +10,11 @@
  *   [2] 交付決策（6）：modern+spec形 url:{}→MRTR／modern+寬鬆 url:true→MRTR／
  *       modern+spec形 form-only:{}→貼連結／modern+寬鬆 form:true→貼連結／
  *       modern 無能力→貼連結／legacy→貼連結
+ *   [11] jr6e read face (6): the CLI runner (@tacet-ink/journal-cli/dist/selftest.js) jr6e group 43 /
+ *       runSelfTest 70 green; MCP and CLI resolve one journal-core root (one kat.json); scratch kat
+ *       poison -> RED; v2-h / v2-hp server fill_url -> isError + v2 (h=) sentence, zero link/bundle.
+ *   [12] SHA256SUMS + pack face (5): repo-root `sha256sum -c` rc0; MCP faces pinned; scratch poison
+ *       -> RED; npm pack --dry-run file list zero internal tokens / zero CJK.
  *   [3] requestState（5）：sign/verify 回環／MAC 偽造→mac／過期→expired／
  *       principal 不符→principal／digest 不符→digest
  *   [4] 舊流程殘字面 census=0（4）：elicitationId／elicitation/complete／-32042／
@@ -61,7 +66,7 @@ let check: CheckFn = (cond, label, detail) => {
   }
 };
 
-const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 6, 10: 5 };
+const SEC_CASES: Record<number, number> = { 1: 5, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 6, 8: 10, 9: 6, 10: 5, 11: 6, 12: 5 };
 const secRan: Record<number, number> = {};
 function secOpen(sec: number, title: string): void {
   curSec = sec;
@@ -854,6 +859,76 @@ process.exit(1);
       '10e verify 判定面（毒 sums→MISMATCH）→runVerify 回傳文字零中日字元',
       { isError: v.isError, text: v.text.slice(0, 160) },
     );
+  }
+
+  // —— [11] jr6e read face through the CLI's own KAT runner + v2 (h=) response refusal (6) ——
+  // Reuse choice: import @tacet-ink/journal-cli/dist/selftest.js (runJr6eSelfTest / runSelfTest /
+  // corePackageRoot) so both packages run the identical assertion body on the same kat.json.
+  secOpen(11, 'jr6e KAT via the CLI runner (same kat.json) + v2 (h=) response refusal');
+  {
+    const RF11 = REQ(path.join(PKG, '..', 'cli', 'scripts', 'lib', 'release-faces.cjs'));
+    const cliSelf = await import('@tacet-ink/journal-cli/dist/selftest.js');
+    const j6 = await cliSelf.runJr6eSelfTest();
+    check(j6.ok && j6.assertions === 43, 'jr6e group via @tacet-ink/journal-cli/dist/selftest.js: all green, 43 assertions', { ok: j6.ok, n: j6.assertions, f: j6.failures.slice(0, 2) });
+    const full = await cliSelf.runSelfTest();
+    check(full.ok && full.assertions === 70, 'CLI runner runSelfTest locally: ok, 70 assertions (jr5e/jr5s/jr6e)', { ok: full.ok, n: full.assertions });
+    const mcpCoreRoot = path.resolve(path.dirname(fileURLToPath(import.meta.resolve('@tacet-ink/journal-core/secret/jr6e'))), '..', '..');
+    check(
+      fs.realpathSync(mcpCoreRoot) === fs.realpathSync(cliSelf.corePackageRoot()) && fs.existsSync(path.join(mcpCoreRoot, 'docs', 'vectors', 'kat.json')),
+      'same vector source: the MCP-resolved journal-core root equals the CLI runner root (one kat.json)',
+      { mcp: mcpCoreRoot, cli: cliSelf.corePackageRoot() },
+    );
+    const katP = JSON.parse(fs.readFileSync(path.join(mcpCoreRoot, 'docs', 'vectors', 'kat.json'), 'utf8'));
+    const b11 = String(katP.jr6e_kat.blob);
+    katP.jr6e_kat.blob = b11.slice(0, 40) + (b11[40] === 'A' ? 'B' : 'A') + b11.slice(41);
+    const katPoison = path.join(TMP_HOME, 'kat-poison-jr6e.json');
+    fs.writeFileSync(katPoison, JSON.stringify(katP));
+    const jp = await cliSelf.runJr6eSelfTest({ katPath: katPoison });
+    fs.rmSync(katPoison, { force: true });
+    check(
+      !jp.ok && jp.failures.some((f: string) => /^jr6e_kat derandom seal matches the KAT blob/.test(f)),
+      'poison: one char flipped in a scratch copy of jr6e_kat.blob -> the same runner turns RED',
+      { failures: jp.failures.length },
+    );
+    const { handleRequestTool } = await import('../src/request-tool.ts');
+    const bundles11 = () => fs.readdirSync(path.join(TMP_HOME, '.tacet-secret')).filter((f) => f.endsWith('.retrieve.json')).sort().join(',');
+    for (const mode of ['v2-h', 'v2-hp']) {
+      const stubV = await new SreqStub(PAGES, { fillUrlMode: mode }).listen();
+      const b0 = bundles11();
+      const r = await handleRequestTool({ base: stubV.base, sums: SUMS_OK }, 'modern', { elicitation: { url: false } }, null);
+      const posts = stubV.reqLog.filter((x: any) => x.method === 'POST' && x.path === '/api/sreq').length;
+      await stubV.close();
+      const text = r.kind === 'result' ? r.text : JSON.stringify(r);
+      check(
+        r.kind === 'result' && r.isError === true && /the v2 \(h=\) form/.test(text) && !/\/sreq\/\?s=/.test(text) &&
+          !RF11.CJK_RE.test(text) && posts === 1 && bundles11() === b0,
+        `request: server fill_url in the ${mode} shape -> isError + the v2 (h=) sentence (zero CJK), zero link, zero bundle`,
+        { posts, text: text.slice(0, 160) },
+      );
+    }
+  }
+
+  // —— [12] SHA256SUMS pins + npm pack face (5) ——
+  secOpen(12, 'SHA256SUMS pins + npm pack face');
+  {
+    const RF = REQ(path.join(PKG, '..', 'cli', 'scripts', 'lib', 'release-faces.cjs'));
+    const ROOT12 = path.resolve(PKG, '..', '..');
+    const sc = RF.sumsCheck(ROOT12);
+    check(sc.status === 0, 'sha256sum -c SHA256SUMS at the repo root rc0', { rc: sc.status, out: String(sc.out).slice(0, 160) });
+    const { pins, malformed } = RF.sumsPins(ROOT12);
+    const want12 = ['package.json', 'README.md', 'LICENSE', '.mcp.json', '.claude-plugin/plugin.json', 'skills/tacet-secret/SKILL.md'].map((f) => `packages/mcp/${f}`);
+    check(malformed === 0 && want12.every((w) => pins.includes(w)), 'SHA256SUMS pins the MCP faces (package.json/README/LICENSE/.mcp.json/plugin.json/SKILL.md)', { pins: pins.length, malformed });
+    const pt = RF.sumsPoisonTooth(ROOT12, 'packages/mcp/.mcp.json');
+    check(pt.pristine === 0 && pt.poisoned !== 0, 'poison: scratch copy, packages/mcp/.mcp.json + one newline -> sha256sum -c RED', { pristine: pt.pristine, poisoned: pt.poisoned });
+    const pk = RF.packFileList(PKG);
+    const hits = pk.files.filter((f: string) => RF.INTERNAL_RE.test(f));
+    check(
+      pk.status === 0 && ['.mcp.json', '.claude-plugin/plugin.json', 'skills/tacet-secret/SKILL.md', 'dist/server.js'].every((f) => pk.files.includes(f)) && hits.length === 0,
+      'npm pack --dry-run file list: zero internal tokens (faces present)',
+      { files: pk.files.length, hits },
+    );
+    const cjk = pk.files.filter((f: string) => RF.CJK_RE.test(f));
+    check(pk.status === 0 && pk.files.length > 0 && cjk.length === 0, 'npm pack --dry-run file list: zero CJK characters', { cjk });
   }
 
   // —— 收尾 ——

@@ -22,6 +22,7 @@ import {
   ANNUAL_TOKEN_SHAPE_REJECT,
   TTL_CHOICES,
   isAnnualTokenShape,
+  isV2FillLink,
   resolveTtlMs,
   verifySreqSlotLinks,
   type SreqSlotLike,
@@ -288,6 +289,10 @@ async function handleFresh(
   // 連結核驗＋組裝（cli verifySreqSlotLinks 單一真源）：origin＝N3 實抓 origin；
   // server URL 欄只收相對 canonical 形（M2 fill_url 帶 query p=，解碼後逐欄比對本機公鑰）
   const origin = new URL(n3.url).origin;
+  // v2 (h=) fill_url from the server: tool error with a stable sentence, nothing handed out
+  if (isV2FillLink(slot.fill_url, origin)) {
+    return fail('request failed: the server returned a fill-in link in the v2 (h=) form; this tool version creates v1 (p=) requests only');
+  }
   const chk = verifySreqSlotLinks(origin, slot as unknown as SreqSlotLike, pubJwk, privJwk);
   if (!chk.ok) {
     return fail(`server response URL field is not in canonical form (${chk.reason}); stopped without building a link.`);

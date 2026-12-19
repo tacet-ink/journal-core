@@ -117,6 +117,12 @@ npx -y @tacet-ink/journal-mcp@0.11.8
 
 MISMATCH 是判定結果，不是工具錯誤（`isError` 一律為 false）。
 
+### v2（h=）填寫連結
+
+journal-mcp 0.12.0 起支援 jr6e. 讀取（驗證閘透過 journal-cli 的自我檢查重放 jr6e KAT）。
+`request` 工具只建立 v1（p=）請求：伺服器若回傳 v2（h=）形式的填寫連結，工具會以錯誤停止，不交出任何連結。
+較舊版本同樣只建立 v1（p=）請求。
+
 ## 為什麼只走 stdio
 
 沒有遠端傳輸。遠端 server 必須在伺服器端經手金鑰或值，就不再是零知識。走 stdio 時，
